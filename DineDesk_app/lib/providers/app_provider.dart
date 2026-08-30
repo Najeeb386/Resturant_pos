@@ -215,7 +215,7 @@ class AppProvider extends ChangeNotifier {
   DateTime? _lastOnlineSyncDate;
   String _subscriptionStatus = 'active';
   bool _isSuperAdmin = false;
-  List<String> _allowedFeatures = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio'];
+  List<String> _allowedFeatures = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio', 'ai_3d_scanner'];
 
   DateTime? get lastOnlineSyncDate => _lastOnlineSyncDate;
   String get subscriptionStatus => _subscriptionStatus;
@@ -232,8 +232,25 @@ class AppProvider extends ChangeNotifier {
 
   bool isFeatureAllowed(String feature) {
     if (_isSuperAdmin) return true;
+    if (feature == 'dashboard' || feature == 'settings') return true;
     if (_allowedFeatures.isEmpty) return true;
-    return _allowedFeatures.contains(feature);
+
+    String searchKey = feature.toLowerCase();
+    return _allowedFeatures.any((f) {
+      String featLower = f.toLowerCase();
+      if (featLower == searchKey) return true;
+      if (searchKey == '3d_studio' && (featLower.contains('3d') || featLower.contains('ai_3d_scanner'))) return true;
+      if (searchKey == 'pos_billing' && featLower.contains('pos')) return true;
+      if (searchKey == 'tables' && featLower.contains('table')) return true;
+      if (searchKey == 'kitchen' && featLower.contains('kitchen')) return true;
+      if (searchKey == 'orders' && featLower.contains('order')) return true;
+      if (searchKey == 'menu' && featLower.contains('menu')) return true;
+      if (searchKey == 'inventory' && featLower.contains('inventory')) return true;
+      if (searchKey == 'expenses' && featLower.contains('expense')) return true;
+      if (searchKey == 'reports' && (featLower.contains('report') || featLower.contains('analytics'))) return true;
+      if (searchKey == 'staff' && featLower.contains('staff')) return true;
+      return false;
+    });
   }
 
   Future<void> _loadStateFromPrefs() async {

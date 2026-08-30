@@ -46,6 +46,7 @@ class MobileSyncController extends Controller
     public function bootstrap(Request $request)
     {
         $user = $request->user();
+        $restaurant = $user->restaurant;
         $restaurantId = $user->restaurant_id;
 
         $categories = MenuCategory::where('restaurant_id', $restaurantId)->get();
@@ -61,9 +62,30 @@ class MobileSyncController extends Controller
             ->limit(50)
             ->get();
 
+        // Get tenant active subscription plan & enabled features
+        $subscription = $restaurant ? $restaurant->subscription()->with('plan')->first() : null;
+        $features = [];
+        $status = 'active';
+        $isSuperAdmin = ($user->role_id === 1 || $user->role_id === '1');
+
+        if ($isSuperAdmin) {
+            $features = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio', 'ai_3d_scanner', 'qr_ordering'];
+        } else if ($subscription && $subscription->plan) {
+            $status = $subscription->status;
+            $features = $subscription->plan->features ?? [];
+        } else {
+            // Default unlock all features if no subscription record assigned yet
+            $features = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio', 'ai_3d_scanner', 'qr_ordering'];
+        }
+
         return response()->json([
             'success' => true,
-            'restaurant' => $user->restaurant,
+            'restaurant' => $restaurant,
+            'tenant_subscription' => [
+                'status' => $status,
+                'isSuperAdmin' => $isSuperAdmin,
+                'features' => $features,
+            ],
             'categories' => $categories,
             'menu_items' => $menuItems,
             'tables' => $tables,
