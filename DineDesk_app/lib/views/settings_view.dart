@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../services/api_service.dart';
+import 'package:provider/provider.dart';
+import '../providers/app_provider.dart';
 
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
@@ -9,66 +10,387 @@ class SettingsView extends StatefulWidget {
 }
 
 class _SettingsViewState extends State<SettingsView> {
-  final _urlController = TextEditingController(text: ApiService.baseUrl);
+  late TextEditingController _nameController;
+  late TextEditingController _phoneController;
+  late TextEditingController _emailController;
+  late TextEditingController _gstController;
+  late TextEditingController _addressController;
+  late TextEditingController _currencyCodeController;
+  late TextEditingController _currencySymbolController;
+  late TextEditingController _taxController;
+  late TextEditingController _customColorController;
+  late TextEditingController _customPaymentController;
+  late TextEditingController _headerMsgController;
+  late TextEditingController _footerMsgController;
+
+  late String _selectedColor;
+  late bool _bypassKitchen;
+  late List<String> _paymentMethods;
+
+  final List<Map<String, String>> _themePresets = [
+    {'name': 'Sunset Orange', 'hex': '#f97316', 'color': '0xFFF97316'},
+    {'name': 'Crimson Red', 'hex': '#ef4444', 'color': '0xFFEF4444'},
+    {'name': 'Emerald Green', 'hex': '#10b981', 'color': '0xFF10B981'},
+    {'name': 'Royal Blue', 'hex': '#3b82f6', 'color': '0xFF3B82F6'},
+    {'name': 'Deep Purple', 'hex': '#8b5cf6', 'color': '0xFF8B5CF6'},
+    {'name': 'Rose Pink', 'hex': '#ec4899', 'color': '0xFFEC4899'},
+    {'name': 'Charcoal Dark', 'hex': '#1e293b', 'color': '0xFF1E293B'},
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    final provider = Provider.of<AppProvider>(context, listen: false);
+    _nameController = TextEditingController(text: provider.restaurantName);
+    _phoneController = TextEditingController(text: provider.restaurantPhone);
+    _emailController = TextEditingController(text: provider.restaurantEmail);
+    _gstController = TextEditingController(text: provider.gstTaxNumber);
+    _addressController = TextEditingController(text: provider.completeAddress);
+    _currencyCodeController = TextEditingController(text: provider.currencyCode);
+    _currencySymbolController = TextEditingController(text: provider.currencySymbol);
+    _taxController = TextEditingController(text: provider.taxPercentage.toString());
+    _customColorController = TextEditingController(text: provider.themeColor);
+    _customPaymentController = TextEditingController();
+    _headerMsgController = TextEditingController(text: provider.receiptHeaderMessage);
+    _footerMsgController = TextEditingController(text: provider.receiptFooterMessage);
+
+    _selectedColor = provider.themeColor;
+    _bypassKitchen = provider.bypassKitchen;
+    _paymentMethods = List.from(provider.availablePaymentMethods);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text('Terminal Configuration', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 16),
+    final provider = Provider.of<AppProvider>(context);
 
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: Padding(
-              padding: const EdgeInsets.all(16.0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Server API Base URL', style: TextStyle(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _urlController,
-                    decoration: InputDecoration(
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                      hintText: 'http://127.0.0.1:8000/api/v1',
+    return Scaffold(
+      backgroundColor: Colors.grey.shade100,
+      body: SingleChildScrollView(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('Restaurant Profile & Settings', style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: Colors.black87)),
+            const Text('Manage your restaurant details, branding, payment methods, and receipt settings.', style: TextStyle(fontSize: 13, color: Colors.grey)),
+            const SizedBox(height: 20),
+
+            // 1. Restaurant Profile Card
+            _buildSectionCard(
+              title: 'Restaurant Profile',
+              icon: Icons.store,
+              children: [
+                const Text('Restaurant Logo', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade200,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: const Icon(Icons.restaurant, color: Colors.deepOrange, size: 32),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange),
-                      onPressed: () async {
-                        await ApiService.saveBaseUrl(_urlController.text.trim());
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Server URL updated!'), backgroundColor: Colors.green),
-                          );
+                    const SizedBox(width: 16),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: Colors.black87,
+                            side: BorderSide(color: Colors.grey.shade300),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                          ),
+                          icon: const Icon(Icons.upload_file, size: 18),
+                          label: const Text('Choose File', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          onPressed: () {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Logo file picker ready!'), duration: Duration(seconds: 1)),
+                            );
+                          },
+                        ),
+                        const SizedBox(height: 4),
+                        const Text('Upload a square image (PNG, JPG) up to 2MB.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                      ],
+                    )
+                  ],
+                ),
+                const SizedBox(height: 16),
+
+                _buildTextField('Restaurant Name', _nameController, 'e.g. Sandwich ship'),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: _buildTextField('Phone Number', _phoneController, '03262245045')),
+                    const SizedBox(width: 12),
+                    Expanded(child: _buildTextField('Email Address', _emailController, 'sandwichship@gmail.com')),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _buildTextField('GST / Tax Number', _gstController, 'e.g. GST-123456'),
+                const SizedBox(height: 12),
+                _buildTextField('Complete Address', _addressController, 'N/A', maxLines: 2),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 2. Financial Settings Card
+            _buildSectionCard(
+              title: 'Financial Settings',
+              icon: Icons.attach_money,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: _buildTextField('Currency Code', _currencyCodeController, 'PKR')),
+                    const SizedBox(width: 12),
+                    Expanded(child: _buildTextField('Currency Symbol', _currencySymbolController, 'Rs')),
+                    const SizedBox(width: 12),
+                    Expanded(child: _buildTextField('Tax Percentage (%)', _taxController, '0.00')),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 3. QR Digital Menu Theme Color Card
+            _buildSectionCard(
+              title: 'QR Digital Menu Theme Color',
+              icon: Icons.palette,
+              children: [
+                const Text('Choose a primary brand color theme for your table QR ordering web page.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _themePresets.map((preset) {
+                    bool isSelected = _selectedColor.toLowerCase() == preset['hex']!.toLowerCase();
+                    Color col = Color(int.parse(preset['color']!));
+
+                    return ChoiceChip(
+                      label: Text(preset['name']!),
+                      selected: isSelected,
+                      avatar: CircleAvatar(backgroundColor: col, radius: 8),
+                      selectedColor: col.withOpacity(0.2),
+                      side: BorderSide(color: isSelected ? col : Colors.grey.shade300, width: isSelected ? 2 : 1),
+                      onSelected: (val) {
+                        setState(() {
+                          _selectedColor = preset['hex']!;
+                          _customColorController.text = preset['hex']!;
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    const Text('Custom Color Picker: ', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 120,
+                      child: TextField(
+                        controller: _customColorController,
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        onChanged: (val) {
+                          setState(() => _selectedColor = val);
+                        },
+                      ),
+                    ),
+                  ],
+                )
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 4. Payment Methods (POS Terminal) Card
+            _buildSectionCard(
+              title: 'Payment Methods (POS Terminal)',
+              icon: Icons.payment,
+              children: [
+                const Text('Configure available payment options for cashiers on the POS checkout screen.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _paymentMethods.map((pm) {
+                    return Chip(
+                      label: Text(pm, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      backgroundColor: Colors.orange.shade50,
+                      deleteIcon: const Icon(Icons.cancel, size: 16, color: Colors.red),
+                      onDeleted: () {
+                        setState(() {
+                          _paymentMethods.remove(pm);
+                        });
+                      },
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _customPaymentController,
+                        decoration: InputDecoration(
+                          hintText: 'Add payment method (e.g. EasyPaisa, JazzCash, Online)',
+                          hintStyle: const TextStyle(fontSize: 12),
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.deepOrange,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                      icon: const Icon(Icons.add, size: 18, color: Colors.white),
+                      label: const Text('Add Method', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                      onPressed: () {
+                        String txt = _customPaymentController.text.trim();
+                        if (txt.isNotEmpty && !_paymentMethods.contains(txt)) {
+                          setState(() {
+                            _paymentMethods.add(txt);
+                            _customPaymentController.clear();
+                          });
                         }
                       },
-                      child: const Text('Save Server URL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     ),
-                  )
-                ],
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 5. Kitchen Workflow Card
+            _buildSectionCard(
+              title: 'Kitchen Workflow',
+              icon: Icons.kitchen,
+              children: [
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: Colors.deepOrange,
+                  title: const Text('Bypass Kitchen Module', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  subtitle: const Text(
+                    'If enabled, the cashier/owner can manually mark orders as Preparing, Ready, and Completed directly from the POS or Orders screen. Useful if you don\'t have a separate kitchen display.',
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
+                  ),
+                  value: _bypassKitchen,
+                  onChanged: (val) => setState(() => _bypassKitchen = val),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 6. Receipt Settings Card
+            _buildSectionCard(
+              title: 'Receipt Settings',
+              icon: Icons.receipt,
+              children: [
+                _buildTextField('Receipt Header Message', _headerMsgController, 'e.g. Welcome to our Restaurant!'),
+                const SizedBox(height: 12),
+                _buildTextField('Receipt Footer Message', _footerMsgController, 'e.g. Thank you for dining with us!'),
+              ],
+            ),
+            const SizedBox(height: 24),
+
+            // 7. Save Changes Main Button
+            SizedBox(
+              width: double.infinity,
+              height: 52,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepOrange,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  elevation: 2,
+                ),
+                icon: const Icon(Icons.save, color: Colors.white),
+                label: const Text('Save Changes', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                onPressed: () {
+                  provider.updateRestaurantSettings(
+                    name: _nameController.text.trim(),
+                    phone: _phoneController.text.trim(),
+                    email: _emailController.text.trim(),
+                    gst: _gstController.text.trim(),
+                    address: _addressController.text.trim(),
+                    currencyCode: _currencyCodeController.text.trim(),
+                    currencySymbol: _currencySymbolController.text.trim(),
+                    taxPercentage: double.tryParse(_taxController.text.trim()) ?? 0.0,
+                    themeColor: _selectedColor,
+                    paymentMethods: _paymentMethods,
+                    bypassKitchen: _bypassKitchen,
+                    headerMsg: _headerMsgController.text.trim(),
+                    footerMsg: _footerMsgController.text.trim(),
+                  );
+
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('✓ Restaurant profile settings updated successfully!'),
+                      backgroundColor: Colors.green,
+                      duration: Duration(seconds: 2),
+                    ),
+                  );
+                },
               ),
             ),
-          ),
-          const SizedBox(height: 16),
-
-          Card(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            child: const ListTile(
-              leading: Icon(Icons.print, color: Colors.deepOrange),
-              title: Text('Receipt Printer Setup'),
-              subtitle: Text('Default 80mm ESC/POS Thermal Printer'),
-              trailing: Icon(Icons.arrow_forward_ios, size: 16),
-            ),
-          ),
-        ],
+            const SizedBox(height: 32),
+          ],
+        ),
       ),
+    );
+  }
+
+  Widget _buildSectionCard({required String title, required IconData icon, required List<Widget> children}) {
+    return Card(
+      elevation: 0.5,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16), side: BorderSide(color: Colors.grey.shade200)),
+      child: Padding(
+        padding: const EdgeInsets.all(16.0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: Colors.deepOrange, size: 22),
+                const SizedBox(width: 8),
+                Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87)),
+              ],
+            ),
+            const Divider(height: 24),
+            ...children,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTextField(String label, TextEditingController controller, String hint, {int maxLines = 1}) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black87)),
+        const SizedBox(height: 4),
+        TextField(
+          controller: controller,
+          maxLines: maxLines,
+          decoration: InputDecoration(
+            hintText: hint,
+            hintStyle: const TextStyle(fontSize: 12, color: Colors.grey),
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+          ),
+        ),
+      ],
     );
   }
 }

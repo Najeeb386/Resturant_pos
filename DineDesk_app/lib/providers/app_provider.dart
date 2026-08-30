@@ -211,6 +211,12 @@ class AppProvider extends ChangeNotifier {
   bool _isSuperAdmin = false;
   List<String> _allowedFeatures = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio'];
 
+  // Subscription & 7-Day Offline Lockout State
+  DateTime? _lastOnlineSyncDate;
+  String _subscriptionStatus = 'active';
+  bool _isSuperAdmin = false;
+  List<String> _allowedFeatures = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio'];
+
   DateTime? get lastOnlineSyncDate => _lastOnlineSyncDate;
   String get subscriptionStatus => _subscriptionStatus;
   bool get isSuperAdmin => _isSuperAdmin;

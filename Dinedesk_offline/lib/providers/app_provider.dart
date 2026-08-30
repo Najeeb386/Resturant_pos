@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
 import '../services/local_db_service.dart';
 import '../services/api_service.dart';
@@ -67,9 +68,149 @@ class AppProvider extends ChangeNotifier {
 
   List<CartItem> get cart => _cart;
 
+  // Restaurant Profile & Financial Settings
+  String _restaurantLogo = '';
+  String _restaurantName = 'Sandwich Ship';
+  String _restaurantPhone = '03262245045';
+  String _restaurantEmail = 'sandwichship@gmail.com';
+  String _gstTaxNumber = '';
+  String _completeAddress = 'N/A';
+  String _currencyCode = 'PKR';
+  String _currencySymbol = 'Rs';
+  double _taxPercentage = 0.0;
+  String _themeColor = '#f97316';
+  List<String> _availablePaymentMethods = ['Cash', 'Card', 'EasyPaisa', 'JazzCash', 'Online'];
+  bool _bypassKitchen = false;
+  String _receiptHeaderMessage = 'Welcome to our Restaurant!';
+  String _receiptFooterMessage = 'Thank you for dining with us!';
+
+  // Getters for Restaurant Settings
+  String get restaurantLogo => _restaurantLogo;
+  String get restaurantName => _restaurantName;
+  String get restaurantPhone => _restaurantPhone;
+  String get restaurantEmail => _restaurantEmail;
+  String get gstTaxNumber => _gstTaxNumber;
+  String get completeAddress => _completeAddress;
+  String get currencyCode => _currencyCode;
+  String get currencySymbol => _currencySymbol;
+  double get taxPercentage => _taxPercentage;
+  String get themeColor => _themeColor;
+  List<String> get availablePaymentMethods => _availablePaymentMethods;
+  bool get bypassKitchen => _bypassKitchen;
+  String get receiptHeaderMessage => _receiptHeaderMessage;
+  String get receiptFooterMessage => _receiptFooterMessage;
+
   double get subtotal => _cart.fold(0, (sum, i) => sum + (i.price * i.qty));
-  double get tax => subtotal * 0.10; // 10% default tax
+  double get tax => subtotal * (_taxPercentage / 100.0);
   double get total => subtotal + tax + (_orderType == 'delivery' ? _deliveryFee : 0);
+
+  void updateRestaurantSettings({
+    String? logo,
+    String? name,
+    String? phone,
+    String? email,
+    String? gst,
+    String? address,
+    String? currencyCode,
+    String? currencySymbol,
+    double? taxPercentage,
+    String? themeColor,
+    List<String>? paymentMethods,
+    bool? bypassKitchen,
+    String? headerMsg,
+    String? footerMsg,
+  }) {
+    if (logo != null) _restaurantLogo = logo;
+    if (name != null) _restaurantName = name;
+    if (phone != null) _restaurantPhone = phone;
+    if (email != null) _restaurantEmail = email;
+    if (gst != null) _gstTaxNumber = gst;
+    if (address != null) _completeAddress = address;
+    if (currencyCode != null) _currencyCode = currencyCode;
+    if (currencySymbol != null) _currencySymbol = currencySymbol;
+    if (taxPercentage != null) _taxPercentage = taxPercentage;
+    if (themeColor != null) _themeColor = themeColor;
+    if (paymentMethods != null) _availablePaymentMethods = paymentMethods;
+    if (bypassKitchen != null) _bypassKitchen = bypassKitchen;
+    if (headerMsg != null) _receiptHeaderMessage = headerMsg;
+    if (footerMsg != null) _receiptFooterMessage = footerMsg;
+    notifyListeners();
+  }
+
+  void addPaymentMethod(String method) {
+    if (method.trim().isNotEmpty && !_availablePaymentMethods.contains(method.trim())) {
+      _availablePaymentMethods.add(method.trim());
+      notifyListeners();
+    }
+  }
+
+  void addMenuItem(MenuItem item) {
+    _menuItems.add(item);
+    _dbService.saveMenuItems(_menuItems);
+    notifyListeners();
+  }
+
+  void updateMenuItem(MenuItem item) {
+    int idx = _menuItems.indexWhere((m) => m.id == item.id);
+    if (idx > -1) {
+      _menuItems[idx] = item;
+      _dbService.saveMenuItems(_menuItems);
+      notifyListeners();
+    }
+  }
+
+  // Subscription & 7-Day Offline Lockout State
+  DateTime? _lastOnlineSyncDate;
+  String _subscriptionStatus = 'active';
+  bool _isSuperAdmin = false;
+  List<String> _allowedFeatures = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio'];
+
+  DateTime? get lastOnlineSyncDate => _lastOnlineSyncDate;
+  String get subscriptionStatus => _subscriptionStatus;
+  bool get isSuperAdmin => _isSuperAdmin;
+  List<String> get allowedFeatures => _allowedFeatures;
+
+  int get offlineDaysCount {
+    if (_lastOnlineSyncDate == null) return 0;
+    return DateTime.now().difference(_lastOnlineSyncDate!).inDays;
+  }
+
+  bool get isOfflineLocked => offlineDaysCount >= 7;
+  bool get isSubscriptionLocked => _subscriptionStatus == 'expired' || _subscriptionStatus == 'canceled';
+
+  bool isFeatureAllowed(String feature) {
+    if (_isSuperAdmin) return true;
+    if (_allowedFeatures.isEmpty) return true;
+    return _allowedFeatures.contains(feature);
+  }
+
+  Future<void> _loadStateFromPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    String? syncStr = prefs.getString('last_online_sync_date');
+    if (syncStr != null) {
+      _lastOnlineSyncDate = DateTime.tryParse(syncStr);
+    } else {
+      _lastOnlineSyncDate = DateTime.now();
+      await prefs.setString('last_online_sync_date', _lastOnlineSyncDate!.toIso8601String());
+    }
+
+    _subscriptionStatus = prefs.getString('subscription_status') ?? 'active';
+    _isSuperAdmin = prefs.getBool('is_super_admin') ?? false;
+    List<String>? savedFeatures = prefs.getStringList('allowed_features');
+    if (savedFeatures != null && savedFeatures.isNotEmpty) {
+      _allowedFeatures = savedFeatures;
+    }
+  }
+
+  Future<void> _saveStateToPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (_lastOnlineSyncDate != null) {
+      await prefs.setString('last_online_sync_date', _lastOnlineSyncDate!.toIso8601String());
+    }
+    await prefs.setString('subscription_status', _subscriptionStatus);
+    await prefs.setBool('is_super_admin', _isSuperAdmin);
+    await prefs.setStringList('allowed_features', _allowedFeatures);
+  }
 
   AppProvider() {
     _syncService.initNetworkListener(() {
@@ -212,11 +353,13 @@ class AppProvider extends ChangeNotifier {
     _deliveryAddress = '';
     _deliveryFee = 0.0;
     _selectedTableId = null;
+    _cashReceived = 0.0;
     notifyListeners();
   }
 
   // --- Load Data Offline & Sync ---
   Future<void> loadLocalData() async {
+    await _loadStateFromPrefs();
     _categories = await _dbService.getCategories();
     _menuItems = await _dbService.getMenuItems();
     _tables = await _dbService.getTables();
@@ -239,6 +382,19 @@ class AppProvider extends ChangeNotifier {
 
     try {
       var data = await ApiService.fetchBootstrapData();
+
+      if (data['tenant_subscription'] != null) {
+        var sub = data['tenant_subscription'];
+        _subscriptionStatus = sub['status'] ?? 'active';
+        _isSuperAdmin = sub['isSuperAdmin'] == true;
+        if (sub['features'] != null && sub['features'] is List) {
+          _allowedFeatures = List<String>.from(sub['features']);
+        }
+      }
+
+      _lastOnlineSyncDate = DateTime.now();
+      await _saveStateToPrefs();
+
       if (data['categories'] != null) {
         _categories = (data['categories'] as List).map((c) => MenuCategory.fromJson(c)).toList();
         await _dbService.saveCategories(_categories);
