@@ -38,14 +38,13 @@ Route::middleware('auth:sanctum')->group(function () {
 // DineDesk Flutter Mobile App API Routes
 Route::prefix('v1')->group(function () {
     Route::post('/login', [\App\Http\Controllers\API\MobileSyncController::class, 'login']);
+    Route::post('/forgot-password', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'sendOtp']);
+    Route::post('/verify-otp', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'verifyOtp']);
+    Route::post('/reset-password', [\App\Http\Controllers\Auth\ForgotPasswordController::class, 'resetPassword']);
 
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/bootstrap', [\App\Http\Controllers\API\MobileSyncController::class, 'bootstrap']);
         Route::post('/sync/orders', [\App\Http\Controllers\API\MobileSyncController::class, 'syncOrders']);
         Route::patch('/orders/{id}/status', [\App\Http\Controllers\API\MobileSyncController::class, 'updateOrderStatus']);
         Route::post('/orders/{id}/confirm-update', [\App\Http\Controllers\API\MobileSyncController::class, 'confirmOrderUpdate']);
-        Route::post('/tables', [\App\Http\Controllers\API\MobileSyncController::class, 'createTable']);
-        Route::patch('/tables/{id}', [\App\Http\Controllers\API\MobileSyncController::class, 'updateTable']);
-        Route::delete('/tables/{id}', [\App\Http\Controllers\API\MobileSyncController::class, 'deleteTable']);
-    });
-});
+    

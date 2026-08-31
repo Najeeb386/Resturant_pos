@@ -217,8 +217,43 @@ class ApiService {
       );
       return response.statusCode == 200;
     } catch (e) {
-      print('Delete table error: $e');
+      if (kDebugMode) print('Delete table error: $e');
       return false;
     }
+  }
+
+  static Future<Map<String, dynamic>> requestPasswordResetOtp(String email) async {
+    await initUrl();
+    final response = await http.post(
+      Uri.parse('$baseUrl/forgot-password'),
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: jsonEncode({'email': email}),
+    );
+    return jsonDecode(response.body);
+  }
+
+  static Future<Map<String, dynamic>> verifyPasswordResetOtp(String email, String otp) async {
+    await initUrl();
+    final response = await http.post(
+      Uri.parse('$baseUrl/verify-otp'),
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: jsonEncode({'email': email, 'otp': otp}),
+    );
+    return jsonDecode(response.body);
+  }
+
+  static Future<Map<String, dynamic>> resetPasswordWithOtp(String email, String otp, String newPassword) async {
+    await initUrl();
+    final response = await http.post(
+      Uri.parse('$baseUrl/reset-password'),
+      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+      body: jsonEncode({
+        'email': email,
+        'otp': otp,
+        'password': newPassword,
+        'password_confirmation': newPassword,
+      }),
+    );
+    return jsonDecode(response.body);
   }
 }

@@ -400,32 +400,42 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
                     // Special Purple Alert Banner Box for Updated Orders
                     if (isUpdated) ...[
                       Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                        padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: const Color(0xFFF3E8FF),
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: const Color(0xFFE9D5FF)),
                         ),
-                        child: Row(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            const Expanded(
-                              child: Text(
-                                'New items added to this table!',
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.bold,
-                                  color: Color(0xFF6B21A8),
+                            Row(
+                              children: const [
+                                Icon(Icons.warning_amber_rounded, size: 14, color: Color(0xFF7E22CE)),
+                                SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    'New items added to table!',
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: Color(0xFF6B21A8),
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
+                            const SizedBox(height: 6),
                             SizedBox(
-                              height: 32,
+                              height: 28,
                               child: ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: const Color(0xFF7E22CE),
                                   elevation: 0,
-                                  padding: const EdgeInsets.symmetric(horizontal: 10),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
                                 ),
                                 onPressed: _isConfirming
                                     ? null
@@ -441,11 +451,11 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
                                       },
                                 icon: _isConfirming
                                     ? const SizedBox(
-                                        width: 12,
-                                        height: 12,
+                                        width: 10,
+                                        height: 10,
                                         child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
                                       )
-                                    : const Icon(Icons.check_circle, size: 14, color: Colors.white),
+                                    : const Icon(Icons.check_circle, size: 12, color: Colors.white),
                                 label: const Text(
                                   'Confirm Changes',
                                   style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),

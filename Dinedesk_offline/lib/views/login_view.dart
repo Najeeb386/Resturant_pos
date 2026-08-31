@@ -86,7 +86,19 @@ class _LoginViewState extends State<LoginView> {
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 8),
+
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => _showForgotPasswordDialog(context),
+                    child: const Text(
+                      'Forgot Password?',
+                      style: TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold, fontSize: 13),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
 
                 SizedBox(
                   height: 50,
@@ -130,5 +142,191 @@ class _LoginViewState extends State<LoginView> {
     } finally {
       if (mounted) setState(() => _loading = false);
     }
+  }
+
+  void _showForgotPasswordDialog(BuildContext context) {
+    int step = 1; // 1 = Enter Email, 2 = Enter OTP, 3 = New Password
+    final emailCtrl = TextEditingController(text: _emailController.text.trim());
+    final otpCtrl = TextEditingController();
+    final newPasswordCtrl = TextEditingController();
+    final confirmPasswordCtrl = TextEditingController();
+
+    bool isSubmitting = false;
+    String? modalError;
+    String? modalSuccess;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                const Icon(Icons.lock_reset, color: Colors.deepOrange),
+                const SizedBox(width: 8),
+                Text(
+                  step == 1 ? 'Reset Password' : step == 2 ? 'Verify 6-Digit OTP' : 'Set New Password',
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (modalError != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(8)),
+                      child: Text(modalError!, style: const TextStyle(color: Colors.red, fontSize: 12)),
+                    ),
+                  ],
+                  if (modalSuccess != null) ...[
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.only(bottom: 12),
+                      decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(8)),
+                      child: Text(modalSuccess!, style: const TextStyle(color: Colors.green, fontSize: 12)),
+                    ),
+                  ],
+
+                  if (step == 1) ...[
+                    const Text('Enter your registered email address to receive a 6-digit verification code.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: InputDecoration(
+                        labelText: 'Registered Email',
+                        prefixIcon: const Icon(Icons.email),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ] else if (step == 2) ...[
+                    Text('We sent a 6-digit verification code to ${emailCtrl.text.trim()}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: otpCtrl,
+                      keyboardType: TextInputType.number,
+                      maxLength: 6,
+                      style: const TextStyle(letterSpacing: 8, fontWeight: FontWeight.bold, fontSize: 18),
+                      textAlign: TextAlign.center,
+                      decoration: InputDecoration(
+                        hintText: '000000',
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ] else ...[
+                    const Text('Create a new secure password for your terminal account.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                    const SizedBox(height: 14),
+                    TextField(
+                      controller: newPasswordCtrl,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: 'New Password',
+                        prefixIcon: const Icon(Icons.lock),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: confirmPasswordCtrl,
+                      obscureText: true,
+                      decoration: InputDecoration(
+                        labelText: 'Confirm New Password',
+                        prefixIcon: const Icon(Icons.lock_outline),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepOrange,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: isSubmitting
+                    ? null
+                    : () async {
+                        setModalState(() {
+                          isSubmitting = true;
+                          modalError = null;
+                          modalSuccess = null;
+                        });
+
+                        try {
+                          if (step == 1) {
+                            String email = emailCtrl.text.trim();
+                            if (email.isEmpty) throw Exception('Please enter email address');
+                            var res = await ApiService.requestPasswordResetOtp(email);
+                            if (res['success'] == true) {
+                              setModalState(() {
+                                step = 2;
+                                modalSuccess = 'OTP code sent to email!';
+                              });
+                            } else {
+                              throw Exception(res['message'] ?? 'Failed to send OTP');
+                            }
+                          } else if (step == 2) {
+                            String otp = otpCtrl.text.trim();
+                            if (otp.length < 6) throw Exception('Please enter 6-digit OTP');
+                            var res = await ApiService.verifyPasswordResetOtp(emailCtrl.text.trim(), otp);
+                            if (res['success'] == true) {
+                              setModalState(() {
+                                step = 3;
+                                modalSuccess = 'OTP Verified! Enter new password.';
+                              });
+                            } else {
+                              throw Exception(res['message'] ?? 'Invalid OTP code');
+                            }
+                          } else {
+                            String p1 = newPasswordCtrl.text.trim();
+                            String p2 = confirmPasswordCtrl.text.trim();
+                            if (p1.isEmpty || p1.length < 6) throw Exception('Password must be at least 6 characters');
+                            if (p1 != p2) throw Exception('Passwords do not match');
+
+                            var res = await ApiService.resetPasswordWithOtp(emailCtrl.text.trim(), otpCtrl.text.trim(), p1);
+                            if (res['success'] == true) {
+                              if (mounted) {
+                                Navigator.pop(ctx);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  const SnackBar(content: Text('✓ Password reset successfully! Please login with your new password.'), backgroundColor: Colors.green),
+                                );
+                              }
+                            } else {
+                              throw Exception(res['message'] ?? 'Password reset failed');
+                            }
+                          }
+                        } catch (e) {
+                          setModalState(() {
+                            modalError = e.toString().replaceFirst('Exception: ', '');
+                          });
+                        } finally {
+                          setModalState(() => isSubmitting = false);
+                        }
+                      },
+                child: isSubmitting
+                    ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : Text(
+                        step == 1 ? 'Send OTP Code' : step == 2 ? 'Verify OTP' : 'Reset Password',
+                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+                      ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
