@@ -1,7 +1,9 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
 import '../models/models.dart';
+import '../services/printer_service.dart';
 
 class TablesView extends StatefulWidget {
   const TablesView({super.key});
@@ -613,7 +615,7 @@ class _TablesViewState extends State<TablesView> {
                           ),
                           child: InkWell(
                             borderRadius: BorderRadius.circular(16),
-                            onTap: () => _showEditTableDialog(context, provider, table),
+                            onTap: () => _handleTableTap(context, provider, table),
                             child: Padding(
                               padding: const EdgeInsets.all(12.0),
                               child: Column(
@@ -658,6 +660,359 @@ class _TablesViewState extends State<TablesView> {
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  void _handleTableTap(BuildContext context, AppProvider provider, TableModel table) {
+    OrderModel? openBill;
+    try {
+      openBill = provider.drafts.firstWhere((d) => d.tableId == table.id);
+    } catch (_) {
+      openBill = null;
+    }
+
+    bool isOccupied = table.status == 'occupied' || openBill != null;
+
+    showDialog(
+      context: context,
+      builder: (dialogCtx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        child: Container(
+          width: 400,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Header Row
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.table_restaurant, color: isOccupied ? Colors.red : Colors.green, size: 24),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Table ${table.tableNumber}',
+                        style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isOccupied ? Colors.red.shade50 : Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: isOccupied ? Colors.red.shade200 : Colors.green.shade200),
+                    ),
+                    child: Text(
+                      isOccupied ? '🔴 OCCUPIED' : '🟢 AVAILABLE',
+                      style: TextStyle(
+                        color: isOccupied ? Colors.red.shade800 : Colors.green.shade800,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              const Divider(height: 1),
+              const SizedBox(height: 14),
+
+              if (isOccupied && openBill != null) ...[
+                const Text('Current Open Bill Summary:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
+                const SizedBox(height: 8),
+                Container(
+                  constraints: const BoxConstraints(maxHeight: 140),
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: ListView.builder(
+                    shrinkWrap: true,
+                    itemCount: openBill.items.length,
+                    itemBuilder: (ctx, i) {
+                      final item = openBill!.items[i];
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 2.0),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${item.qty}x ${item.name}',
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            Text(
+                              '${provider.currencySymbol}${(item.price * item.qty).toStringAsFixed(0)}',
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    const Text('Total Bill Amount:', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                    Text(
+                      '${provider.currencySymbol} ${openBill.total.toStringAsFixed(2)}',
+                      style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Colors.deepOrange),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.purple,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(dialogCtx);
+                      provider.loadDraft(openBill!);
+                    },
+                    icon: const Icon(Icons.edit_note, color: Colors.white),
+                    label: const Text('Open / Add Items in POS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () async {
+                      Navigator.pop(dialogCtx);
+                      _showPayAndCloseDialog(context, provider, openBill!);
+                    },
+                    icon: const Icon(Icons.check_circle, color: Colors.white),
+                    label: const Text('Pay & Close Table Bill', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ] else if (isOccupied) ...[
+                const Text('Table is marked occupied.', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.deepOrange,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(dialogCtx);
+                      provider.clearCart();
+                      provider.setOrderType('dine_in');
+                      provider.setSelectedTableId(table.id);
+                      provider.setNavIndex(1);
+                    },
+                    icon: const Icon(Icons.add_shopping_cart, color: Colors.white),
+                    label: const Text('Take Order for Table', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ] else ...[
+                Text('Table Capacity: ${table.capacity} Seats', style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.deepOrange,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(dialogCtx);
+                      provider.clearCart();
+                      provider.setOrderType('dine_in');
+                      provider.setSelectedTableId(table.id);
+                      provider.setNavIndex(1);
+                    },
+                    icon: const Icon(Icons.add_shopping_cart, color: Colors.white),
+                    label: const Text('Open New Bill on Table', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  TextButton.icon(
+                    onPressed: () {
+                      Navigator.pop(dialogCtx);
+                      _showEditTableDialog(context, provider, table);
+                    },
+                    icon: const Icon(Icons.settings, size: 16, color: Colors.grey),
+                    label: const Text('Table Config', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(dialogCtx),
+                    child: const Text('Close', style: TextStyle(color: Colors.grey)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showPayAndCloseDialog(BuildContext context, AppProvider provider, OrderModel openBill) {
+    String paymentMethod = 'Cash';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: Row(
+              children: [
+                const Icon(Icons.payments, color: Colors.green),
+                const SizedBox(width: 8),
+                Text('Pay & Close Table ${openBill.tableId ?? ''}'),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Total Amount Due: ${provider.currencySymbol} ${openBill.total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
+                const SizedBox(height: 14),
+                const Text('Select Payment Method:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 6),
+                DropdownButtonFormField<String>(
+                  value: paymentMethod,
+                  decoration: InputDecoration(
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  items: const [
+                    DropdownMenuItem(value: 'Cash', child: Text('Cash')),
+                    DropdownMenuItem(value: 'Card', child: Text('Card / POS Terminal')),
+                    DropdownMenuItem(value: 'Online', child: Text('Online / QR Payment')),
+                  ],
+                  onChanged: (val) {
+                    if (val != null) setModalState(() => paymentMethod = val);
+                  },
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel', style: TextStyle(color: Colors.grey))),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.green, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))),
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  var completedOrder = await provider.submitOrderFromDraft(openBill, paymentMethod: paymentMethod);
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('✓ Table ${openBill.tableId} bill closed & paid successfully!'), backgroundColor: Colors.green),
+                    );
+                    _showPrintOptionsDialog(context, completedOrder, provider);
+                  }
+                },
+                icon: const Icon(Icons.check, color: Colors.white),
+                label: const Text('Complete & Pay', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  void _showPrintOptionsDialog(BuildContext context, OrderModel order, AppProvider provider) {
+    PrintOption selectedOption = PrintOption.both;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            title: Row(
+              children: [
+                const Icon(Icons.print, color: Colors.deepOrange),
+                const SizedBox(width: 8),
+                Text('Print Order #${order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId}'),
+              ],
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text('Select thermal printing option:', style: TextStyle(fontSize: 13, color: Colors.grey)),
+                const SizedBox(height: 12),
+                RadioListTile<PrintOption>(
+                  title: const Text('Both (Receipt + KOT)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  subtitle: const Text('Prints Receipt -> Cuts Paper -> Prints KOT'),
+                  value: PrintOption.both,
+                  groupValue: selectedOption,
+                  activeColor: Colors.deepOrange,
+                  onChanged: (val) => setModalState(() => selectedOption = val!),
+                ),
+                RadioListTile<PrintOption>(
+                  title: const Text('Receipt Only', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  subtitle: const Text('Customer receipt with ESC/POS paper cut'),
+                  value: PrintOption.receiptOnly,
+                  groupValue: selectedOption,
+                  activeColor: Colors.deepOrange,
+                  onChanged: (val) => setModalState(() => selectedOption = val!),
+                ),
+                RadioListTile<PrintOption>(
+                  title: const Text('KOT Only', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  subtitle: const Text('Kitchen ticket with ESC/POS paper cut'),
+                  value: PrintOption.kotOnly,
+                  groupValue: selectedOption,
+                  activeColor: Colors.deepOrange,
+                  onChanged: (val) => setModalState(() => selectedOption = val!),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Skip Print', style: TextStyle(color: Colors.grey)),
+              ),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.deepOrange,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: () {
+                  Uint8List printBytes = PrinterService.buildPrintBytes(order, provider, option: selectedOption);
+                  Navigator.pop(ctx);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Sent ${selectedOption.name.toUpperCase()} print job (${printBytes.length} bytes) with paper cut!'),
+                      backgroundColor: Colors.green,
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.print, color: Colors.white, size: 18),
+                label: const Text('Print Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

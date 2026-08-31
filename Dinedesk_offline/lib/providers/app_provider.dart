@@ -445,12 +445,36 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
+  int _currentNavIndex = 1; // Default to POS Billing
+  int get currentNavIndex => _currentNavIndex;
+
+  void setNavIndex(int index) {
+    _currentNavIndex = index;
+    notifyListeners();
+  }
+
+  void updateTableStatusLocal(int tableId, String status) {
+    int idx = _tables.indexWhere((t) => t.id == tableId);
+    if (idx > -1) {
+      _tables[idx] = TableModel(
+        id: _tables[idx].id,
+        tableNumber: _tables[idx].tableNumber,
+        capacity: _tables[idx].capacity,
+        status: status,
+      );
+      _dbService.saveTables(_tables);
+      ApiService.updateTable(tableId, status: status);
+      notifyListeners();
+    }
+  }
+
   String? _editingDraftLocalId;
 
   // --- Draft Bills Actions ---
   void saveAsDraft() {
     if (_cart.isEmpty) return;
 
+    int? tableIdToMarkOccupied = _selectedTableId;
     String localId = _editingDraftLocalId ?? 'DRAFT-${DateTime.now().millisecondsSinceEpoch}';
     OrderModel draft = OrderModel(
       localId: localId,
@@ -488,6 +512,9 @@ class AppProvider extends ChangeNotifier {
     }
 
     _dbService.saveOrder(draft);
+    if (tableIdToMarkOccupied != null) {
+      updateTableStatusLocal(tableIdToMarkOccupied, 'occupied');
+    }
     _editingDraftLocalId = null;
     clearCart();
 
@@ -507,6 +534,7 @@ class AppProvider extends ChangeNotifier {
     _customerPhone = draft.customerPhone ?? '';
     _deliveryAddress = draft.deliveryAddress ?? '';
     _deliveryFee = draft.deliveryFee;
+    _currentNavIndex = 1; // Switch view to POS Billing terminal!
 
     notifyListeners();
   }
@@ -518,6 +546,54 @@ class AppProvider extends ChangeNotifier {
       _editingDraftLocalId = null;
     }
     notifyListeners();
+  }
+
+  Future<OrderModel> submitOrderFromDraft(OrderModel draft, {String paymentMethod = 'Cash'}) async {
+    OrderModel completedOrder = OrderModel(
+      localId: draft.localId,
+      serverId: draft.serverId,
+      tableId: draft.tableId,
+      orderType: draft.orderType,
+      customerName: draft.customerName,
+      customerPhone: draft.customerPhone,
+      deliveryAddress: draft.deliveryAddress,
+      subtotal: draft.subtotal,
+      tax: draft.tax,
+      deliveryFee: draft.deliveryFee,
+      total: draft.total,
+      paymentMethod: paymentMethod,
+      paymentStatus: 'paid',
+      status: 'completed',
+      synced: false,
+      createdAt: draft.createdAt,
+      items: draft.items,
+    );
+
+    await _dbService.saveOrder(completedOrder);
+
+    int idx = _orders.indexWhere((o) => o.localId == draft.localId);
+    if (idx > -1) {
+      _orders[idx] = completedOrder;
+    } else {
+      _orders.insert(0, completedOrder);
+    }
+
+    _drafts.removeWhere((d) => d.localId == draft.localId);
+    if (draft.tableId != null) {
+      updateTableStatusLocal(draft.tableId!, 'available');
+    }
+
+    if (_editingDraftLocalId == draft.localId) {
+      _editingDraftLocalId = null;
+      clearCart();
+    }
+
+    _syncService.autoSyncPendingOrders().then((_) {
+      loadLocalData();
+    });
+
+    notifyListeners();
+    return completedOrder;
   }
 
   void updateOrder(OrderModel updated) {
@@ -626,6 +702,7 @@ class AppProvider extends ChangeNotifier {
   Future<OrderModel> submitOrder() async {
     if (_cart.isEmpty) throw Exception('Cart is empty');
 
+    int? tableIdToMarkAvailable = _selectedTableId;
     String localId = _editingDraftLocalId ?? DateTime.now().millisecondsSinceEpoch.toString();
     OrderModel order = OrderModel(
       localId: localId,
@@ -658,6 +735,9 @@ class AppProvider extends ChangeNotifier {
     }
 
     _drafts.removeWhere((d) => d.localId == localId);
+    if (tableIdToMarkAvailable != null) {
+      updateTableStatusLocal(tableIdToMarkAvailable, 'available');
+    }
     _editingDraftLocalId = null;
 
     clearCart();

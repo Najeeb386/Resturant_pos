@@ -98,6 +98,7 @@ class _MainViewState extends State<MainView> {
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<AppProvider>(context);
+    int activeIndex = provider.currentNavIndex;
 
     // 1. Check 7-Day Offline Lockout Rule
     if (provider.isOfflineLocked) {
@@ -214,7 +215,7 @@ class _MainViewState extends State<MainView> {
     // 3. Normal App Shell
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_currentIndex], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+        title: Text(_titles[activeIndex], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.white,
         elevation: 0.5,
         foregroundColor: Colors.black87,
@@ -266,7 +267,7 @@ class _MainViewState extends State<MainView> {
         ],
       ),
       drawer: NavigationDrawer(
-        selectedIndex: _currentIndex,
+        selectedIndex: activeIndex,
         onDestinationSelected: (idx) {
           String key = _featureKeys[idx];
           if (key != 'dashboard' && key != 'settings' && !provider.isFeatureAllowed(key)) {
@@ -275,7 +276,7 @@ class _MainViewState extends State<MainView> {
             );
             return;
           }
-          setState(() => _currentIndex = idx);
+          provider.setNavIndex(idx);
           Navigator.pop(context);
         },
         children: [
@@ -322,7 +323,7 @@ class _MainViewState extends State<MainView> {
           ),
         ],
       ),
-      body: _views[_currentIndex],
+      body: _views[activeIndex],
     );
   }
 

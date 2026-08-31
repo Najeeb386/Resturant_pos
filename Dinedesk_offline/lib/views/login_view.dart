@@ -270,10 +270,10 @@ class _LoginViewState extends State<LoginView> {
                             String email = emailCtrl.text.trim();
                             if (email.isEmpty) throw Exception('Please enter email address');
                             var res = await ApiService.requestPasswordResetOtp(email);
-                            if (res['success'] == true) {
+                            if (res['status'] == 'success' || res['success'] == true) {
                               setModalState(() {
                                 step = 2;
-                                modalSuccess = 'OTP code sent to email!';
+                                modalSuccess = res['message'] ?? 'OTP code sent to email!';
                               });
                             } else {
                               throw Exception(res['message'] ?? 'Failed to send OTP');
@@ -282,10 +282,10 @@ class _LoginViewState extends State<LoginView> {
                             String otp = otpCtrl.text.trim();
                             if (otp.length < 6) throw Exception('Please enter 6-digit OTP');
                             var res = await ApiService.verifyPasswordResetOtp(emailCtrl.text.trim(), otp);
-                            if (res['success'] == true) {
+                            if (res['status'] == 'success' || res['success'] == true) {
                               setModalState(() {
                                 step = 3;
-                                modalSuccess = 'OTP Verified! Enter new password.';
+                                modalSuccess = res['message'] ?? 'OTP Verified! Enter new password.';
                               });
                             } else {
                               throw Exception(res['message'] ?? 'Invalid OTP code');
@@ -297,11 +297,11 @@ class _LoginViewState extends State<LoginView> {
                             if (p1 != p2) throw Exception('Passwords do not match');
 
                             var res = await ApiService.resetPasswordWithOtp(emailCtrl.text.trim(), otpCtrl.text.trim(), p1);
-                            if (res['success'] == true) {
+                            if (res['status'] == 'success' || res['success'] == true) {
                               if (mounted) {
                                 Navigator.pop(ctx);
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('✓ Password reset successfully! Please login with your new password.'), backgroundColor: Colors.green),
+                                  SnackBar(content: Text('✓ ${res['message'] ?? 'Password reset successfully! Please login with your new password.'}'), backgroundColor: Colors.green),
                                 );
                               }
                             } else {
