@@ -384,7 +384,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                     </div>
 
                     {/* Menu Items Grid */}
-                    <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 pb-6 auto-rows-fr">
+                    <div className="flex-1 overflow-y-auto pr-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 pb-6 content-start auto-rows-max">
                         {filteredMenu.map(item => {
                             const isOutOfStock = item.stock_quantity !== null && item.stock_quantity !== undefined && item.stock_quantity <= 0;
                             const isLowStock = item.stock_quantity !== null && item.stock_quantity !== undefined && item.stock_quantity > 0 && item.stock_quantity <= 5;
@@ -396,7 +396,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                     key={item.id}
                                     onClick={() => !isOutOfStock && handleProductClick(item)}
                                     disabled={isOutOfStock}
-                                    className={`p-3 sm:p-4 rounded-2xl shadow-xs border transition-all group flex flex-col justify-between items-center text-center relative min-h-[185px] sm:min-h-[200px] h-full ${
+                                    className={`p-3 rounded-2xl shadow-2xs border transition-all group flex flex-col justify-between items-center text-center relative h-[190px] w-full overflow-hidden ${
                                         isOutOfStock 
                                             ? 'bg-gray-100/90 border-gray-200 opacity-65 cursor-not-allowed select-none' 
                                             : 'bg-white border-gray-100 hover:border-primary hover:shadow-md cursor-pointer'
@@ -417,17 +417,21 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
 
                                     <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                                     
-                                    {item.image ? (
-                                        <img 
-                                            src={`/storage/${item.image}`} 
-                                            alt={item.name} 
-                                            className={`w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-full mb-2 sm:mb-3 ${isOutOfStock ? 'grayscale opacity-50' : ''}`} 
-                                        />
-                                    ) : (
-                                        <div className={`text-3xl sm:text-4xl mb-2 sm:mb-3 ${isOutOfStock ? 'grayscale opacity-50' : ''}`}>🍽️</div>
-                                    )}
+                                    {/* Product Image */}
+                                    <div className="shrink-0 mt-1 mb-1">
+                                        {item.image ? (
+                                            <img 
+                                                src={`/storage/${item.image}`} 
+                                                alt={item.name} 
+                                                className={`w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-full shadow-2xs ${isOutOfStock ? 'grayscale opacity-50' : ''}`} 
+                                            />
+                                        ) : (
+                                            <div className={`text-3xl sm:text-4xl ${isOutOfStock ? 'grayscale opacity-50' : ''}`}>🍽️</div>
+                                        )}
+                                    </div>
 
-                                    <h3 className={`font-semibold line-clamp-2 min-h-[2.2rem] text-xs sm:text-sm ${isOutOfStock ? 'text-gray-500' : 'text-gray-800'}`}>
+                                    {/* Product Name */}
+                                    <h3 className={`font-bold line-clamp-2 text-xs sm:text-sm my-auto px-1 ${isOutOfStock ? 'text-gray-500' : 'text-gray-800'}`}>
                                         {item.name}
                                     </h3>
 
