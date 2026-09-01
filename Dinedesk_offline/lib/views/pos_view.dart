@@ -268,12 +268,22 @@ class PosView extends StatelessWidget {
               const Text('Current Order', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               Row(
                 children: [
-                  if (provider.drafts.isNotEmpty)
-                    TextButton.icon(
-                      onPressed: () => _showDraftsModal(context, provider),
-                      icon: const Icon(Icons.bookmark_outline, size: 18, color: Colors.purple),
-                      label: Text('Drafts (${provider.drafts.length})', style: TextStyle(color: Colors.purple.shade800, fontWeight: FontWeight.bold, fontSize: 12)),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: provider.drafts.isNotEmpty ? Colors.purple : Colors.purple.shade50,
+                      foregroundColor: provider.drafts.isNotEmpty ? Colors.white : Colors.purple.shade800,
+                      elevation: provider.drafts.isNotEmpty ? 1 : 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(color: Colors.purple.shade300),
+                      ),
                     ),
+                    onPressed: () => _showDraftsModal(context, provider),
+                    icon: const Icon(Icons.bookmark_outline, size: 16),
+                    label: Text('Drafts (${provider.drafts.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                  ),
+                  const SizedBox(width: 6),
                   Chip(
                     label: Text('${provider.cart.length} items', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                     backgroundColor: Colors.deepOrange,
@@ -304,7 +314,7 @@ class PosView extends StatelessWidget {
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.deepOrange.shade200),
+                border: Border.all(color: provider.selectedTableId != null ? Colors.purple : Colors.deepOrange.shade200, width: provider.selectedTableId != null ? 1.5 : 1.0),
               ),
               child: DropdownButtonHideUnderline(
                 child: DropdownButton<int>(
@@ -490,36 +500,38 @@ class PosView extends StatelessWidget {
                       flex: 4,
                       child: SizedBox(
                         height: 46,
-                        child: OutlinedButton.icon(
-                          style: OutlinedButton.styleFrom(
-                            side: BorderSide(color: canHoldDraft ? Colors.purple : Colors.grey.shade300),
+                        child: ElevatedButton.icon(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: canHoldDraft ? Colors.purple : Colors.grey.shade200,
+                            foregroundColor: canHoldDraft ? Colors.white : Colors.grey.shade600,
+                            elevation: canHoldDraft ? 1 : 0,
                             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           ),
                           onPressed: !canHoldDraft
                               ? () {
                                   if (provider.cart.isEmpty) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Cart is empty'), backgroundColor: Colors.amber),
+                                      const SnackBar(content: Text('⚠️ Cart is empty. Add items first.'), backgroundColor: Colors.amber),
                                     );
                                   } else if (!isTableSelected) {
                                     ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('Please select a Table for Dine-In draft bill'), backgroundColor: Colors.amber),
+                                      const SnackBar(content: Text('⚠️ Please select a Table for Dine-In draft bill'), backgroundColor: Colors.amber),
                                     );
                                   }
                                 }
                               : () {
                                   provider.saveAsDraft();
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Dine-In Bill saved as Draft & Sent to Kitchen!'), backgroundColor: Colors.purple),
+                                    SnackBar(content: Text('✓ Open Bill saved for Table ${provider.selectedTableId ?? ''} & Sent to KDS!'), backgroundColor: Colors.purple),
                                   );
                                 },
-                          icon: Icon(Icons.bookmark, color: canHoldDraft ? Colors.purple : Colors.grey.shade400, size: 18),
+                          icon: Icon(Icons.bookmark, color: canHoldDraft ? Colors.white : Colors.grey.shade500, size: 18),
                           label: Text(
-                            'Hold Draft',
+                            isTableSelected ? 'Hold Table ${provider.selectedTableId}' : 'Hold Draft',
                             style: TextStyle(
-                              color: canHoldDraft ? Colors.purple : Colors.grey.shade400,
+                              color: canHoldDraft ? Colors.white : Colors.grey.shade600,
                               fontWeight: FontWeight.bold,
-                              fontSize: 12,
+                              fontSize: 11,
                             ),
                           ),
                         ),
@@ -699,43 +711,90 @@ class PosView extends StatelessWidget {
   void _showDraftsModal(BuildContext context, AppProvider provider) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (ctx) => Dialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: const Text('Saved Draft Bills', textAlign: TextAlign.center, style: TextStyle(fontWeight: FontWeight.bold)),
-        content: SizedBox(
-          width: double.maxFinite,
-          child: provider.drafts.isEmpty
-              ? const Text('No drafts saved.', textAlign: TextAlign.center)
-              : ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: provider.drafts.length,
-                  itemBuilder: (context, index) {
-                    final draft = provider.drafts[index];
-                    return Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        title: Text(draft.customerName, style: const TextStyle(fontWeight: FontWeight.bold)),
-                        subtitle: Text('${draft.items.length} items • Rs ${draft.total.toStringAsFixed(2)}'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              icon: const Icon(Icons.upload, color: Colors.blue),
-                              onPressed: () {
-                                provider.loadDraft(draft);
-                                Navigator.pop(context);
-                              },
-                            ),
-                            IconButton(
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => provider.deleteDraft(draft.localId),
-                            )
-                          ],
-                        ),
+        child: Container(
+          width: 420,
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Row(
+                    children: [
+                      Icon(Icons.bookmark, color: Colors.deepOrange),
+                      SizedBox(width: 8),
+                      Text('Saved Draft Bills', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 20, color: Colors.grey),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Divider(height: 1),
+              const SizedBox(height: 12),
+
+              provider.drafts.isEmpty
+                  ? const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 24),
+                      child: Center(
+                        child: Text('No active draft bills saved.', style: TextStyle(color: Colors.grey, fontSize: 14)),
                       ),
-                    );
-                  },
-                ),
+                    )
+                  : Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: provider.drafts.length,
+                        itemBuilder: (context, index) {
+                          final draft = provider.drafts[index];
+                          return Card(
+                            margin: const EdgeInsets.only(bottom: 10),
+                            elevation: 1,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                              side: BorderSide(color: Colors.grey.shade200),
+                            ),
+                            child: ListTile(
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                              title: Text(
+                                draft.customerName,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                              ),
+                              subtitle: Text(
+                                '${draft.items.length} item(s) • ${provider.currencySymbol} ${draft.total.toStringAsFixed(2)}',
+                                style: TextStyle(color: Colors.deepOrange.shade800, fontWeight: FontWeight.w600, fontSize: 13),
+                              ),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    icon: const Icon(Icons.file_upload_outlined, color: Colors.blue, size: 22),
+                                    tooltip: 'Load Draft to POS',
+                                    onPressed: () {
+                                      provider.loadDraft(draft);
+                                      Navigator.pop(ctx);
+                                    },
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline, color: Colors.red, size: 22),
+                                    tooltip: 'Delete Draft',
+                                    onPressed: () => provider.deleteDraft(draft.localId),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+            ],
+          ),
         ),
       ),
     );

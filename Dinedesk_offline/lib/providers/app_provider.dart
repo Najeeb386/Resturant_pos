@@ -249,6 +249,59 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --- Inventory Management ---
+  Future<void> addInventoryItem({
+    required String name,
+    required String unit,
+    required double quantity,
+    required double minQuantity,
+    String? expiryDate,
+  }) async {
+    int newId = DateTime.now().millisecondsSinceEpoch;
+    InventoryModel item = InventoryModel(
+      id: newId,
+      name: name,
+      unit: unit,
+      quantity: quantity,
+      minQuantity: minQuantity,
+      expiryDate: expiryDate,
+    );
+
+    _inventory.add(item);
+    await _dbService.saveInventoryItem(item);
+    notifyListeners();
+  }
+
+  Future<void> updateInventoryItem(
+    int id, {
+    required String name,
+    required String unit,
+    required double quantity,
+    required double minQuantity,
+    String? expiryDate,
+  }) async {
+    int idx = _inventory.indexWhere((i) => i.id == id);
+    if (idx > -1) {
+      InventoryModel updated = InventoryModel(
+        id: id,
+        name: name,
+        unit: unit,
+        quantity: quantity,
+        minQuantity: minQuantity,
+        expiryDate: expiryDate,
+      );
+      _inventory[idx] = updated;
+      await _dbService.saveInventoryItem(updated);
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteInventoryItem(int id) async {
+    _inventory.removeWhere((i) => i.id == id);
+    await _dbService.deleteInventoryItem(id);
+    notifyListeners();
+  }
+
   void setSelectedCategory(String cat) {
     _selectedCategory = cat;
     notifyListeners();
@@ -382,8 +435,8 @@ class AppProvider extends ChangeNotifier {
     _tables = await _dbService.getTables();
     _orders = await _dbService.getOrders();
 
-    // Populate persistent draft bills from local storage
-    _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' || o.status == 'pending' || o.status == 'draft').toList();
+    // Populate persistent draft bills strictly for active table open bills & drafts
+    _drafts = _orders.where((o) => o.status == 'draft' || (o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled' && o.tableId != null)).toList();
     _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     await _syncService.updatePendingCount();
@@ -429,7 +482,7 @@ class AppProvider extends ChangeNotifier {
         for (var o in _orders) {
           await _dbService.saveOrder(o);
         }
-        _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' || o.status == 'pending' || o.status == 'draft').toList();
+        _drafts = _orders.where((o) => o.status == 'draft' || (o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled' && o.tableId != null)).toList();
         _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       }
     } catch (e) {
@@ -475,9 +528,27 @@ class AppProvider extends ChangeNotifier {
     if (_cart.isEmpty) return;
 
     int? tableIdToMarkOccupied = _selectedTableId;
-    String localId = _editingDraftLocalId ?? 'DRAFT-${DateTime.now().millisecondsSinceEpoch}';
+    String? existingTableDraftId;
+    if (_selectedTableId != null) {
+      try {
+        existingTableDraftId = _drafts.firstWhere((d) => d.tableId == _selectedTableId).localId;
+      } catch (_) {
+        existingTableDraftId = null;
+      }
+    }
+
+    String localId = _editingDraftLocalId ?? existingTableDraftId ?? 'DRAFT-${DateTime.now().millisecondsSinceEpoch}';
+    int? existingServerId;
+    bool isExisting = false;
+    try {
+      var existingOrder = _orders.firstWhere((o) => o.localId == localId);
+      existingServerId = existingOrder.serverId;
+      isExisting = true;
+    } catch (_) {}
+
     OrderModel draft = OrderModel(
       localId: localId,
+      serverId: existingServerId,
       tableId: _selectedTableId,
       orderType: _orderType,
       customerName: _customerName.isEmpty 
@@ -491,7 +562,8 @@ class AppProvider extends ChangeNotifier {
       total: total,
       paymentMethod: _paymentMethod,
       paymentStatus: 'unpaid',
-      status: 'pending', // Marked pending so it sends kitchen order notification!
+      status: 'pending', // Marked pending so KDS picks up the active running ticket!
+      isUpdated: isExisting,
       synced: false,
       createdAt: DateTime.now().toIso8601String(),
       items: List.from(_cart),
@@ -704,8 +776,14 @@ class AppProvider extends ChangeNotifier {
 
     int? tableIdToMarkAvailable = _selectedTableId;
     String localId = _editingDraftLocalId ?? DateTime.now().millisecondsSinceEpoch.toString();
+    int? existingServerId;
+    try {
+      existingServerId = _orders.firstWhere((o) => o.localId == localId).serverId;
+    } catch (_) {}
+
     OrderModel order = OrderModel(
       localId: localId,
+      serverId: existingServerId,
       tableId: _selectedTableId,
       orderType: _orderType,
       customerName: _customerName.isEmpty 

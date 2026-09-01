@@ -12,6 +12,7 @@ class LocalDbService {
   static final List<MenuItem> _webMenuItems = [];
   static final List<TableModel> _webTables = [];
   static final List<OrderModel> _webOrders = [];
+  static final List<InventoryModel> _webInventory = [];
 
   Future<Database?> get database async {
     if (kIsWeb) return null;
@@ -270,5 +271,31 @@ class LocalDbService {
       batch.update('orders', {'synced': 1}, where: 'local_id = ?', whereArgs: [id]);
     }
     await batch.commit(noResult: true);
+  }
+
+  // --- Inventory ---
+  Future<void> saveInventoryItem(InventoryModel item) async {
+    if (kIsWeb) {
+      int idx = _webInventory.indexWhere((i) => i.id == item.id);
+      if (idx > -1) {
+        _webInventory[idx] = item;
+      } else {
+        _webInventory.add(item);
+      }
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+    await db.insert('inventory', item.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<void> deleteInventoryItem(int id) async {
+    if (kIsWeb) {
+      _webInventory.removeWhere((i) => i.id == id);
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+    await db.delete('inventory', where: 'id = ?', whereArgs: [id]);
   }
 }
