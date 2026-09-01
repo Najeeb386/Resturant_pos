@@ -179,9 +179,13 @@ class OrderModel {
   final String customerName;
   final String? customerPhone;
   final String? deliveryAddress;
+  final String? riderName;
   final double subtotal;
   final double tax;
   final double deliveryFee;
+  final double extraCharges;
+  final String discountType;
+  final double discountAmount;
   final double total;
   final String paymentMethod;
   final String paymentStatus;
@@ -199,9 +203,13 @@ class OrderModel {
     required this.customerName,
     this.customerPhone,
     this.deliveryAddress,
+    this.riderName,
     required this.subtotal,
     required this.tax,
     required this.deliveryFee,
+    this.extraCharges = 0.0,
+    this.discountType = 'fixed',
+    this.discountAmount = 0.0,
     required this.total,
     required this.paymentMethod,
     required this.paymentStatus,
@@ -221,9 +229,13 @@ class OrderModel {
       customerName: json['customer_name'] ?? 'Walk-in',
       customerPhone: json['customer_phone'],
       deliveryAddress: json['delivery_address'],
+      riderName: json['rider_name'],
       subtotal: double.tryParse(json['subtotal'].toString()) ?? 0.0,
       tax: double.tryParse(json['tax'].toString()) ?? 0.0,
       deliveryFee: double.tryParse(json['delivery_fee']?.toString() ?? '0') ?? 0.0,
+      extraCharges: double.tryParse(json['extra_charges']?.toString() ?? '0') ?? 0.0,
+      discountType: json['discount_type'] ?? 'fixed',
+      discountAmount: double.tryParse((json['discount_amount'] ?? json['discount'])?.toString() ?? '0') ?? 0.0,
       total: double.tryParse(json['total'].toString()) ?? 0.0,
       paymentMethod: json['payment_method'] ?? 'Cash',
       paymentStatus: json['payment_status'] ?? 'paid',
@@ -253,9 +265,14 @@ class OrderModel {
     'customer_name': customerName,
     'customer_phone': customerPhone,
     'delivery_address': deliveryAddress,
+    'rider_name': riderName,
     'subtotal': subtotal,
     'tax': tax,
     'delivery_fee': deliveryFee,
+    'extra_charges': extraCharges,
+    'discount_type': discountType,
+    'discount_amount': discountAmount,
+    'discount': discountAmount,
     'total': total,
     'payment_method': paymentMethod,
     'payment_status': paymentStatus,

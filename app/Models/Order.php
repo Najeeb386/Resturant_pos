@@ -10,8 +10,9 @@ class Order extends Model
 
     protected $fillable = [
         'restaurant_id', 'table_id', 'user_id', 'order_type', 'customer_name', 
-        'customer_phone', 'delivery_address', 'delivery_fee', 'payment_status',
-        'status', 'is_updated', 'subtotal', 'tax', 'discount', 'total', 'notes'
+        'customer_phone', 'delivery_address', 'delivery_fee', 'extra_charges', 
+        'discount', 'discount_type', 'discount_amount', 'rider_name', 
+        'payment_status', 'status', 'is_updated', 'subtotal', 'tax', 'total', 'notes'
     ];
 
     protected $casts = [
@@ -19,6 +20,8 @@ class Order extends Model
         'subtotal' => 'decimal:2',
         'tax' => 'decimal:2',
         'discount' => 'decimal:2',
+        'discount_amount' => 'decimal:2',
+        'extra_charges' => 'decimal:2',
         'delivery_fee' => 'decimal:2',
         'total' => 'decimal:2',
     ];

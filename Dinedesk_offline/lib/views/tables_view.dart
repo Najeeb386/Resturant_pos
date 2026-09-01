@@ -788,6 +788,24 @@ class _TablesViewState extends State<TablesView> {
                     label: const Text('Open / Add Items in POS', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
                   ),
                 ),
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Colors.purple, width: 1.5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    onPressed: () {
+                      Uint8List printData = PrinterService.buildPrintBytes(openBill!, provider, option: PrintOption.kotOnly);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('🖨️ Kitchen Order Ticket (KOT) sent to printer!'), backgroundColor: Colors.purple),
+                      );
+                    },
+                    icon: const Icon(Icons.print, color: Colors.purple),
+                    label: const Text('Print KOT (Kitchen Ticket)', style: TextStyle(color: Colors.purple, fontWeight: FontWeight.bold)),
+                  ),
+                ),
                 const SizedBox(height: 8),
                 SizedBox(
                   width: double.infinity,

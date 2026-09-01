@@ -117,6 +117,9 @@ if (!function_exists('getBarcodeSVG')) {
             @if($order->delivery_address)
                 <p class="font-bold" style="margin-top: 4px; border: 1px dashed #000; padding: 4px;">Delivery Address:<br>{{ $order->delivery_address }}</p>
             @endif
+            @if($order->rider_name)
+                <p class="font-bold">Rider: {{ $order->rider_name }}</p>
+            @endif
             @if($order->table)
                 <p>Table: {{ $order->table->name ?? $order->table->table_number }}</p>
             @endif
@@ -158,6 +161,18 @@ if (!function_exists('getBarcodeSVG')) {
             <tr>
                 <td>Delivery Fee</td>
                 <td>{{ $restaurant->currency_symbol }}{{ number_format($order->delivery_fee, 2) }}</td>
+            </tr>
+            @endif
+            @if($order->extra_charges > 0)
+            <tr>
+                <td>Extra Charges</td>
+                <td>{{ $restaurant->currency_symbol }}{{ number_format($order->extra_charges, 2) }}</td>
+            </tr>
+            @endif
+            @if(($order->discount_amount ?? $order->discount) > 0)
+            <tr>
+                <td>Discount</td>
+                <td>-{{ $restaurant->currency_symbol }}{{ number_format($order->discount_amount ?? $order->discount, 2) }}</td>
             </tr>
             @endif
         </table>

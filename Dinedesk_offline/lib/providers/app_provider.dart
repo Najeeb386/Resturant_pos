@@ -30,6 +30,10 @@ class AppProvider extends ChangeNotifier {
   String _customerPhone = '';
   String _deliveryAddress = '';
   double _deliveryFee = 0.0;
+  double _extraCharges = 0.0;
+  String _discountType = 'fixed'; // 'fixed' | 'percentage'
+  double _discountValue = 0.0;
+  String _riderName = '';
   String _paymentMethod = 'Cash';
   double _cashReceived = 0.0;
 
@@ -102,7 +106,16 @@ class AppProvider extends ChangeNotifier {
 
   double get subtotal => _cart.fold(0, (sum, i) => sum + (i.price * i.qty));
   double get tax => subtotal * (_taxPercentage / 100.0);
-  double get total => subtotal + tax + (_orderType == 'delivery' ? _deliveryFee : 0);
+  double get extraCharges => _extraCharges;
+  String get discountType => _discountType;
+  double get discountValue => _discountValue;
+  String get riderName => _riderName;
+
+  double get discountAmount => _discountType == 'percentage'
+      ? (subtotal * _discountValue) / 100.0
+      : _discountValue;
+
+  double get total => (subtotal + tax + (_orderType == 'delivery' ? _deliveryFee : 0) + _extraCharges - discountAmount).clamp(0.0, double.infinity);
 
   void updateRestaurantSettings({
     String? logo,
@@ -323,6 +336,22 @@ class AppProvider extends ChangeNotifier {
     if (phone != null) _customerPhone = phone;
     if (address != null) _deliveryAddress = address;
     if (fee != null) _deliveryFee = fee;
+    notifyListeners();
+  }
+
+  void setExtraCharges(double fee) {
+    _extraCharges = fee;
+    notifyListeners();
+  }
+
+  void setDiscount(String type, double val) {
+    _discountType = type;
+    _discountValue = val;
+    notifyListeners();
+  }
+
+  void setRiderName(String rider) {
+    _riderName = rider;
     notifyListeners();
   }
 
@@ -556,9 +585,13 @@ class AppProvider extends ChangeNotifier {
           : _customerName,
       customerPhone: _customerPhone,
       deliveryAddress: _deliveryAddress,
+      riderName: _riderName,
       subtotal: subtotal,
       tax: tax,
       deliveryFee: _deliveryFee,
+      extraCharges: _extraCharges,
+      discountType: _discountType,
+      discountAmount: discountAmount,
       total: total,
       paymentMethod: _paymentMethod,
       paymentStatus: 'unpaid',
@@ -605,7 +638,11 @@ class AppProvider extends ChangeNotifier {
     _customerName = draft.customerName;
     _customerPhone = draft.customerPhone ?? '';
     _deliveryAddress = draft.deliveryAddress ?? '';
+    _riderName = draft.riderName ?? '';
     _deliveryFee = draft.deliveryFee;
+    _extraCharges = draft.extraCharges;
+    _discountType = draft.discountType;
+    _discountValue = draft.discountAmount;
     _currentNavIndex = 1; // Switch view to POS Billing terminal!
 
     notifyListeners();
@@ -791,9 +828,13 @@ class AppProvider extends ChangeNotifier {
           : _customerName,
       customerPhone: _customerPhone,
       deliveryAddress: _deliveryAddress,
+      riderName: _riderName,
       subtotal: subtotal,
       tax: tax,
       deliveryFee: _deliveryFee,
+      extraCharges: _extraCharges,
+      discountType: _discountType,
+      discountAmount: discountAmount,
       total: total,
       paymentMethod: _paymentMethod,
       paymentStatus: 'paid',

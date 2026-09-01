@@ -19,6 +19,10 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
     const [customerPhone, setCustomerPhone] = useState('');
     const [deliveryAddress, setDeliveryAddress] = useState('');
     const [deliveryFee, setDeliveryFee] = useState('');
+    const [extraCharges, setExtraCharges] = useState('');
+    const [discountType, setDiscountType] = useState('fixed'); // 'fixed' | 'percentage'
+    const [discountValue, setDiscountValue] = useState('');
+    const [riderName, setRiderName] = useState('');
     const [cashReceived, setCashReceived] = useState('');
     const [showReceipt, setShowReceipt] = useState(false);
     const [lastOrder, setLastOrder] = useState(null);
@@ -37,10 +41,15 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
         customer_name: '',
         customer_phone: '',
         delivery_address: '',
+        rider_name: '',
         cart: [],
         subtotal: 0,
         tax: 0,
         delivery_fee: 0,
+        extra_charges: 0,
+        discount_type: 'fixed',
+        discount_amount: 0,
+        discount: 0,
         total: 0,
         payment_method: 'Cash'
     });
@@ -129,7 +138,13 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
     const taxRate = restaurant.tax_percentage ? parseFloat(restaurant.tax_percentage) / 100 : 0.10;
     const tax = subtotal * taxRate;
     const parsedDeliveryFee = orderType === 'delivery' ? (parseFloat(deliveryFee) || 0) : 0;
-    const total = subtotal + tax + parsedDeliveryFee;
+    const parsedExtraCharges = parseFloat(extraCharges) || 0;
+    const parsedDiscountVal = parseFloat(discountValue) || 0;
+    const discountAmount = discountType === 'percentage' 
+        ? (subtotal * parsedDiscountVal) / 100 
+        : parsedDiscountVal;
+    
+    const total = Math.max(0, subtotal + tax + parsedDeliveryFee + parsedExtraCharges - discountAmount);
     const currency = restaurant.currency_symbol || '$';
 
     const rawPaymentMethods = restaurant?.payment_methods || 'Cash,Card';
@@ -151,6 +166,11 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
             subtotal: subtotal,
             tax: tax,
             delivery_fee: parsedDeliveryFee,
+            extra_charges: parsedExtraCharges,
+            discount_type: discountType,
+            discount_amount: discountAmount,
+            discount: discountAmount,
+            rider_name: riderName,
             total: total,
             table_id: selectedTable || null,
             order_type: orderType,
@@ -159,7 +179,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
             delivery_address: deliveryAddress,
             order_id: currentOrderId
         }));
-    }, [cart, subtotal, tax, total, selectedTable, orderType, customerName, customerPhone, deliveryAddress, parsedDeliveryFee, currentOrderId]);
+    }, [cart, subtotal, tax, total, selectedTable, orderType, customerName, customerPhone, deliveryAddress, parsedDeliveryFee, parsedExtraCharges, discountType, discountValue, riderName, currentOrderId]);
 
     const handleCheckout = () => {
         post('/pos/checkout', {
@@ -364,7 +384,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                     </div>
 
                     {/* Menu Items Grid */}
-                    <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 pb-6">
+                    <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4 pb-6 auto-rows-fr">
                         {filteredMenu.map(item => {
                             const isOutOfStock = item.stock_quantity !== null && item.stock_quantity !== undefined && item.stock_quantity <= 0;
                             const isLowStock = item.stock_quantity !== null && item.stock_quantity !== undefined && item.stock_quantity > 0 && item.stock_quantity <= 5;
@@ -376,7 +396,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                     key={item.id}
                                     onClick={() => !isOutOfStock && handleProductClick(item)}
                                     disabled={isOutOfStock}
-                                    className={`p-3 sm:p-4 rounded-2xl shadow-xs border transition-all text-left group flex flex-col items-center text-center relative overflow-hidden ${
+                                    className={`p-3 sm:p-4 rounded-2xl shadow-xs border transition-all group flex flex-col justify-between items-center text-center relative min-h-[185px] sm:min-h-[200px] h-full ${
                                         isOutOfStock 
                                             ? 'bg-gray-100/90 border-gray-200 opacity-65 cursor-not-allowed select-none' 
                                             : 'bg-white border-gray-100 hover:border-primary hover:shadow-md cursor-pointer'
@@ -526,13 +546,26 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                     </div>
                                 </div>
 
-                                <button
-                                    type="button"
-                                    onClick={() => setShowTableModal(true)}
-                                    className="bg-white hover:bg-orange-100 text-orange-900 text-xs font-extrabold px-2.5 py-1.5 rounded-lg border border-orange-300 transition-colors shadow-2xs shrink-0"
-                                >
-                                    {selectedTable ? 'Change Table' : 'Select Table'}
-                                </button>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                    {selectedTable && openBills[selectedTable] && (
+                                        <a
+                                            href={`/orders/${openBills[selectedTable].id}/print-kot`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-2 py-1.5 rounded-lg transition-colors flex items-center gap-1 shadow-2xs"
+                                        >
+                                            <Printer className="w-3.5 h-3.5" />
+                                            Print KOT
+                                        </a>
+                                    )}
+                                    <button
+                                        type="button"
+                                        onClick={() => setShowTableModal(true)}
+                                        className="bg-white hover:bg-orange-100 text-orange-900 text-xs font-extrabold px-2.5 py-1.5 rounded-lg border border-orange-300 transition-colors shadow-2xs"
+                                    >
+                                        {selectedTable ? 'Change Table' : 'Select Table'}
+                                    </button>
+                                </div>
                             </div>
                         )}
 
@@ -557,6 +590,16 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                         placeholder="Enter full address"
                                         rows="2"
                                         className="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 resize-none bg-white"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Rider Name</label>
+                                    <input
+                                        type="text"
+                                        value={riderName}
+                                        onChange={(e) => setRiderName(e.target.value)}
+                                        placeholder="Enter rider name (e.g. Ali Ahmed)"
+                                        className="w-full px-3 py-1.5 border border-gray-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 bg-white"
                                     />
                                 </div>
                                 <div>
@@ -606,6 +649,53 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
 
                     {/* Totals & Payment */}
                     <div className="p-3.5 sm:p-4 border-t border-gray-100 bg-gray-50/90 shrink-0 shadow-xs mt-auto">
+                        {/* Extra Charges & Discount Controls */}
+                        <div className="grid grid-cols-2 gap-2 mb-3 pb-3 border-b border-gray-200/80">
+                            <div>
+                                <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Extra Charges ({currency})</label>
+                                <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value={extraCharges}
+                                    onChange={(e) => setExtraCharges(e.target.value)}
+                                    placeholder="0.00"
+                                    className="w-full px-2.5 py-1 border border-gray-200 rounded-lg text-xs font-bold bg-white focus:outline-none focus:ring-1 focus:ring-primary"
+                                />
+                            </div>
+
+                            <div>
+                                <div className="flex items-center justify-between mb-1">
+                                    <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block">Discount</label>
+                                    <div className="flex bg-gray-200 p-0.5 rounded-md text-[9px] font-bold">
+                                        <button
+                                            type="button"
+                                            onClick={() => setDiscountType('fixed')}
+                                            className={`px-1.5 py-0.2 rounded ${discountType === 'fixed' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-600'}`}
+                                        >
+                                            {currency}
+                                        </button>
+                                        <button
+                                            type="button"
+                                            onClick={() => setDiscountType('percentage')}
+                                            className={`px-1.5 py-0.2 rounded ${discountType === 'percentage' ? 'bg-white text-gray-900 shadow-2xs' : 'text-gray-600'}`}
+                                        >
+                                            %
+                                        </button>
+                                    </div>
+                                </div>
+                                <input
+                                    type="number"
+                                    step="any"
+                                    min="0"
+                                    value={discountValue}
+                                    onChange={(e) => setDiscountValue(e.target.value)}
+                                    placeholder={discountType === 'percentage' ? 'e.g. 10' : '0.00'}
+                                    className="w-full px-2.5 py-1 border border-gray-200 rounded-lg text-xs font-bold bg-white focus:outline-none focus:ring-1 focus:ring-primary"
+                                />
+                            </div>
+                        </div>
+
                         <div className="space-y-2 mb-4">
                             <div className="flex justify-between text-gray-500 text-sm">
                                 <span>Subtotal</span>
@@ -619,6 +709,18 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                 <div className="flex justify-between text-gray-500 text-sm">
                                     <span>Delivery Fee</span>
                                     <span>{currency}{parsedDeliveryFee.toFixed(2)}</span>
+                                </div>
+                            )}
+                            {parsedExtraCharges > 0 && (
+                                <div className="flex justify-between text-gray-500 text-sm">
+                                    <span>Extra Charges</span>
+                                    <span>{currency}{parsedExtraCharges.toFixed(2)}</span>
+                                </div>
+                            )}
+                            {discountAmount > 0 && (
+                                <div className="flex justify-between text-emerald-600 font-bold text-sm">
+                                    <span>Discount ({discountType === 'percentage' ? `${parsedDiscountVal}%` : 'Fixed'})</span>
+                                    <span>-{currency}{discountAmount.toFixed(2)}</span>
                                 </div>
                             )}
                             <div className="flex justify-between font-bold text-xl pt-2 border-t border-gray-200 text-gray-900">

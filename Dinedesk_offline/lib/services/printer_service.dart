@@ -70,6 +70,9 @@ class PrinterService {
       bytes.addAll(cmdLeft);
       bytes.addAll(utf8.encode(_padRow('Order #: $shortId', order.orderType.toUpperCase())));
       bytes.addAll(utf8.encode(_padRow('Date: ${_formatTime(order.createdAt)}', order.tableId != null ? 'Table ${order.tableId}' : 'Walk-in')));
+      if (order.riderName != null && order.riderName!.isNotEmpty) {
+        bytes.addAll(utf8.encode('Rider: ${order.riderName}\n'));
+      }
       bytes.addAll(utf8.encode('--------------------------------\n'));
       bytes.addAll(utf8.encode(_padRow('Item', 'Qty x Price')));
       bytes.addAll(utf8.encode('--------------------------------\n'));
@@ -88,6 +91,12 @@ class PrinterService {
       }
       if (order.deliveryFee > 0) {
         bytes.addAll(utf8.encode(_padRow('Delivery Fee:', '${provider.currencySymbol} ${order.deliveryFee.toStringAsFixed(2)}')));
+      }
+      if (order.extraCharges > 0) {
+        bytes.addAll(utf8.encode(_padRow('Extra Charges:', '${provider.currencySymbol} ${order.extraCharges.toStringAsFixed(2)}')));
+      }
+      if (order.discountAmount > 0) {
+        bytes.addAll(utf8.encode(_padRow('Discount:', '-${provider.currencySymbol} ${order.discountAmount.toStringAsFixed(2)}')));
       }
 
       bytes.addAll(cmdBoldOn);

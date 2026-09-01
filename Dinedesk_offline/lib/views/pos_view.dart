@@ -332,6 +332,25 @@ class PosView extends StatelessWidget {
               ),
             ),
 
+          // Delivery Rider Name Field
+          if (provider.orderType == 'delivery')
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              child: TextField(
+                decoration: InputDecoration(
+                  hintText: 'Rider Name (e.g. Ali Ahmed)',
+                  hintStyle: const TextStyle(fontSize: 12),
+                  isDense: true,
+                  prefixIcon: const Icon(Icons.two_wheeler, size: 18, color: Colors.deepOrange),
+                  filled: true,
+                  fillColor: Colors.white,
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                ),
+                onChanged: (val) => provider.setRiderName(val),
+              ),
+            ),
+
           // Cart Items List
           Expanded(
             child: provider.cart.isEmpty
@@ -391,6 +410,73 @@ class PosView extends StatelessWidget {
           ),
           const Divider(),
 
+          // Extra Charges & Discount Inputs Row
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+            margin: const EdgeInsets.only(bottom: 8),
+            decoration: BoxDecoration(
+              color: Colors.grey.shade100,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    decoration: InputDecoration(
+                      hintText: 'Extra Charges',
+                      hintStyle: const TextStyle(fontSize: 10),
+                      isDense: true,
+                      prefixText: 'Rs ',
+                      filled: true,
+                      fillColor: Colors.white,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
+                    ),
+                    onChanged: (val) => provider.setExtraCharges(double.tryParse(val) ?? 0.0),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Row(
+                    children: [
+                      InkWell(
+                        onTap: () => provider.setDiscount(provider.discountType == 'fixed' ? 'percentage' : 'fixed', provider.discountValue),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.purple,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Text(
+                            provider.discountType == 'percentage' ? '%' : 'Rs',
+                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Expanded(
+                        child: TextField(
+                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                          decoration: InputDecoration(
+                            hintText: 'Discount',
+                            hintStyle: const TextStyle(fontSize: 10),
+                            isDense: true,
+                            filled: true,
+                            fillColor: Colors.white,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
+                          ),
+                          onChanged: (val) => provider.setDiscount(provider.discountType, double.tryParse(val) ?? 0.0),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+
           // Totals
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -407,6 +493,26 @@ class PosView extends StatelessWidget {
               Text('Rs ${provider.tax.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
             ],
           ),
+          if (provider.extraCharges > 0) ...[
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                const Text('Extra Charges', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                Text('Rs ${provider.extraCharges.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+              ],
+            ),
+          ],
+          if (provider.discountAmount > 0) ...[
+            const SizedBox(height: 4),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text('Discount (${provider.discountType == 'percentage' ? '${provider.discountValue}%' : 'Fixed'})', style: const TextStyle(color: Colors.green, fontSize: 13, fontWeight: FontWeight.bold)),
+                Text('-Rs ${provider.discountAmount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+              ],
+            ),
+          ],
           const SizedBox(height: 6),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
