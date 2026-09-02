@@ -30,6 +30,31 @@ export default function Orders({
 
     const dropdownRef = useRef(null);
 
+    const triggerSilentPrint = (url) => {
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        iframe.src = url;
+        document.body.appendChild(iframe);
+        iframe.onload = () => {
+            try {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            } catch (e) {
+                console.error('Print error:', e);
+            }
+            setTimeout(() => {
+                if (iframe.parentNode) {
+                    iframe.parentNode.removeChild(iframe);
+                }
+            }, 2000);
+        };
+    };
+
     // Close searchable dropdown on outside click
     useEffect(() => {
         const handleClickOutside = (e) => {
@@ -45,6 +70,7 @@ export default function Orders({
         customer_name: '',
         customer_phone: '',
         delivery_address: '',
+        rider_name: '',
         status: 'pending',
         payment_status: 'unpaid',
         notes: '',
@@ -67,6 +93,7 @@ export default function Orders({
             customer_name: order.customer_name || '',
             customer_phone: order.customer_phone || '',
             delivery_address: order.delivery_address || '',
+            rider_name: order.rider_name || '',
             status: order.status || 'pending',
             payment_status: order.payment_status || 'unpaid',
             notes: order.notes || '',
@@ -136,6 +163,7 @@ export default function Orders({
             customer_name: data.customer_name,
             customer_phone: data.customer_phone,
             delivery_address: data.delivery_address,
+            rider_name: data.rider_name,
             status: data.status,
             payment_status: data.payment_status,
             notes: data.notes,
@@ -255,6 +283,11 @@ export default function Orders({
                                                         <span className="line-clamp-2">{order.delivery_address}</span>
                                                     </div>
                                                 )}
+                                                {order.rider_name && (
+                                                    <div className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-md border border-indigo-100 mt-1">
+                                                        🛵 Rider: {order.rider_name}
+                                                    </div>
+                                                )}
                                             </div>
                                         )}
                                         {order.order_type === 'dine_in' && (
@@ -340,33 +373,39 @@ export default function Orders({
 
                                                     {printMenuId === order.id && (
                                                         <div className="absolute right-0 mt-1 w-36 bg-white border border-gray-100 rounded-xl shadow-lg z-20 py-1 text-xs">
-                                                            <a
-                                                                href={`/orders/${order.id}/receipt`}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-gray-700"
-                                                                onClick={() => setPrintMenuId(null)}
+                                                            <button
+                                                                type="button"
+                                                                className="w-full text-left flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-gray-700 cursor-pointer"
+                                                                onClick={() => {
+                                                                    setPrintMenuId(null);
+                                                                    triggerSilentPrint(`/orders/${order.id}/receipt`);
+                                                                }}
                                                             >
                                                                 <FileText className="w-3.5 h-3.5 text-blue-500" /> Receipt
-                                                            </a>
-                                                            <a
-                                                                href={`/orders/${order.id}/kot`}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-gray-700"
-                                                                onClick={() => setPrintMenuId(null)}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="w-full text-left flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-gray-700 cursor-pointer"
+                                                                onClick={() => {
+                                                                    setPrintMenuId(null);
+                                                                    triggerSilentPrint(`/orders/${order.id}/kot`);
+                                                                }}
                                                             >
                                                                 <FileText className="w-3.5 h-3.5 text-orange-500" /> KOT
-                                                            </a>
-                                                            <a
-                                                                href={`/orders/${order.id}/both`}
-                                                                target="_blank"
-                                                                rel="noopener noreferrer"
-                                                                className="flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-gray-700"
-                                                                onClick={() => setPrintMenuId(null)}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                className="w-full text-left flex items-center gap-2 px-3 py-2 hover:bg-gray-50 text-gray-700 cursor-pointer"
+                                                                onClick={() => {
+                                                                    setPrintMenuId(null);
+                                                                    triggerSilentPrint(`/orders/${order.id}/receipt`);
+                                                                    setTimeout(() => {
+                                                                        triggerSilentPrint(`/orders/${order.id}/kot`);
+                                                                    }, 800);
+                                                                }}
                                                             >
-                                                                <FileText className="w-3.5 h-3.5 text-emerald-500" /> Both
-                                                            </a>
+                                                                <FileText className="w-3.5 h-3.5 text-emerald-500" /> Both (Cut)
+                                                            </button>
                                                         </div>
                                                     )}
                                                 </div>
@@ -443,6 +482,7 @@ export default function Orders({
                             <div className="font-semibold text-gray-800">{viewOrder.customer_name || 'Walk-in Customer'}</div>
                             {viewOrder.customer_phone && <div className="text-xs text-gray-600">Phone: {viewOrder.customer_phone}</div>}
                             {viewOrder.delivery_address && <div className="text-xs text-gray-600">Address: {viewOrder.delivery_address}</div>}
+                            {viewOrder.rider_name && <div className="text-xs font-bold text-indigo-700">🛵 Rider Name: {viewOrder.rider_name}</div>}
                             {viewOrder.table_number && <div className="text-xs text-gray-600">Table: #{viewOrder.table_number}</div>}
                         </div>
 
@@ -502,22 +542,32 @@ export default function Orders({
 
                         {/* Footer Buttons */}
                         <div className="flex flex-wrap gap-2 pt-2 border-t border-gray-100 justify-end">
-                            <a
-                                href={`/orders/${viewOrder.id}/receipt`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium flex items-center gap-1"
+                            <button
+                                type="button"
+                                onClick={() => triggerSilentPrint(`/orders/${viewOrder.id}/receipt`)}
+                                className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium flex items-center gap-1 cursor-pointer"
                             >
                                 <Printer className="w-3.5 h-3.5" /> Receipt
-                            </a>
-                            <a
-                                href={`/orders/${viewOrder.id}/kot`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium flex items-center gap-1"
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => triggerSilentPrint(`/orders/${viewOrder.id}/kot`)}
+                                className="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-medium flex items-center gap-1 cursor-pointer"
                             >
                                 <Printer className="w-3.5 h-3.5" /> KOT
-                            </a>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    triggerSilentPrint(`/orders/${viewOrder.id}/receipt`);
+                                    setTimeout(() => {
+                                        triggerSilentPrint(`/orders/${viewOrder.id}/kot`);
+                                    }, 800);
+                                }}
+                                className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium flex items-center gap-1 cursor-pointer"
+                            >
+                                <Printer className="w-3.5 h-3.5" /> Both (Cut)
+                            </button>
                             <Button
                                 size="sm"
                                 variant="outline"
@@ -568,14 +618,26 @@ export default function Orders({
                             </div>
 
                             {editOrder.order_type === 'delivery' && (
-                                <div>
-                                    <label className="block text-xs font-semibold text-gray-700 mb-1">Delivery Address</label>
-                                    <textarea
-                                        rows="2"
-                                        value={data.delivery_address}
-                                        onChange={(e) => setData('delivery_address', e.target.value)}
-                                        className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
-                                    />
+                                <div className="space-y-3">
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-700 mb-1">Delivery Address</label>
+                                        <textarea
+                                            rows="2"
+                                            value={data.delivery_address}
+                                            onChange={(e) => setData('delivery_address', e.target.value)}
+                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                        />
+                                    </div>
+                                    <div>
+                                        <label className="block text-xs font-semibold text-gray-700 mb-1">Rider Name</label>
+                                        <input
+                                            type="text"
+                                            value={data.rider_name}
+                                            onChange={(e) => setData('rider_name', e.target.value)}
+                                            placeholder="Assign rider name (e.g. Ali Ahmed)..."
+                                            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
+                                        />
+                                    </div>
                                 </div>
                             )}
 

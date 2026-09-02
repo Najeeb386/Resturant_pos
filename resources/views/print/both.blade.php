@@ -15,12 +15,12 @@ if (!function_exists('getBarcodeSVG')) {
             }
         }
         $svgWidth = strlen($binary) * $width;
-        $svg = "<svg width=\"{$svgWidth}\" height=\"{$height}\" viewBox=\"0 0 {$svgWidth} {$height}\" xmlns=\"http://www.w3.org/2000/svg\" style=\"margin: 0 auto; display: block;\">\n";
-        $svg .= "  <rect width=\"100%\" height=\"100%\" fill=\"white\"/>\n";
+        $svg = "<svg width=\"{$svgWidth}\" height=\"{$height}\" viewBox=\"0 0 {$svgWidth} {$height}\" xmlns=\"http://www.w3.org/2000/svg\" style=\"margin: 0 auto; display: block; shape-rendering: crispEdges;\">\n";
+        $svg .= "  <rect width=\"100%\" height=\"100%\" fill=\"#ffffff\" style=\"fill: #ffffff !important;\"/>\n";
         $x = 0;
         for ($i = 0; $i < strlen($binary); $i++) {
             if ($binary[$i] === '1') {
-                $svg .= "  <rect x=\"{$x}\" y=\"0\" width=\"{$width}\" height=\"{$height}\" fill=\"black\"/>\n";
+                $svg .= "  <rect x=\"{$x}\" y=\"0\" width=\"{$width}\" height=\"{$height}\" fill=\"#000000\" style=\"fill: #000000 !important;\"/>\n";
             }
             $x += $width;
         }
@@ -36,75 +36,96 @@ if (!function_exists('getBarcodeSVG')) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Receipt & KOT - {{ $order->id }}</title>
     <style>
+        @page {
+            size: 80mm auto;
+            margin: 0;
+        }
         body {
-            font-family: 'Courier New', Courier, monospace;
+            font-family: 'Segoe UI', Arial, sans-serif;
             margin: 0;
             padding: 0;
             background-color: #fff;
             color: #000;
             font-size: 12px;
-            width: 300px; /* Thermal printer typical width 80mm */
+            width: 290px;
+            -webkit-font-smoothing: antialiased;
         }
         .container {
-            padding: 10px;
+            padding: 6px;
             margin: 0 auto;
         }
         .text-center { text-align: center; }
         .text-right { text-align: right; }
         .text-left { text-align: left; }
-        .font-bold { font-weight: bold; }
-        .mb-1 { margin-bottom: 5px; }
-        .mb-2 { margin-bottom: 10px; }
-        .mt-2 { margin-top: 10px; }
+        .font-bold { font-weight: 700; }
+        .mb-1 { margin-bottom: 3px; }
+        .mb-2 { margin-bottom: 6px; }
+        .mt-2 { margin-top: 6px; }
         .border-top { border-top: 1px dashed #000; }
         .border-bottom { border-bottom: 1px dashed #000; }
-        .py-1 { padding: 5px 0; }
+        .py-1 { padding: 3px 0; }
         
         table { width: 100%; border-collapse: collapse; }
-        th, td { padding: 3px 0; vertical-align: top; }
-        th { border-bottom: 1px dashed #000; border-top: 1px dashed #000; text-align: left;}
+        th, td { padding: 3px 0; vertical-align: top; color: #000; }
+        th { border-bottom: 1px solid #000; border-top: 1px solid #000; text-align: left; font-weight: 700; font-size: 11px; text-transform: uppercase; }
+        td { font-size: 12px; font-weight: 500; }
         
-        .header h1 { margin: 0; font-size: 16px; text-transform: uppercase; }
-        .header p { margin: 2px 0; font-size: 11px; }
+        .header h1 { margin: 0; font-size: 16px; font-weight: 800; text-transform: uppercase; }
+        .header p { margin: 1px 0; font-size: 11px; color: #111; }
         
-        .title { text-transform: uppercase; font-weight: bold; font-size: 14px; margin: 10px 0; }
-        .details p { margin: 2px 0; font-size: 11px; }
+        .title { text-transform: uppercase; font-weight: 800; font-size: 13px; margin: 6px 0; letter-spacing: 0.5px; border-bottom: 1px solid #000; border-top: 1px solid #000; padding: 3px 0; }
+        
+        .details p { margin: 2px 0; font-size: 11px; font-weight: 500; color: #000; }
 
-        .items-table td.qty { width: 40px; text-align: center; }
-        .items-table td.amt { width: 60px; text-align: right; }
+        .items-table td.qty { width: 40px; text-align: center; font-weight: 600; }
+        .items-table td.amt { width: 65px; text-align: right; font-weight: 600; }
 
-        .totals-table td { font-size: 12px; }
-        .totals-table td:last-child { text-align: right; }
+        .totals-table td { font-size: 12px; font-weight: 500; }
+        .totals-table td:last-child { text-align: right; font-weight: 700; }
 
-        .grand-total { font-size: 14px; font-weight: bold; border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 5px 0; margin-top: 5px; }
+        .grand-total { font-size: 14px; font-weight: 800; border-top: 1.5px solid #000; border-bottom: 1.5px solid #000; padding: 4px 0; margin-top: 5px; }
         
         /* Thermal Printer Page Cut Divider */
-        .cut-line {
-            text-align: center;
-            font-weight: bold;
-            font-size: 11px;
-            margin: 30px 0;
-            border-top: 2px dashed #000;
-            border-bottom: 2px dashed #000;
-            padding: 10px 0;
-            page-break-after: always;
+        .page-break {
+            page-break-before: always;
+            break-before: page;
+            clear: both;
+            display: block;
         }
 
         /* KOT Styles */
-        .kot-header h1 { margin: 0; font-size: 20px; text-transform: uppercase; border-bottom: 2px solid #000; padding-bottom: 5px; }
-        .kot-details p { margin: 4px 0; font-size: 14px; }
-        .kot-highlight { font-size: 16px; font-weight: bold; }
-        .kot-items-table td.qty { width: 50px; text-align: center; font-weight: bold; font-size: 16px;}
-        .kot-items-table td.item-name { font-size: 16px; font-weight: bold;}
+        .kot-header h1 { margin: 0; font-size: 18px; font-weight: 800; text-transform: uppercase; border-bottom: 2px solid #000; padding-bottom: 3px; }
+        .kot-details p { margin: 3px 0; font-size: 12px; font-weight: 600; }
+        .kot-highlight { font-size: 14px; font-weight: 800; }
+        .kot-items-table td.qty { width: 45px; text-align: center; font-weight: 800; font-size: 14px;}
+        .kot-items-table td.item-name { font-size: 14px; font-weight: 700;}
 
         @media print {
-            body { width: 100%; margin: 0; padding: 0; }
-            .container { padding: 0; }
-            .cut-line { page-break-after: always; }
+            html, body {
+                width: 76mm;
+                margin: 0 auto;
+                padding: 0;
+                background: #fff !important;
+                color: #000 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            .container { padding: 2px; }
+            .page-break { page-break-before: always; break-before: page; display: block; height: 0; page-break-after: avoid; }
         }
     </style>
 </head>
 <body onload="window.print();">
+    <script>
+        window.onload = function() {
+            window.print();
+            setTimeout(function() {
+                if (window.opener) {
+                    window.close();
+                }
+            }, 500);
+        };
+    </script>
     <div class="container">
         <!-- ==================== PART 1: RETAIL RECEIPT ==================== -->
         <div class="header text-center mb-2">
@@ -134,6 +155,9 @@ if (!function_exists('getBarcodeSVG')) {
             @endif
             @if($order->delivery_address)
                 <p class="font-bold" style="margin-top: 4px; border: 1px dashed #000; padding: 4px;">Delivery Address:<br>{{ $order->delivery_address }}</p>
+            @endif
+            @if($order->rider_name)
+                <p class="font-bold">Rider Name: {{ $order->rider_name }}</p>
             @endif
             @if($order->table)
                 <p>Table: {{ $order->table->name ?? $order->table->table_number }}</p>
@@ -203,12 +227,8 @@ if (!function_exists('getBarcodeSVG')) {
             </p>
         </div>
 
-        <!-- ==================== CUT DIVIDER ==================== -->
-        <div class="cut-line">
-            ------------------------------------------<br>
-            ✂ - - - - CUT HERE (RECEIPT / KOT) - - - - ✂<br>
-            ------------------------------------------
-        </div>
+        <!-- ==================== AUTOMATIC PAGE / THERMAL AUTOCUT BREAK ==================== -->
+        <div class="page-break" style="page-break-before: always; break-before: page; margin-top: 20px;"></div>
 
         <!-- ==================== PART 2: KITCHEN ORDER TICKET (KOT) ==================== -->
         <div class="kot-header text-center mb-2">
@@ -227,6 +247,9 @@ if (!function_exists('getBarcodeSVG')) {
             @endif
             @if($order->delivery_address)
                 <p style="border: 1px dashed #000; padding: 4px; margin-top: 4px;">Address:<br><span class="kot-highlight">{{ $order->delivery_address }}</span></p>
+            @endif
+            @if($order->rider_name)
+                <p>Rider: <span class="kot-highlight">{{ $order->rider_name }}</span></p>
             @endif
             @if($order->table)
                 <p>Table: <span class="kot-highlight">{{ $order->table->name ?? $order->table->table_number }}</span></p>

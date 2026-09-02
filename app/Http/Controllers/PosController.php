@@ -87,8 +87,9 @@ class PosController extends Controller
             'allDrafts' => $allDrafts,
             'flash' => [
                 'message' => session('message'),
-                'order_id' => session('order_id')
+                'order_id' => session('order_id') ?? session('last_created_order_id')
             ],
+            'latest_order_id' => session('last_created_order_id'),
         ]);
     }
 
@@ -102,6 +103,10 @@ class PosController extends Controller
             'customer_phone' => 'nullable|required_if:order_type,delivery|string|max:20',
             'delivery_address' => 'nullable|required_if:order_type,delivery|string',
             'delivery_fee' => 'nullable|numeric',
+            'extra_charges' => 'nullable|numeric',
+            'discount_type' => 'nullable|string|in:fixed,percentage',
+            'discount_amount' => 'nullable|numeric',
+            'rider_name' => 'nullable|string|max:255',
             'cart' => 'required|array|min:1',
             'cart.*.id' => 'required|exists:menu_items,id',
             'cart.*.qty' => 'required|integer|min:1',
@@ -130,6 +135,15 @@ class PosController extends Controller
             $restaurant = auth()->user()->restaurant;
             $kitchenBypass = (bool) ($restaurant->kitchen_bypass ?? false);
             $targetStatus = $kitchenBypass ? 'completed' : 'pending';
+
+            // Calculate numeric discount value
+            $calculatedDiscount = 0;
+            $discAmount = (float) ($request->discount_amount ?? 0);
+            if ($request->discount_type === 'percentage') {
+                $calculatedDiscount = ((float) $request->subtotal * $discAmount) / 100;
+            } else {
+                $calculatedDiscount = $discAmount;
+            }
 
             $order = null;
             if ($request->order_id) {
@@ -171,6 +185,11 @@ class PosController extends Controller
                     'customer_phone' => $request->customer_phone,
                     'delivery_address' => $request->delivery_address,
                     'delivery_fee' => $request->delivery_fee ?? 0,
+                    'extra_charges' => $request->extra_charges ?? 0,
+                    'discount_type' => $request->discount_type ?? 'fixed',
+                    'discount_amount' => $discAmount,
+                    'discount' => $calculatedDiscount,
+                    'rider_name' => $request->rider_name,
                     'payment_status' => $request->payment_method === 'Cash on Delivery' ? 'unpaid' : 'paid',
                     'status' => $targetStatus,
                     'subtotal' => $request->subtotal,
@@ -188,11 +207,15 @@ class PosController extends Controller
                     'customer_phone' => $request->customer_phone,
                     'delivery_address' => $request->delivery_address,
                     'delivery_fee' => $request->delivery_fee ?? 0,
+                    'extra_charges' => $request->extra_charges ?? 0,
+                    'discount_type' => $request->discount_type ?? 'fixed',
+                    'discount_amount' => $discAmount,
+                    'discount' => $calculatedDiscount,
+                    'rider_name' => $request->rider_name,
                     'payment_status' => $request->payment_method === 'Cash on Delivery' ? 'unpaid' : 'paid',
                     'status' => $targetStatus,
                     'subtotal' => $request->subtotal,
                     'tax' => $request->tax,
-                    'discount' => 0,
                     'total' => $request->total,
                     'notes' => 'Payment via ' . $request->payment_method,
                 ]);
@@ -247,9 +270,14 @@ class PosController extends Controller
 
             DB::commit();
 
+            session()->put('last_created_order_id', $order->id);
+            session()->flash('order_id', $order->id);
+            session()->flash('message', 'Payment completed successfully.');
+
             return redirect()->back()->with([
                 'message' => 'Payment completed successfully.',
-                'order_id' => $order->id
+                'order_id' => $order->id,
+                'last_created_order_id' => $order->id,
             ]);
         } catch (\Exception $e) {
             DB::rollBack();

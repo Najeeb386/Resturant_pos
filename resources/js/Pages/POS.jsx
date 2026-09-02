@@ -185,8 +185,10 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
         post('/pos/checkout', {
             preserveScroll: true,
             preserveState: true,
-            only: ['openBills', 'allDrafts', 'tables', 'flash', 'menuItems'],
             onSuccess: (page) => {
+                const newOrderId = page.props?.flash?.order_id || page.props?.latest_order_id || page.props?.order_id || currentOrderId;
+                const finalOrderId = (newOrderId && newOrderId !== 'N/A') ? newOrderId : null;
+
                 setLastOrder({
                     items: [...cart],
                     subtotal,
@@ -200,7 +202,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                     phone: customerPhone,
                     address: deliveryAddress,
                     delivery_fee: parsedDeliveryFee,
-                    order_id: page.props?.flash?.order_id || 'N/A',
+                    order_id: finalOrderId || 'N/A',
                     date: new Date().toLocaleString()
                 });
                 setCart([]);
@@ -215,10 +217,17 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                 setShowReceipt(true);
                 reset();
                 SwalToast('Order completed successfully!');
+
+                if (finalOrderId) {
+                    printBoth(finalOrderId);
+                }
             },
             onError: (errors) => {
                 console.error("Checkout Validation Errors:", errors);
-                SwalAlert({ title: 'Validation Failed', text: Object.values(errors).join(', '), icon: 'error' });
+                const errorMsg = errors && typeof errors === 'object'
+                    ? Object.values(errors).flat().join('\n')
+                    : 'Failed to process checkout.';
+                SwalAlert({ title: 'Validation Failed', text: errorMsg || 'Failed to process checkout.', icon: 'error' });
             }
         });
     };
@@ -291,25 +300,69 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
         SwalToast('Draft bill loaded');
     };
 
-    const printReceipt = () => {
-        if (lastOrder && lastOrder.order_id !== 'N/A') {
-            window.open(`/orders/${lastOrder.order_id}/receipt`, '_blank', 'width=400,height=600');
+    const triggerSilentPrint = (url) => {
+        const iframe = document.createElement('iframe');
+        iframe.style.position = 'fixed';
+        iframe.style.right = '0';
+        iframe.style.bottom = '0';
+        iframe.style.width = '0';
+        iframe.style.height = '0';
+        iframe.style.border = '0';
+        iframe.src = url;
+        document.body.appendChild(iframe);
+        iframe.onload = () => {
+            try {
+                iframe.contentWindow.focus();
+                iframe.contentWindow.print();
+            } catch (e) {
+                console.error('Print error:', e);
+            }
+            setTimeout(() => {
+                if (iframe.parentNode) {
+                    iframe.parentNode.removeChild(iframe);
+                }
+            }, 2000);
+        };
+    };
+
+    const resolveTargetId = (param) => {
+        if (param && (typeof param === 'number' || typeof param === 'string') && param !== 'N/A') {
+            return param;
+        }
+        if (param && typeof param === 'object' && param.id) {
+            return param.id;
+        }
+        if (lastOrder && lastOrder.order_id && lastOrder.order_id !== 'N/A') {
+            return lastOrder.order_id;
+        }
+        return null;
+    };
+
+    const printReceipt = (orderId = null) => {
+        const targetId = resolveTargetId(orderId);
+        if (targetId) {
+            triggerSilentPrint(`/orders/${targetId}/receipt`);
         } else {
             SwalAlert({ title: 'Print Error', text: 'Order ID not available for printing.', icon: 'warning' });
         }
     };
 
-    const printKOT = () => {
-        if (lastOrder && lastOrder.order_id !== 'N/A') {
-            window.open(`/orders/${lastOrder.order_id}/kot`, '_blank', 'width=400,height=600');
+    const printKOT = (orderId = null) => {
+        const targetId = resolveTargetId(orderId);
+        if (targetId) {
+            triggerSilentPrint(`/orders/${targetId}/kot`);
         } else {
             SwalAlert({ title: 'Print Error', text: 'Order ID not available for KOT.', icon: 'warning' });
         }
     };
 
-    const printBoth = () => {
-        if (lastOrder && lastOrder.order_id !== 'N/A') {
-            window.open(`/orders/${lastOrder.order_id}/both`, '_blank', 'width=400,height=750');
+    const printBoth = (orderId = null) => {
+        const targetId = resolveTargetId(orderId);
+        if (targetId) {
+            triggerSilentPrint(`/orders/${targetId}/receipt`);
+            setTimeout(() => {
+                triggerSilentPrint(`/orders/${targetId}/kot`);
+            }, 800);
         } else {
             SwalAlert({ title: 'Print Error', text: 'Order ID not available for printing.', icon: 'warning' });
         }
@@ -384,7 +437,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                     </div>
 
                     {/* Menu Items Grid */}
-                    <div className="flex-1 overflow-y-auto pr-2 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5 gap-3 sm:gap-4 pb-6 content-start auto-rows-max">
+                    <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3.5 pb-6 items-start content-start">
                         {filteredMenu.map(item => {
                             const isOutOfStock = item.stock_quantity !== null && item.stock_quantity !== undefined && item.stock_quantity <= 0;
                             const isLowStock = item.stock_quantity !== null && item.stock_quantity !== undefined && item.stock_quantity > 0 && item.stock_quantity <= 5;
@@ -396,7 +449,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                     key={item.id}
                                     onClick={() => !isOutOfStock && handleProductClick(item)}
                                     disabled={isOutOfStock}
-                                    className={`p-3 rounded-2xl shadow-2xs border transition-all group flex flex-col justify-between items-center text-center relative h-[190px] w-full overflow-hidden ${
+                                    className={`h-[160px] sm:h-[175px] w-full p-2.5 sm:p-3 rounded-2xl shadow-xs border transition-all flex flex-col justify-between items-center text-center relative overflow-hidden group ${
                                         isOutOfStock 
                                             ? 'bg-gray-100/90 border-gray-200 opacity-65 cursor-not-allowed select-none' 
                                             : 'bg-white border-gray-100 hover:border-primary hover:shadow-md cursor-pointer'
@@ -417,29 +470,25 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
 
                                     <div className="absolute inset-0 bg-primary/5 opacity-0 group-hover:opacity-100 transition-opacity" />
                                     
-                                    {/* Product Image */}
-                                    <div className="shrink-0 mt-1 mb-1">
-                                        {item.image ? (
-                                            <img 
-                                                src={`/storage/${item.image}`} 
-                                                alt={item.name} 
-                                                className={`w-14 h-14 sm:w-16 sm:h-16 object-cover rounded-full shadow-2xs ${isOutOfStock ? 'grayscale opacity-50' : ''}`} 
-                                            />
-                                        ) : (
-                                            <div className={`text-3xl sm:text-4xl ${isOutOfStock ? 'grayscale opacity-50' : ''}`}>🍽️</div>
-                                        )}
-                                    </div>
+                                    {item.image ? (
+                                        <img 
+                                            src={`/storage/${item.image}`} 
+                                            alt={item.name} 
+                                            className={`w-12 h-12 sm:w-14 sm:h-14 object-cover rounded-full mb-1 sm:mb-1.5 shrink-0 ${isOutOfStock ? 'grayscale opacity-50' : ''}`} 
+                                        />
+                                    ) : (
+                                        <div className={`text-2xl sm:text-3xl mb-1 sm:mb-1.5 shrink-0 ${isOutOfStock ? 'grayscale opacity-50' : ''}`}>🍽️</div>
+                                    )}
 
-                                    {/* Product Name */}
-                                    <h3 className={`font-bold line-clamp-2 text-xs sm:text-sm my-auto px-1 ${isOutOfStock ? 'text-gray-500' : 'text-gray-800'}`}>
+                                    <h3 className={`font-semibold line-clamp-2 text-xs sm:text-sm leading-tight text-center px-1 ${isOutOfStock ? 'text-gray-500' : 'text-gray-800'}`}>
                                         {item.name}
                                     </h3>
 
-                                    <div className={`font-bold mt-1 sm:mt-2 text-xs sm:text-sm ${isOutOfStock ? 'text-gray-400 line-through' : 'text-primary'}`}>
+                                    <div className={`font-extrabold text-xs sm:text-sm shrink-0 ${isOutOfStock ? 'text-gray-400 line-through' : 'text-primary'}`}>
                                         {hasVars ? (
                                             <div className="flex flex-col items-center">
                                                 <span>{currency}{minPrice.toFixed(2)}+</span>
-                                                <span className="text-[10px] text-purple-600 font-bold uppercase tracking-wider mt-0.5 flex items-center gap-0.5">
+                                                <span className="text-[10px] text-purple-600 font-bold uppercase tracking-wider flex items-center gap-0.5">
                                                     <Layers className="w-3 h-3" /> {item.variants.length} Sizes
                                                 </span>
                                             </div>
@@ -552,15 +601,14 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
 
                                 <div className="flex items-center gap-1.5 shrink-0">
                                     {selectedTable && openBills[selectedTable] && (
-                                        <a
-                                            href={`/orders/${openBills[selectedTable].id}/print-kot`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-2 py-1.5 rounded-lg transition-colors flex items-center gap-1 shadow-2xs"
+                                        <button
+                                            type="button"
+                                            onClick={() => printKOT(openBills[selectedTable].id)}
+                                            className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-2 py-1.5 rounded-lg transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
                                         >
                                             <Printer className="w-3.5 h-3.5" />
                                             Print KOT
-                                        </a>
+                                        </button>
                                     )}
                                     <button
                                         type="button"
@@ -1007,13 +1055,13 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                             </div>
 
                             <div className="grid grid-cols-2 gap-2.5 print:hidden">
-                                <Button className="flex justify-center items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-xs py-2.5 rounded-xl font-bold" onClick={printReceipt}>
+                                <Button className="flex justify-center items-center gap-1.5 bg-slate-800 hover:bg-slate-900 text-xs py-2.5 rounded-xl font-bold" onClick={() => printReceipt()}>
                                     <Printer className="w-4 h-4" /> Print Receipt
                                 </Button>
-                                <Button className="flex justify-center items-center gap-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs py-2.5 rounded-xl font-bold" onClick={printKOT}>
+                                <Button className="flex justify-center items-center gap-1.5 bg-orange-600 hover:bg-orange-700 text-white text-xs py-2.5 rounded-xl font-bold" onClick={() => printKOT()}>
                                     <Printer className="w-4 h-4" /> Print KOT
                                 </Button>
-                                <Button className="flex justify-center items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs py-2.5 rounded-xl font-bold shadow-xs" onClick={printBoth}>
+                                <Button className="flex justify-center items-center gap-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs py-2.5 rounded-xl font-bold shadow-xs" onClick={() => printBoth()}>
                                     <Printer className="w-4 h-4" /> Print Both (Cut)
                                 </Button>
                                 <Button variant="outline" className="flex justify-center items-center gap-1.5 text-xs py-2.5 rounded-xl font-semibold" onClick={() => setShowReceipt(false)}>

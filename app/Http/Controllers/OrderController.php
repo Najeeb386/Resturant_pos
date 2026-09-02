@@ -31,6 +31,7 @@ class OrderController extends Controller
                     'customer_name' => $order->customer_name,
                     'customer_phone' => $order->customer_phone,
                     'delivery_address' => $order->delivery_address,
+                    'rider_name' => $order->rider_name,
                     'status' => $order->status,
                     'payment_status' => $order->payment_status,
                     'subtotal' => (float) $order->subtotal,
@@ -78,6 +79,7 @@ class OrderController extends Controller
             'customer_name' => 'nullable|string|max:255',
             'customer_phone' => 'nullable|string|max:50',
             'delivery_address' => 'nullable|string',
+            'rider_name' => 'nullable|string|max:255',
             'status' => 'required|in:pending,preparing,completed,cancelled',
             'payment_status' => 'required|in:paid,unpaid',
             'notes' => 'nullable|string',
@@ -188,6 +190,7 @@ class OrderController extends Controller
             $order->customer_name = $validated['customer_name'];
             $order->customer_phone = $validated['customer_phone'];
             $order->delivery_address = $validated['delivery_address'];
+            $order->rider_name = $validated['rider_name'] ?? null;
             $order->status = $validated['status'];
             $order->payment_status = $validated['payment_status'];
             $order->notes = $validated['notes'];
