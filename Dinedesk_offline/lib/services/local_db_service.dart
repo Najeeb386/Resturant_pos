@@ -25,9 +25,44 @@ class LocalDbService {
     String path = join(await getDatabasesPath(), 'dinedesk_pos.db');
     return await openDatabase(
       path,
-      version: 1,
+      version: 2,
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      await _migrateOrdersTable(db);
+    }
+  }
+
+  Future<void> _migrateOrdersTable(Database db) async {
+    try {
+      List<Map<String, dynamic>> columns = await db.rawQuery("PRAGMA table_info(orders)");
+      Set<String> columnNames = columns.map((c) => c['name'].toString()).toSet();
+
+      if (!columnNames.contains('rider_name')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN rider_name TEXT");
+      }
+      if (!columnNames.contains('extra_charges')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN extra_charges REAL DEFAULT 0");
+      }
+      if (!columnNames.contains('discount_type')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN discount_type TEXT DEFAULT 'fixed'");
+      }
+      if (!columnNames.contains('discount_amount')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN discount_amount REAL DEFAULT 0");
+      }
+      if (!columnNames.contains('discount')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN discount REAL DEFAULT 0");
+      }
+      if (!columnNames.contains('is_updated')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN is_updated INTEGER DEFAULT 0");
+      }
+    } catch (e) {
+      if (kDebugMode) print('Migration Error: $e');
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -72,14 +107,20 @@ class LocalDbService {
         customer_name TEXT,
         customer_phone TEXT,
         delivery_address TEXT,
+        rider_name TEXT,
         subtotal REAL,
         tax REAL,
         delivery_fee REAL,
+        extra_charges REAL,
+        discount_type TEXT,
+        discount_amount REAL,
+        discount REAL,
         total REAL,
         payment_method TEXT,
         payment_status TEXT,
         status TEXT,
         synced INTEGER,
+        is_updated INTEGER,
         created_at TEXT,
         items_json TEXT
       )
@@ -204,7 +245,16 @@ class LocalDbService {
     row['items_json'] = jsonEncode(order.items.map((i) => i.toJson()).toList());
     row.remove('items');
 
-    await db.insert('orders', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    try {
+      await db.insert('orders', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    } catch (e) {
+      await _migrateOrdersTable(db);
+      try {
+        await db.insert('orders', row, conflictAlgorithm: ConflictAlgorithm.replace);
+      } catch (err) {
+        if (kDebugMode) print('saveOrder retry error: $err');
+      }
+    }
   }
 
   Future<List<OrderModel>> getOrders() async {

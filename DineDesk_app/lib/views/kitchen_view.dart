@@ -531,7 +531,8 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
                                 setState(() => _isLoading = true);
                                 try {
                                   String nextStatus = widget.isPreparing ? 'completed' : 'preparing';
-                                  await widget.provider.updateOrderStatusAsync(widget.order.localId, nextStatus);
+                                  String targetId = widget.order.serverId != null ? widget.order.serverId.toString() : widget.order.localId;
+                                  await widget.provider.updateOrderStatusAsync(targetId, nextStatus);
                                   if (mounted && widget.isPreparing) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(

@@ -457,15 +457,25 @@ class AppProvider extends ChangeNotifier {
   }
 
   // --- Load Data Offline & Sync ---
+  List<OrderModel> _deduplicateOrders(List<OrderModel> list) {
+    Map<String, OrderModel> map = {};
+    for (var o in list) {
+      String key = o.serverId != null ? 'SERVER_${o.serverId}' : 'LOCAL_${o.localId}';
+      map[key] = o;
+    }
+    return map.values.toList();
+  }
+
   Future<void> loadLocalData() async {
     await _loadStateFromPrefs();
     _categories = await _dbService.getCategories();
     _menuItems = await _dbService.getMenuItems();
     _tables = await _dbService.getTables();
-    _orders = await _dbService.getOrders();
+    List<OrderModel> rawOrders = await _dbService.getOrders();
+    _orders = _deduplicateOrders(rawOrders);
 
-    // Populate persistent draft bills strictly for active table open bills & drafts
-    _drafts = _orders.where((o) => o.status == 'draft' || (o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled' && o.tableId != null)).toList();
+    // Populate persistent draft bills strictly for active unpaid orders
+    _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled').toList();
     _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     await _syncService.updatePendingCount();
@@ -507,11 +517,12 @@ class AppProvider extends ChangeNotifier {
         await _dbService.saveTables(_tables);
       }
       if (data['orders'] != null) {
-        _orders = (data['orders'] as List).map((o) => OrderModel.fromJson(o)).toList();
+        List<OrderModel> apiOrders = (data['orders'] as List).map((o) => OrderModel.fromJson(o)).toList();
+        _orders = _deduplicateOrders([...apiOrders, ..._orders]);
         for (var o in _orders) {
           await _dbService.saveOrder(o);
         }
-        _drafts = _orders.where((o) => o.status == 'draft' || (o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled' && o.tableId != null)).toList();
+        _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled').toList();
         _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       }
     } catch (e) {
@@ -557,23 +568,26 @@ class AppProvider extends ChangeNotifier {
     if (_cart.isEmpty) return;
 
     int? tableIdToMarkOccupied = _selectedTableId;
-    String? existingTableDraftId;
+    OrderModel? existingOrder;
     if (_selectedTableId != null) {
       try {
-        existingTableDraftId = _drafts.firstWhere((d) => d.tableId == _selectedTableId).localId;
+        existingOrder = _orders.firstWhere((o) => o.tableId == _selectedTableId && o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled');
       } catch (_) {
-        existingTableDraftId = null;
+        existingOrder = null;
       }
     }
 
-    String localId = _editingDraftLocalId ?? existingTableDraftId ?? 'DRAFT-${DateTime.now().millisecondsSinceEpoch}';
-    int? existingServerId;
-    bool isExisting = false;
-    try {
-      var existingOrder = _orders.firstWhere((o) => o.localId == localId);
-      existingServerId = existingOrder.serverId;
-      isExisting = true;
-    } catch (_) {}
+    if (existingOrder == null && _editingDraftLocalId != null) {
+      try {
+        existingOrder = _orders.firstWhere((o) => o.localId == _editingDraftLocalId);
+      } catch (_) {
+        existingOrder = null;
+      }
+    }
+
+    String localId = existingOrder?.localId ?? _editingDraftLocalId ?? 'DRAFT-${DateTime.now().millisecondsSinceEpoch}';
+    int? existingServerId = existingOrder?.serverId;
+    bool isExisting = existingOrder != null;
 
     OrderModel draft = OrderModel(
       localId: localId,
@@ -720,7 +734,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   Future<void> updateOrderStatusAsync(String localId, String newStatus) async {
-    int idx = _orders.indexWhere((o) => o.localId == localId);
+    int idx = _orders.indexWhere((o) => o.localId == localId || (o.serverId != null && o.serverId.toString() == localId));
     if (idx > -1) {
       OrderModel old = _orders[idx];
       OrderModel updated = OrderModel(
@@ -744,6 +758,9 @@ class AppProvider extends ChangeNotifier {
       );
 
       _orders[idx] = updated;
+      _orders = _deduplicateOrders(_orders);
+      _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled').toList();
+      _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       await _dbService.saveOrder(updated);
 
       if (old.serverId != null) {

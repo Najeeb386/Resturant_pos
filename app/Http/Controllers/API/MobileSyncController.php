@@ -108,41 +108,76 @@ class MobileSyncController extends Controller
             foreach ($offlineOrders as $offlineOrder) {
                 $localId = $offlineOrder['local_id'] ?? null;
                 $serverId = $offlineOrder['server_id'] ?? $offlineOrder['id'] ?? null;
+                $tableId = $offlineOrder['table_id'] ?? null;
 
-                // 1. If server_id exists, order is already created on server - just update status
+                $existingOrder = null;
                 if ($serverId) {
                     $existingOrder = Order::where('restaurant_id', $restaurantId)->find($serverId);
-                    if ($existingOrder) {
-                        $existingOrder->update([
-                            'status' => $offlineOrder['status'] ?? $existingOrder->status,
-                            'payment_status' => $offlineOrder['payment_status'] ?? $existingOrder->payment_status,
-                        ]);
-                        $syncedResults[] = [
-                            'local_id' => $localId,
-                            'server_id' => $existingOrder->id,
-                            'created_at' => $existingOrder->created_at,
-                        ];
-                        continue;
-                    }
                 }
 
-                // 2. Check if local_id already synced previously
-                if ($localId) {
-                    $existingByLocalId = Order::where('restaurant_id', $restaurantId)
+                // If not found by server_id, check if there is an active unpaid open order for this table_id
+                if (!$existingOrder && $tableId) {
+                    $existingOrder = Order::where('restaurant_id', $restaurantId)
+                        ->where('table_id', $tableId)
+                        ->where('payment_status', 'unpaid')
+                        ->whereIn('status', ['pending', 'preparing', 'draft'])
+                        ->first();
+                }
+
+                // If not found, check by local_id in notes tag
+                if (!$existingOrder && $localId) {
+                    $existingOrder = Order::where('restaurant_id', $restaurantId)
                         ->where('notes', 'LIKE', "%[LOCAL_ID:{$localId}]%")
                         ->first();
-                    if ($existingByLocalId) {
-                        $existingByLocalId->update([
-                            'status' => $offlineOrder['status'] ?? $existingByLocalId->status,
-                            'payment_status' => $offlineOrder['payment_status'] ?? $existingByLocalId->payment_status,
-                        ]);
-                        $syncedResults[] = [
-                            'local_id' => $localId,
-                            'server_id' => $existingByLocalId->id,
-                            'created_at' => $existingByLocalId->created_at,
-                        ];
-                        continue;
+                }
+
+                if ($existingOrder) {
+                    $subtotal = $offlineOrder['subtotal'] ?? $existingOrder->subtotal;
+                    $tax = $offlineOrder['tax'] ?? $existingOrder->tax;
+                    $total = $offlineOrder['total'] ?? $existingOrder->total;
+
+                    $existingOrder->update([
+                        'subtotal' => $subtotal,
+                        'tax' => $tax,
+                        'delivery_fee' => $offlineOrder['delivery_fee'] ?? $existingOrder->delivery_fee,
+                        'extra_charges' => $offlineOrder['extra_charges'] ?? $existingOrder->extra_charges,
+                        'discount' => $offlineOrder['discount'] ?? $existingOrder->discount,
+                        'discount_type' => $offlineOrder['discount_type'] ?? $existingOrder->discount_type,
+                        'discount_amount' => $offlineOrder['discount_amount'] ?? $existingOrder->discount_amount,
+                        'total' => $total,
+                        'status' => $offlineOrder['status'] ?? $existingOrder->status,
+                        'payment_status' => $offlineOrder['payment_status'] ?? $existingOrder->payment_status,
+                        'rider_name' => $offlineOrder['rider_name'] ?? $existingOrder->rider_name,
+                        'is_updated' => true,
+                    ]);
+
+                    if (isset($offlineOrder['items']) && is_array($offlineOrder['items'])) {
+                        $existingItemIds = $existingOrder->orderItems->pluck('menu_item_id')->toArray();
+                        $existingOrder->orderItems()->delete();
+
+                        foreach ($offlineOrder['items'] as $item) {
+                            $menuItemId = $item['menu_item_id'] ?? $item['id'];
+                            $qty = $item['quantity'] ?? $item['qty'] ?? 1;
+                            $price = $item['price'] ?? 0;
+                            $isNewItem = !in_array($menuItemId, $existingItemIds) || ($item['is_new'] ?? false);
+
+                            OrderItem::create([
+                                'order_id' => $existingOrder->id,
+                                'menu_item_id' => $menuItemId,
+                                'quantity' => $qty,
+                                'price' => $price,
+                                'is_new' => $isNewItem,
+                                'notes' => $item['name'] ?? null,
+                            ]);
+                        }
                     }
+
+                    $syncedResults[] = [
+                        'local_id' => $localId,
+                        'server_id' => $existingOrder->id,
+                        'created_at' => $existingOrder->created_at,
+                    ];
+                    continue;
                 }
 
                 $notes = trim(($offlineOrder['notes'] ?? '') . ($localId ? " [LOCAL_ID:{$localId}]" : ''));

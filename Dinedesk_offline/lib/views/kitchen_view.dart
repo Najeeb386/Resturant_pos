@@ -42,9 +42,17 @@ class _KitchenViewState extends State<KitchenView> {
     final provider = Provider.of<AppProvider>(context);
 
     // Active orders for kitchen display
-    var activeOrders = provider.orders
+    var rawActiveOrders = provider.orders
         .where((o) => o.status != 'completed' && o.status != 'cancelled')
         .toList();
+
+    // Deduplicate active orders strictly by serverId / localId
+    Map<String, OrderModel> uniqueMap = {};
+    for (var o in rawActiveOrders) {
+      String key = o.serverId != null ? 'SERVER_${o.serverId}' : 'LOCAL_${o.localId}';
+      uniqueMap[key] = o;
+    }
+    var activeOrders = uniqueMap.values.toList();
 
     // Sort LATEST ON TOP (newest orders first)
     activeOrders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
@@ -541,7 +549,8 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
                                 setState(() => _isLoading = true);
                                 try {
                                   String nextStatus = widget.isPreparing ? 'completed' : 'preparing';
-                                  await widget.provider.updateOrderStatusAsync(widget.order.localId, nextStatus);
+                                  String targetId = widget.order.serverId != null ? widget.order.serverId.toString() : widget.order.localId;
+                                  await widget.provider.updateOrderStatusAsync(targetId, nextStatus);
                                   if (mounted && widget.isPreparing) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
