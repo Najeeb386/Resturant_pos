@@ -12,11 +12,12 @@ import {
     Menu,
     X,
     ChevronLeft,
-    ChevronRight
+    ChevronRight,
+    FileCheck
 } from 'lucide-react';
 
 export default function SuperAdminLayout({ children }) {
-    const { auth } = usePage().props;
+    const { auth, pendingProofsCount = 0 } = usePage().props;
     const user = auth?.user || { name: 'Super Admin' };
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -42,6 +43,7 @@ export default function SuperAdminLayout({ children }) {
         { name: 'Dashboard', href: '/admin/dashboard', icon: LayoutDashboard },
         { name: 'Tenants (Restaurants)', href: '/admin/restaurants', icon: Store },
         { name: 'Subscriptions', href: '/admin/subscriptions', icon: RefreshCw },
+        { name: 'Payment Verifications', href: '/admin/payment-verifications', icon: FileCheck, badge: pendingProofsCount },
         { name: 'Subscription Plans', href: '/admin/plans', icon: CreditCard },
         { name: 'Platform Expenses', href: '/admin/expenses', icon: Receipt },
         { name: 'Financial Reports', href: '/admin/reports', icon: BarChart3 },
@@ -114,6 +116,11 @@ export default function SuperAdminLayout({ children }) {
                                 }`}>
                                     {item.name}
                                 </span>
+                                {item.badge > 0 && (
+                                    <span className={`ml-auto bg-amber-500 text-slate-950 font-extrabold text-[11px] px-2 py-0.5 rounded-full shadow-2xs ${isCollapsed ? 'lg:hidden' : 'inline-block'}`}>
+                                        {item.badge}
+                                    </span>
+                                )}
                                 {isCollapsed && (
                                     <div className="hidden lg:group-hover:block absolute left-full ml-2 px-3 py-1.5 bg-slate-800 text-white text-xs font-semibold rounded-lg shadow-lg z-50 whitespace-nowrap">
                                         {item.name}

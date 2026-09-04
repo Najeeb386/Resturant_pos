@@ -228,6 +228,7 @@ Route::middleware('auth')->group(function () {
                 ->distinct('restaurant_id')
                 ->count('restaurant_id');
             $totalMRR = Subscription::where('status', 'active')
+                ->where('is_trial', false)
                 ->join('subscription_plans', 'subscriptions.subscription_plan_id', '=', 'subscription_plans.id')
                 ->sum('subscription_plans.price');
 
@@ -240,8 +241,9 @@ Route::middleware('auth')->group(function () {
                 ->whereBetween('ends_at', [now(), now()->addDays(30)])
                 ->count();
 
-            // Monthly revenue for last 6 months (chart)
+            // Monthly revenue for last 6 months (chart - excludes trial subscriptions)
             $monthlyRevenue = Subscription::where('status', 'active')
+                ->where('is_trial', false)
                 ->join('subscription_plans', 'subscriptions.subscription_plan_id', '=', 'subscription_plans.id')
                 ->selectRaw('DATE_FORMAT(starts_at, "%b") as month, SUM(subscription_plans.price) as revenue')
                 ->groupBy('month')
@@ -284,6 +286,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/restaurants', [\App\Http\Controllers\SuperAdmin\RestaurantController::class, 'store']);
         Route::put('/restaurants/{restaurant}', [\App\Http\Controllers\SuperAdmin\RestaurantController::class, 'update']);
         Route::delete('/restaurants/{restaurant}', [\App\Http\Controllers\SuperAdmin\RestaurantController::class, 'destroy']);
+        Route::post('/restaurants/{restaurant}/clean-data', [\App\Http\Controllers\SuperAdmin\RestaurantController::class, 'cleanData']);
 
         Route::get('/subscriptions', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'index'])->name('admin.subscriptions.index');
         Route::post('/subscriptions/{subscription}/renew', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'renew'])->name('admin.subscriptions.renew');
@@ -301,6 +304,11 @@ Route::middleware('auth')->group(function () {
         Route::delete('/expenses/{expense}', [\App\Http\Controllers\SuperAdmin\ExpenseController::class, 'destroy']);
 
         Route::get('/reports', [\App\Http\Controllers\SuperAdmin\ReportController::class, 'index'])->name('admin.reports.index');
+
+        // Payment Verifications Portal
+        Route::get('/payment-verifications', [\App\Http\Controllers\SuperAdmin\PaymentVerificationController::class, 'index']);
+        Route::post('/payment-verifications/{paymentProof}/approve', [\App\Http\Controllers\SuperAdmin\PaymentVerificationController::class, 'approve']);
+        Route::post('/payment-verifications/{paymentProof}/reject', [\App\Http\Controllers\SuperAdmin\PaymentVerificationController::class, 'reject']);
 
         // Super Admin Settings
         Route::get('/settings', function () {
@@ -354,6 +362,31 @@ Route::middleware('auth')->group(function () {
             return back()->with('success', 'Currency settings saved');
         });
 
+        Route::post('/settings/bank', function (\Illuminate\Http\Request $request) {
+            $request->validate([
+                'bank_name' => 'nullable|string|max:255',
+                'bank_account_number' => 'nullable|string|max:255',
+                'bank_account_name' => 'nullable|string|max:255',
+                'bank_instructions' => 'nullable|string|max:2000',
+                'saas_whatsapp_number' => 'nullable|string|max:50',
+            ]);
+
+            \DB::table('platform_settings')->updateOrInsert(
+                ['id' => 1],
+                [
+                    'bank_name' => $request->bank_name,
+                    'bank_account_number' => $request->bank_account_number,
+                    'bank_account_name' => $request->bank_account_name,
+                    'bank_instructions' => $request->bank_instructions,
+                    'saas_whatsapp_number' => $request->saas_whatsapp_number,
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
+
+            return back()->with('success', 'Bank Account & WhatsApp Settings saved successfully!');
+        });
+
         Route::post('/settings/smtp', function (\Illuminate\Http\Request $request) {
             $request->validate([
                 'mail_host' => 'required|string',
@@ -401,6 +434,9 @@ Route::middleware('auth')->group(function () {
             }
         });
     });
+
+    // Restaurant Side Subscription Payment Proof Upload Route
+    Route::post('/subscription/upload-proof', [\App\Http\Controllers\TenantSubscriptionPaymentController::class, 'store']);
 
     Route::post('/logout', function (\Illuminate\Http\Request $request) {
         auth()->logout();

@@ -49,8 +49,8 @@ class ReportController extends Controller
 
         $activeSubs = $subQuery->get();
 
-        // Calculate Gross Revenue
-        $grossRevenue = $activeSubs->sum(function ($sub) {
+        // Calculate Gross Revenue (excluding trials)
+        $grossRevenue = $activeSubs->where('is_trial', false)->sum(function ($sub) {
             return $sub->plan?->price ?? 0;
         });
 
@@ -67,10 +67,12 @@ class ReportController extends Controller
         // Tenant metrics
         $totalTenants = Restaurant::count();
         $activeTenantsCount = $activeSubs->pluck('restaurant_id')->unique()->count();
-        $arpu = $activeTenantsCount > 0 ? ($grossRevenue / $activeTenantsCount) : 0;
+        $paidTenantsCount = $activeSubs->where('is_trial', false)->pluck('restaurant_id')->unique()->count();
+        $arpu = $paidTenantsCount > 0 ? ($grossRevenue / $paidTenantsCount) : 0;
 
-        // Monthly Breakdown
+        // Monthly Breakdown (excluding trial subscriptions)
         $monthlyRevenue = Subscription::where('status', 'active')
+            ->where('is_trial', false)
             ->join('subscription_plans', 'subscriptions.subscription_plan_id', '=', 'subscription_plans.id')
             ->selectRaw('DATE_FORMAT(starts_at, "%Y-%m") as month_key, DATE_FORMAT(starts_at, "%b %Y") as month_label, SUM(subscription_plans.price) as revenue')
             ->groupBy('month_key', 'month_label')
@@ -96,12 +98,14 @@ class ReportController extends Controller
         $tenantRevenues = Restaurant::with(['subscription.plan'])
             ->get()
             ->map(function ($r) {
+                $isTrial = (bool) ($r->subscription?->is_trial ?? false);
                 return [
                     'id' => $r->id,
                     'name' => $r->name,
                     'email' => $r->email,
                     'plan_name' => $r->subscription?->plan?->name ?? 'No Plan',
-                    'plan_price' => $r->subscription?->plan?->price ?? 0,
+                    'plan_price' => $isTrial ? 0 : ($r->subscription?->plan?->price ?? 0),
+                    'is_trial' => $isTrial,
                     'status' => $r->subscription?->status ?? 'no_sub',
                     'joined_at' => $r->created_at->toFormattedDateString(),
                 ];

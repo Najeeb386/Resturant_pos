@@ -75,10 +75,52 @@ class AppServiceProvider extends ServiceProvider
                 return [
                     'status' => $status,
                     'isSuperAdmin' => false,
+                    'plan_id' => $sub->subscription_plan_id,
                     'plan_name' => $sub->plan?->name ?? 'Standard',
+                    'plan_price' => $sub->plan?->price ?? 0,
                     'ends_at' => $sub->ends_at ? \Carbon\Carbon::parse($sub->ends_at)->toFormattedDateString() : null,
                     'features' => $status === 'active' ? $features : [],
                 ];
+            },
+            'platformBankSettings' => function () {
+                $settings = \DB::table('platform_settings')->first();
+                return [
+                    'bank_name' => $settings?->bank_name ?? '',
+                    'bank_account_number' => $settings?->bank_account_number ?? '',
+                    'bank_account_name' => $settings?->bank_account_name ?? '',
+                    'bank_instructions' => $settings?->bank_instructions ?? '',
+                    'saas_whatsapp_number' => $settings?->saas_whatsapp_number ?? '',
+                ];
+            },
+            'pendingPaymentProof' => function () {
+                $user = auth()->user();
+                if (!$user || !$user->restaurant_id) {
+                    return null;
+                }
+                $proof = \App\Models\PaymentProof::where('restaurant_id', $user->restaurant_id)
+                    ->latest('id')
+                    ->first();
+                if (!$proof) {
+                    return null;
+                }
+                return [
+                    'id' => $proof->id,
+                    'status' => $proof->status,
+                    'months' => $proof->months,
+                    'total_amount' => (float)$proof->total_amount,
+                    'submitted_at' => $proof->submitted_at ? $proof->submitted_at->toFormattedDateString() : null,
+                    'notes' => $proof->notes,
+                ];
+            },
+            'subscriptionPlans' => function () {
+                return \App\Models\SubscriptionPlan::all(['id', 'name', 'price', 'billing_cycle']);
+            },
+            'pendingProofsCount' => function () {
+                $user = auth()->user();
+                if ($user && (int)$user->role_id === 1) {
+                    return \App\Models\PaymentProof::where('status', 'pending')->count();
+                }
+                return 0;
             },
             'currencySymbol' => function () {
                 $settings = \DB::table('platform_settings')->first();

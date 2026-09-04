@@ -14,7 +14,8 @@ import {
     AlertTriangle,
     Plus,
     X,
-    Layers
+    Layers,
+    Sparkles
 } from 'lucide-react';
 import { useForm, router, usePage } from '@inertiajs/react';
 import { Dialog } from '@headlessui/react';
@@ -28,6 +29,7 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
     // State for Extend Modal
     const [selectedSubForExtend, setSelectedSubForExtend] = useState(null);
     const [extendMonths, setExtendMonths] = useState(1);
+    const [extendIsTrial, setExtendIsTrial] = useState(false);
     const [isExtendModalOpen, setIsExtendModalOpen] = useState(false);
 
     // Compute Summary Stats
@@ -36,9 +38,13 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
         let active = 0;
         let expired = 0;
         let cancelled = 0;
+        let trials = 0;
 
         subscriptions.forEach(sub => {
             const isExpired = sub.ends_at && new Date(sub.ends_at) < new Date();
+            if (sub.is_trial) {
+                trials++;
+            }
             if (sub.status === 'cancelled') {
                 cancelled++;
             } else if (sub.status === 'expired' || isExpired) {
@@ -48,7 +54,7 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
             }
         });
 
-        return { total, active, expired, cancelled };
+        return { total, active, expired, cancelled, trials };
     }, [subscriptions]);
 
     // Real-time Search and Filter Logic
@@ -70,7 +76,9 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
                 planName.includes(searchLower);
 
             // Status filter match
-            const matchesStatus = statusFilter === 'all' || currentStatus === statusFilter;
+            const matchesStatus = statusFilter === 'all' 
+                ? true 
+                : (statusFilter === 'trial' ? sub.is_trial : currentStatus === statusFilter);
 
             // Plan filter match
             const matchesPlan = planFilter === 'all' || (sub.plan?.id?.toString() === planFilter.toString());
@@ -89,6 +97,7 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
     const openExtendModal = (sub) => {
         setSelectedSubForExtend(sub);
         setExtendMonths(1);
+        setExtendIsTrial(!!sub.is_trial);
         setIsExtendModalOpen(true);
     };
 
@@ -96,7 +105,10 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
         e.preventDefault();
         if (!selectedSubForExtend) return;
 
-        router.post(`/admin/subscriptions/${selectedSubForExtend.id}/extend`, { months: extendMonths }, {
+        router.post(`/admin/subscriptions/${selectedSubForExtend.id}/extend`, { 
+            months: extendMonths,
+            is_trial: extendIsTrial 
+        }, {
             onSuccess: () => {
                 setIsExtendModalOpen(false);
                 setSelectedSubForExtend(null);
@@ -143,8 +155,8 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
                 <Card className="border-slate-200 bg-white">
                     <CardContent className="p-4 flex items-center justify-between">
                         <div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active</p>
-                            <h3 className="text-2xl font-extrabold text-emerald-600 mt-1">{stats.active}</h3>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Paid</p>
+                            <h3 className="text-2xl font-extrabold text-emerald-600 mt-1">{stats.active - stats.trials}</h3>
                         </div>
                         <div className="w-12 h-12 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
                             <CheckCircle2 className="w-6 h-6" />
@@ -155,11 +167,11 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
                 <Card className="border-slate-200 bg-white">
                     <CardContent className="p-4 flex items-center justify-between">
                         <div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Expired</p>
-                            <h3 className="text-2xl font-extrabold text-amber-600 mt-1">{stats.expired}</h3>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Active Trials</p>
+                            <h3 className="text-2xl font-extrabold text-purple-600 mt-1">{stats.trials}</h3>
                         </div>
-                        <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
-                            <AlertTriangle className="w-6 h-6" />
+                        <div className="w-12 h-12 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
+                            <Sparkles className="w-6 h-6" />
                         </div>
                     </CardContent>
                 </Card>
@@ -167,11 +179,11 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
                 <Card className="border-slate-200 bg-white">
                     <CardContent className="p-4 flex items-center justify-between">
                         <div>
-                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Cancelled</p>
-                            <h3 className="text-2xl font-extrabold text-rose-600 mt-1">{stats.cancelled}</h3>
+                            <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Expired / Cancelled</p>
+                            <h3 className="text-2xl font-extrabold text-amber-600 mt-1">{stats.expired + stats.cancelled}</h3>
                         </div>
-                        <div className="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
-                            <XCircle className="w-6 h-6" />
+                        <div className="w-12 h-12 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <AlertTriangle className="w-6 h-6" />
                         </div>
                     </CardContent>
                 </Card>
@@ -216,6 +228,7 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
                             >
                                 <option value="all">All Statuses</option>
                                 <option value="active">Active</option>
+                                <option value="trial">Trial Subscriptions</option>
                                 <option value="expired">Expired</option>
                                 <option value="cancelled">Cancelled</option>
                             </select>
@@ -279,6 +292,7 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
                                     const currentStatus = sub.status === 'cancelled' 
                                         ? 'cancelled' 
                                         : (isExpired ? 'expired' : (sub.status || 'active'));
+                                    const isTrial = sub.is_trial;
 
                                     return (
                                         <tr key={sub.id} className="hover:bg-slate-50/50 transition-colors">
@@ -290,8 +304,19 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
 
                                             {/* Plan & Price Column */}
                                             <td className="py-4 px-6">
-                                                <div className="font-semibold text-slate-800">{sub.plan?.name || 'Standard'}</div>
-                                                <div className="text-xs text-slate-500">{currencySymbol}{sub.plan?.price || '0.00'} / {sub.plan?.billing_cycle || 'month'}</div>
+                                                <div className="font-semibold text-slate-800 flex items-center gap-1.5">
+                                                    <span>{sub.plan?.name || 'Standard'}</span>
+                                                    {isTrial && (
+                                                        <Badge className="bg-purple-50 text-purple-700 border border-purple-200 text-[10px]">Trial</Badge>
+                                                    )}
+                                                </div>
+                                                <div className="text-xs text-slate-500">
+                                                    {isTrial ? (
+                                                        <span className="text-purple-600 font-semibold">{currencySymbol}0.00 (Trial)</span>
+                                                    ) : (
+                                                        <span>{currencySymbol}{sub.plan?.price || '0.00'} / {sub.plan?.billing_cycle || 'month'}</span>
+                                                    )}
+                                                </div>
                                             </td>
 
                                             {/* Start Date */}
@@ -306,8 +331,11 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
 
                                             {/* Status Badge */}
                                             <td className="py-4 px-6">
-                                                {currentStatus === 'active' && (
-                                                    <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200">Active</Badge>
+                                                {currentStatus === 'active' && !isTrial && (
+                                                    <Badge className="bg-emerald-50 text-emerald-700 border border-emerald-200">Active Paid</Badge>
+                                                )}
+                                                {currentStatus === 'active' && isTrial && (
+                                                    <Badge className="bg-purple-50 text-purple-700 border border-purple-200">Active Trial</Badge>
                                                 )}
                                                 {currentStatus === 'expired' && (
                                                     <Badge className="bg-amber-50 text-amber-700 border border-amber-200">Expired</Badge>
@@ -405,6 +433,22 @@ export default function Subscriptions({ subscriptions = [], plans = [] }) {
                                     <option value={12}>+1 Year (12 Months)</option>
                                     <option value={24}>+2 Years (24 Months)</option>
                                 </select>
+                            </div>
+
+                            {/* Trial Mode Toggle */}
+                            <div className="bg-purple-50/60 p-3 rounded-xl border border-purple-100">
+                                <label className="flex items-center gap-2.5 cursor-pointer">
+                                    <input 
+                                        type="checkbox" 
+                                        checked={extendIsTrial} 
+                                        onChange={e => setExtendIsTrial(e.target.checked)}
+                                        className="rounded text-purple-600 focus:ring-purple-500"
+                                    />
+                                    <div>
+                                        <span className="text-sm font-bold text-slate-800">Trial Subscription</span>
+                                        <p className="text-xs text-slate-500">Uncheck this if converting the tenant to a Paid Subscription.</p>
+                                    </div>
+                                </label>
                             </div>
 
                             <div className="pt-4 border-t border-slate-100 flex justify-end gap-3">

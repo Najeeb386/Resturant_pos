@@ -1,15 +1,27 @@
 import React, { useState, useEffect } from 'react';
-import { Link, usePage } from '@inertiajs/react';
+import { Link, usePage, useForm } from '@inertiajs/react';
+import { Dialog } from '@headlessui/react';
 import { 
     Menu, X, LogOut, LayoutDashboard, ShoppingBag, Utensils, Table, 
     ChefHat, Package, BookOpen, Receipt, BarChart3, Users, Settings, 
-    Lock, AlertTriangle, ArrowRight, Mail, Box, ChevronLeft, ChevronRight 
+    Lock, AlertTriangle, ArrowRight, Mail, Box, ChevronLeft, ChevronRight,
+    Landmark, MessageSquare, Upload, CheckCircle2, Clock, DollarSign, Image as ImageIcon, CreditCard
 } from 'lucide-react';
 
 export default function AdminLayout({ children }) {
-    const { auth, tenantSubscription } = usePage().props;
+    const { 
+        auth, 
+        tenantSubscription, 
+        platformBankSettings, 
+        pendingPaymentProof, 
+        subscriptionPlans = [],
+        currencySymbol = '$' 
+    } = usePage().props;
+
     const user = auth?.user || { name: 'Admin' };
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+    const [isPayNowModalOpen, setIsPayNowModalOpen] = useState(false);
+    const [imagePreview, setImagePreview] = useState(null);
 
     // Persist sidebar collapsed state in localStorage
     const [isCollapsed, setIsCollapsed] = useState(() => {
@@ -32,6 +44,44 @@ export default function AdminLayout({ children }) {
     const isSuperAdmin = tenantSubscription?.isSuperAdmin || Number(user.role_id) === 1;
     const subStatus = tenantSubscription?.status || 'active';
     const allowedFeatures = Array.isArray(tenantSubscription?.features) ? tenantSubscription.features : [];
+
+    // Pay Now Form
+    const payForm = useForm({
+        plan_id: tenantSubscription?.plan_id || (subscriptionPlans.length > 0 ? subscriptionPlans[0].id : ''),
+        months: 1,
+        proof_image: null,
+    });
+
+    const selectedPlan = subscriptionPlans.find(p => p.id.toString() === payForm.data.plan_id.toString()) 
+        || { name: tenantSubscription?.plan_name || 'Standard', price: tenantSubscription?.plan_price || 0 };
+
+    const totalCalculatedAmount = (parseFloat(selectedPlan.price || 0) * parseInt(payForm.data.months || 1)).toFixed(2);
+
+    const handleImageChange = (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            payForm.setData('proof_image', file);
+            setImagePreview(URL.createObjectURL(file));
+        }
+    };
+
+    const submitPaymentProof = (e) => {
+        e.preventDefault();
+        payForm.post('/subscription/upload-proof', {
+            onSuccess: () => {
+                setIsPayNowModalOpen(false);
+                payForm.reset();
+                setImagePreview(null);
+            },
+        });
+    };
+
+    // Construct WhatsApp URL
+    const cleanWaNumber = (platformBankSettings?.saas_whatsapp_number || '').replace(/[^0-9]/g, '');
+    const waText = encodeURIComponent(
+        `Hello SaaS Admin, I am reaching out regarding subscription renewal for ${user.name}. Plan: ${selectedPlan.name}, Duration: ${payForm.data.months} Month(s), Total: ${currencySymbol}${totalCalculatedAmount}. Please verify my payment.`
+    );
+    const waUrl = cleanWaNumber ? `https://wa.me/${cleanWaNumber}?text=${waText}` : null;
 
     const allNavigation = [
         { name: 'Dashboard', href: '/dashboard', roles: [2, 3], feature: 'dashboard', icon: LayoutDashboard },
@@ -203,7 +253,6 @@ export default function AdminLayout({ children }) {
                 {/* Top Header */}
                 <header className="h-20 bg-white shadow-xs border-b border-gray-100 flex items-center justify-between px-4 sm:px-6 lg:px-8 sticky top-0 z-20">
                     <div className="flex items-center gap-3">
-                        {/* Mobile Open Drawer Button */}
                         <button 
                             onClick={() => setIsMobileMenuOpen(true)}
                             className="lg:hidden p-2.5 rounded-xl text-gray-700 hover:bg-gray-100 border border-gray-200 shadow-2xs"
@@ -212,7 +261,6 @@ export default function AdminLayout({ children }) {
                             <Menu className="w-6 h-6" />
                         </button>
                         
-                        {/* Desktop Toggle Button in Top Bar */}
                         <button
                             onClick={toggleSidebar}
                             className="hidden lg:flex items-center justify-center p-2 rounded-xl text-gray-500 hover:text-primary hover:bg-orange-50 border border-gray-200 transition-colors"
@@ -237,38 +285,111 @@ export default function AdminLayout({ children }) {
                 {/* Page Content */}
                 <main className="flex-1 p-3 sm:p-5 lg:p-6 min-w-0 max-w-full overflow-x-hidden">
                     {subStatus !== 'active' && !isSuperAdmin ? (
-                        <div className="max-w-2xl mx-auto my-12 bg-white border border-rose-200 rounded-3xl p-8 sm:p-10 shadow-xl text-center">
-                            <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-5 shadow-xs">
-                                <AlertTriangle className="w-8 h-8" />
-                            </div>
-                            
-                            <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-3">
-                                Subscription Expired
-                            </h2>
-                            
-                            <p className="text-slate-600 text-base mb-6 leading-relaxed max-w-md mx-auto">
-                                Your subscription has expired. For getting access kindly renew your subscription.
-                            </p>
-
-                            <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-left max-w-md mx-auto mb-6">
-                                <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-                                    SaaS Administrator Contact Details
-                                </h4>
-                                <div className="flex items-center gap-3 text-sm text-slate-800 font-semibold mb-1">
-                                    <Mail className="w-4 h-4 text-blue-600" />
-                                    <span>admin@dinedesk.com</span>
+                        <div className="max-w-3xl mx-auto my-8 bg-white border border-rose-200 rounded-3xl p-6 sm:p-10 shadow-2xl space-y-6">
+                            <div className="text-center">
+                                <div className="w-16 h-16 bg-rose-100 text-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-xs">
+                                    <AlertTriangle className="w-8 h-8" />
                                 </div>
-                                <p className="text-xs text-slate-500 mt-2">
-                                    Please contact the administrator to renew or extend your restaurant subscription plan.
+                                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+                                    Subscription Expired
+                                </h2>
+                                <p className="text-slate-600 text-sm sm:text-base max-w-md mx-auto">
+                                    Your subscription plan has expired. To restore full access to POS Billing, Orders & Inventory, please make a bank transfer and submit your payment screenshot.
                                 </p>
                             </div>
 
-                            <div className="flex justify-center gap-3">
+                            {/* Pending Proof Submission Banner */}
+                            {pendingPaymentProof && pendingPaymentProof.status === 'pending' && (
+                                <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3 text-amber-900 text-xs sm:text-sm shadow-2xs">
+                                    <Clock className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                                    <div>
+                                        <strong className="block text-amber-950 font-bold mb-0.5">Payment Verification Under Review ⏳</strong>
+                                        Your payment proof of <span className="font-bold text-amber-900">{currencySymbol}{pendingPaymentProof.total_amount.toFixed(2)}</span> for <span className="font-bold text-amber-900">{pendingPaymentProof.months} Month(s)</span> (submitted on {pendingPaymentProof.submitted_at}) is currently under review by SaaS Admin.
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Rejection Alert */}
+                            {pendingPaymentProof && pendingPaymentProof.status === 'rejected' && (
+                                <div className="bg-rose-50 border border-rose-200 rounded-2xl p-4 flex items-start gap-3 text-rose-900 text-xs sm:text-sm shadow-2xs">
+                                    <AlertTriangle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                                    <div>
+                                        <strong className="block text-rose-950 font-bold mb-0.5">Previous Payment Proof Rejected ❌</strong>
+                                        {pendingPaymentProof.notes && <p className="text-rose-800 font-medium mb-1">Reason: {pendingPaymentProof.notes}</p>}
+                                        Please check your transfer details and upload a valid screenshot below.
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Bank Details Card */}
+                            <div className="bg-slate-900 text-white rounded-2xl p-6 shadow-xl space-y-4">
+                                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                                    <div className="flex items-center gap-2">
+                                        <Landmark className="w-5 h-5 text-emerald-400" />
+                                        <h3 className="font-bold text-base text-white">SaaS Platform Bank Details</h3>
+                                    </div>
+                                    <span className="text-[11px] font-semibold bg-emerald-500/20 text-emerald-400 px-2.5 py-1 rounded-full border border-emerald-500/30">
+                                        Official Transfer Account
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
+                                    <div>
+                                        <span className="text-slate-400 text-xs block uppercase font-medium">Bank Name</span>
+                                        <span className="font-bold text-slate-100">{platformBankSettings?.bank_name || 'Standard Bank'}</span>
+                                    </div>
+                                    <div>
+                                        <span className="text-slate-400 text-xs block uppercase font-medium">Account Title / Owner</span>
+                                        <span className="font-bold text-slate-100">{platformBankSettings?.bank_account_name || 'DineDesk Software'}</span>
+                                    </div>
+                                    <div className="sm:col-span-2 bg-slate-800/80 p-3.5 rounded-xl border border-slate-700/60">
+                                        <span className="text-slate-400 text-xs block uppercase font-medium mb-1">Account Number / IBAN</span>
+                                        <span className="font-mono font-extrabold text-emerald-400 text-base sm:text-lg select-all tracking-wider">
+                                            {platformBankSettings?.bank_account_number || 'N/A'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {platformBankSettings?.bank_instructions && (
+                                    <p className="text-xs text-slate-400 italic bg-slate-800/40 p-2.5 rounded-lg border border-slate-800">
+                                        💡 {platformBankSettings.bank_instructions}
+                                    </p>
+                                )}
+                            </div>
+
+                            {/* Action Buttons: Pay Now & WhatsApp Notify */}
+                            <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+                                {/* Pay Now Button */}
+                                <button
+                                    onClick={() => setIsPayNowModalOpen(true)}
+                                    className="w-full sm:w-auto px-7 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2 text-sm"
+                                >
+                                    <CreditCard className="w-5 h-5" />
+                                    Pay Now & Upload Proof
+                                </button>
+
+                                {/* WhatsApp Notify Button */}
+                                {waUrl ? (
+                                    <a
+                                        href={waUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="w-full sm:w-auto px-6 py-3 bg-emerald-50 text-emerald-700 border border-emerald-300 hover:bg-emerald-100 font-bold rounded-xl transition-all flex items-center justify-center gap-2 text-sm"
+                                    >
+                                        <MessageSquare className="w-5 h-5 text-emerald-600" />
+                                        Notify on WhatsApp
+                                    </a>
+                                ) : (
+                                    <div className="text-xs text-slate-400">
+                                        (WhatsApp support link unavailable)
+                                    </div>
+                                )}
+
                                 <Link
                                     href="/logout"
                                     method="post"
                                     as="button"
-                                    className="px-6 py-2.5 bg-slate-900 text-white font-medium rounded-xl hover:bg-slate-800 transition-colors text-sm"
+                                    className="w-full sm:w-auto px-5 py-3 bg-slate-100 text-slate-600 font-medium rounded-xl hover:bg-slate-200 transition-colors text-sm"
                                 >
                                     Log Out
                                 </Link>
@@ -300,6 +421,131 @@ export default function AdminLayout({ children }) {
                     )}
                 </main>
             </div>
+
+            {/* Pay Now & Upload Screenshot Modal */}
+            <Dialog open={isPayNowModalOpen} onClose={() => setIsPayNowModalOpen(false)} className="relative z-50">
+                <div className="fixed inset-0 bg-slate-950/70 backdrop-blur-xs" aria-hidden="true" />
+                <div className="fixed inset-0 flex items-center justify-center p-4">
+                    <Dialog.Panel className="mx-auto max-w-lg w-full bg-white rounded-2xl shadow-2xl overflow-hidden">
+                        <div className="px-6 py-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+                            <div className="flex items-center gap-2">
+                                <CreditCard className="w-5 h-5 text-emerald-600" />
+                                <Dialog.Title className="text-lg font-bold text-slate-800">
+                                    Renew Subscription & Submit Proof
+                                </Dialog.Title>
+                            </div>
+                            <button onClick={() => setIsPayNowModalOpen(false)} className="text-slate-400 hover:text-slate-600">
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        <form onSubmit={submitPaymentProof} className="p-6 space-y-4">
+                            {/* Plan Selection */}
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Subscription Plan</label>
+                                    <select
+                                        value={payForm.data.plan_id}
+                                        onChange={e => payForm.setData('plan_id', e.target.value)}
+                                        className="w-full border-slate-200 rounded-xl py-2 px-3 text-sm focus:ring-2 focus:ring-emerald-500"
+                                        required
+                                    >
+                                        {subscriptionPlans.map(p => (
+                                            <option key={p.id} value={p.id}>
+                                                {p.name} ({currencySymbol}{p.price}/mo)
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Renewal Duration</label>
+                                    <select
+                                        value={payForm.data.months}
+                                        onChange={e => payForm.setData('months', parseInt(e.target.value))}
+                                        className="w-full border-slate-200 rounded-xl py-2 px-3 text-sm focus:ring-2 focus:ring-emerald-500"
+                                        required
+                                    >
+                                        <option value={1}>1 Month</option>
+                                        <option value={2}>2 Months</option>
+                                        <option value={3}>3 Months</option>
+                                        <option value={6}>6 Months</option>
+                                        <option value={12}>12 Months (1 Year)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            {/* Price Calculation Banner */}
+                            <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 flex items-center justify-between">
+                                <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider">Total Amount Due:</span>
+                                <span className="text-xl font-black text-emerald-700">
+                                    {currencySymbol}{totalCalculatedAmount}
+                                </span>
+                            </div>
+
+                            {/* Screenshot Upload Input */}
+                            <div>
+                                <label className="block text-sm font-medium text-slate-700 mb-1">
+                                    Upload Payment Proof Screenshot <span className="text-red-500">*</span>
+                                </label>
+                                <div className="border-2 border-dashed border-slate-300 rounded-xl p-4 text-center hover:border-emerald-500 transition-colors bg-slate-50 relative cursor-pointer">
+                                    <input
+                                        type="file"
+                                        accept="image/*"
+                                        onChange={handleImageChange}
+                                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                                        required
+                                    />
+                                    {imagePreview ? (
+                                        <div className="flex flex-col items-center">
+                                            <img src={imagePreview} alt="Receipt Preview" className="h-32 object-contain rounded-lg mb-2 shadow-xs" />
+                                            <span className="text-xs text-emerald-600 font-semibold">Click to change screenshot image</span>
+                                        </div>
+                                    ) : (
+                                        <div className="flex flex-col items-center py-2 text-slate-500">
+                                            <Upload className="w-8 h-8 text-slate-400 mb-1" />
+                                            <span className="text-xs font-semibold text-slate-700">Click or drag image file here</span>
+                                            <span className="text-[11px] text-slate-400 mt-0.5">Supports JPG, PNG, WEBP (Max 5MB)</span>
+                                        </div>
+                                    )}
+                                </div>
+                                {payForm.errors.proof_image && (
+                                    <span className="text-red-500 text-xs block mt-1">{payForm.errors.proof_image}</span>
+                                )}
+                            </div>
+
+                            <div className="pt-3 border-t border-slate-100 flex justify-between items-center gap-3">
+                                {waUrl && (
+                                    <a
+                                        href={waUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="text-xs font-bold text-emerald-600 hover:underline flex items-center gap-1"
+                                    >
+                                        <MessageSquare className="w-4 h-4" /> Open WhatsApp
+                                    </a>
+                                )}
+                                <div className="flex gap-2 ml-auto">
+                                    <button
+                                        type="button"
+                                        onClick={() => setIsPayNowModalOpen(false)}
+                                        className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl"
+                                    >
+                                        Cancel
+                                    </button>
+                                    <button
+                                        type="submit"
+                                        disabled={payForm.processing || !payForm.data.proof_image}
+                                        className="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-50"
+                                    >
+                                        Submit Payment Proof
+                                    </button>
+                                </div>
+                            </div>
+                        </form>
+                    </Dialog.Panel>
+                </div>
+            </Dialog>
         </div>
     );
 }

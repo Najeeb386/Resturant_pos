@@ -3,7 +3,7 @@ import SuperAdminLayout from '../../Layouts/SuperAdminLayout';
 import { useForm } from '@inertiajs/react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../Components/ui/Card';
 import { Button } from '../../Components/ui/Button';
-import { User, Lock, DollarSign, Mail, Send, CheckCircle, AlertCircle } from 'lucide-react';
+import { User, Lock, DollarSign, Mail, Send, CheckCircle, AlertCircle, Landmark, MessageSquare, CreditCard } from 'lucide-react';
 
 export default function Settings({ auth, settings }) {
     // Profile form
@@ -22,6 +22,15 @@ export default function Settings({ auth, settings }) {
     const currencyForm = useForm({
         currency: settings?.currency || 'USD',
         currency_symbol: settings?.currency_symbol || '$',
+    });
+
+    // Bank & WhatsApp Form
+    const bankForm = useForm({
+        bank_name: settings?.bank_name || '',
+        bank_account_number: settings?.bank_account_number || '',
+        bank_account_name: settings?.bank_account_name || '',
+        bank_instructions: settings?.bank_instructions || '',
+        saas_whatsapp_number: settings?.saas_whatsapp_number || '',
     });
 
     // SMTP Form
@@ -58,6 +67,13 @@ export default function Settings({ auth, settings }) {
     const updateCurrency = (e) => {
         e.preventDefault();
         currencyForm.post('/admin/settings/currency', {
+            preserveScroll: true,
+        });
+    };
+
+    const updateBank = (e) => {
+        e.preventDefault();
+        bankForm.post('/admin/settings/bank', {
             preserveScroll: true,
         });
     };
@@ -202,6 +218,88 @@ export default function Settings({ auth, settings }) {
                             <div className="pt-2">
                                 <Button type="submit" disabled={currencyForm.processing}>
                                     Save Currency Settings
+                                </Button>
+                            </div>
+                        </form>
+                    </CardContent>
+                </Card>
+
+                {/* SaaS Bank Details & WhatsApp Support Settings */}
+                <Card className="border-slate-200">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2">
+                            <Landmark className="w-5 h-5 text-emerald-600" /> Bank Account & WhatsApp Details for Renewals
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <p className="text-xs text-slate-500">
+                            Configure your platform bank details and WhatsApp support number. Expired restaurant tenants will see these details on their dashboard to transfer funds and submit payment receipts.
+                        </p>
+
+                        <form onSubmit={updateBank} className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Bank Name</label>
+                                    <input
+                                        type="text"
+                                        value={bankForm.data.bank_name}
+                                        onChange={e => bankForm.setData('bank_name', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-4 py-2.5 text-sm"
+                                        placeholder="e.g. Standard Chartered / HBL / Meezan Bank"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Account Title / Owner Name</label>
+                                    <input
+                                        type="text"
+                                        value={bankForm.data.bank_account_name}
+                                        onChange={e => bankForm.setData('bank_account_name', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-4 py-2.5 text-sm"
+                                        placeholder="e.g. DineDesk POS Software Solutions"
+                                    />
+                                </div>
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Account Number / IBAN</label>
+                                    <input
+                                        type="text"
+                                        value={bankForm.data.bank_account_number}
+                                        onChange={e => bankForm.setData('bank_account_number', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-4 py-2.5 text-sm font-mono"
+                                        placeholder="e.g. PK36MEZN00012345678901"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1 flex items-center gap-1">
+                                        <MessageSquare className="w-4 h-4 text-emerald-600" /> WhatsApp Support Number
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={bankForm.data.saas_whatsapp_number}
+                                        onChange={e => bankForm.setData('saas_whatsapp_number', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-4 py-2.5 text-sm font-mono"
+                                        placeholder="e.g. +923001234567 or 923001234567"
+                                    />
+                                    <span className="text-[11px] text-slate-400">Include country code for direct 1-click WhatsApp chat link generation.</span>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Payment Instructions / Notes</label>
+                                    <textarea
+                                        rows="2"
+                                        value={bankForm.data.bank_instructions}
+                                        onChange={e => bankForm.setData('bank_instructions', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-4 py-2 text-sm"
+                                        placeholder="e.g. Transfer funds to above account and upload screenshot receipt below."
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="pt-2">
+                                <Button type="submit" disabled={bankForm.processing} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+                                    Save Bank & WhatsApp Details
                                 </Button>
                             </div>
                         </form>

@@ -28,6 +28,7 @@ class SubscriptionController extends Controller
     public function renew(Request $request, Subscription $subscription)
     {
         $months = (int) $request->input('months', 1);
+        $isTrial = $request->has('is_trial') ? $request->boolean('is_trial') : $subscription->is_trial;
 
         $baseDate = ($subscription->ends_at && Carbon::parse($subscription->ends_at)->isFuture())
             ? Carbon::parse($subscription->ends_at)
@@ -35,6 +36,7 @@ class SubscriptionController extends Controller
 
         $subscription->update([
             'status' => 'active',
+            'is_trial' => $isTrial,
             'starts_at' => $subscription->starts_at ?? now(),
             'ends_at' => $baseDate->addMonths($months),
         ]);
@@ -46,9 +48,11 @@ class SubscriptionController extends Controller
     {
         $request->validate([
             'months' => 'required|integer|min:1|max:60',
+            'is_trial' => 'nullable|boolean',
         ]);
 
         $months = (int) $request->input('months');
+        $isTrial = $request->has('is_trial') ? $request->boolean('is_trial') : $subscription->is_trial;
 
         $baseDate = ($subscription->ends_at && Carbon::parse($subscription->ends_at)->isFuture())
             ? Carbon::parse($subscription->ends_at)
@@ -56,6 +60,7 @@ class SubscriptionController extends Controller
 
         $subscription->update([
             'status' => 'active',
+            'is_trial' => $isTrial,
             'ends_at' => $baseDate->addMonths($months),
         ]);
 
