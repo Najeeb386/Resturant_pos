@@ -8,7 +8,13 @@ class Restaurant extends Model
 {
     protected $fillable = [
         'name', 'address', 'phone', 'email', 'gst_number', 'currency', 
-        'currency_symbol', 'tax_percentage', 'primary_color', 'logo', 'receipt_header', 'receipt_footer', 'kitchen_bypass', 'payment_methods'
+        'currency_symbol', 'tax_percentage', 'primary_color', 'logo', 'receipt_header', 'receipt_footer', 'kitchen_bypass', 'payment_methods', 'kot_settings'
+    ];
+
+    protected $casts = [
+        'kot_settings' => 'array',
+        'kitchen_bypass' => 'boolean',
+        'tax_percentage' => 'decimal:2',
     ];
 
     public function users()

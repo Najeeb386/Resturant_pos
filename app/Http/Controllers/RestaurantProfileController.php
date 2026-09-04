@@ -16,8 +16,11 @@ class RestaurantProfileController extends Controller
         }
 
         $restaurant = auth()->user()->restaurant;
+        $categories = \App\Models\MenuCategory::where('restaurant_id', $restaurant->id)->get();
+
         return Inertia::render('Settings/Profile', [
-            'restaurant' => $restaurant
+            'restaurant' => $restaurant,
+            'categories' => $categories,
         ]);
     }
 
@@ -44,9 +47,10 @@ class RestaurantProfileController extends Controller
             'receipt_footer' => 'nullable|string',
             'kitchen_bypass' => 'boolean',
             'payment_methods' => 'nullable|string|max:500',
+            'kot_settings' => 'nullable',
         ]);
 
-        $data = $request->only('name', 'phone', 'address', 'email', 'gst_number', 'currency', 'currency_symbol', 'tax_percentage', 'primary_color', 'receipt_header', 'receipt_footer', 'kitchen_bypass', 'payment_methods');
+        $data = $request->only('name', 'phone', 'address', 'email', 'gst_number', 'currency', 'currency_symbol', 'tax_percentage', 'primary_color', 'receipt_header', 'receipt_footer', 'kitchen_bypass', 'payment_methods', 'kot_settings');
 
         if ($request->hasFile('logo')) {
             if ($restaurant->logo) {

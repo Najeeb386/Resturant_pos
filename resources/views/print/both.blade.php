@@ -235,12 +235,16 @@ if (!function_exists('getBarcodeSVG')) {
             </p>
         </div>
 
-        <!-- ==================== AUTOMATIC PAGE / THERMAL AUTOCUT BREAK ==================== -->
+        <!-- ==================== PART 2: KITCHEN ORDER TICKETS (KOT) ==================== -->
+        @php
+            $stationsToPrint = !empty($kotStations) ? $kotStations : [['name' => 'KOT', 'items' => $order->orderItems]];
+        @endphp
+
+        @foreach($stationsToPrint as $stIndex => $st)
         <div class="page-break" style="page-break-before: always; break-before: page; margin-top: 20px;"></div>
 
-        <!-- ==================== PART 2: KITCHEN ORDER TICKET (KOT) ==================== -->
         <div class="kot-header text-center mb-2">
-            <h1>KOT</h1>
+            <h1>{{ strtoupper($st['name']) }}</h1>
             <h2>Ticket #{{ $order->id }}</h2>
         </div>
 
@@ -272,7 +276,7 @@ if (!function_exists('getBarcodeSVG')) {
                 </tr>
             </thead>
             <tbody>
-                @foreach($order->orderItems as $item)
+                @foreach($st['items'] as $item)
                 <tr>
                     <td class="qty">{{ $item->quantity }} x</td>
                     <td class="item-name">
@@ -299,8 +303,9 @@ if (!function_exists('getBarcodeSVG')) {
         @endif
         
         <div class="text-center mt-2" style="margin-top: 20px; border-top: 1px dashed #000; padding-top: 5px;">
-            <p style="font-size: 12px;">Kitchen Copy</p>
+            <p style="font-size: 12px;">Kitchen Copy - {{ $st['name'] }}</p>
         </div>
+        @endforeach
     </div>
 </body>
 </html>

@@ -66,10 +66,15 @@
             }, 500);
         };
     </script>
-    <div class="container">
+    @php
+        $stationsToPrint = !empty($kotStations) ? $kotStations : [['name' => 'KOT', 'items' => $order->orderItems]];
+    @endphp
+
+    @foreach($stationsToPrint as $stIndex => $st)
+    <div class="container" style="{{ $stIndex > 0 ? 'page-break-before: always; break-before: page; margin-top: 15px;' : '' }}">
         <!-- Header -->
         <div class="header text-center mb-2">
-            <h1>KOT</h1>
+            <h1>{{ strtoupper($st['name']) }}</h1>
             <h2>Ticket #{{ $order->id }}</h2>
         </div>
 
@@ -103,7 +108,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach($order->orderItems as $item)
+                @foreach($st['items'] as $item)
                 <tr>
                     <td class="qty">{{ $item->quantity }} x</td>
                     <td class="item-name">
@@ -130,8 +135,9 @@
         @endif
         
         <div class="text-center mt-2" style="margin-top: 20px; border-top: 1px dashed #000; padding-top: 5px;">
-            <p style="font-size: 12px;">Kitchen Copy</p>
+            <p style="font-size: 12px;">Kitchen Copy - {{ $st['name'] }}</p>
         </div>
     </div>
+    @endforeach
 </body>
 </html>

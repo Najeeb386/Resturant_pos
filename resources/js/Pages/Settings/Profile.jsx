@@ -3,12 +3,20 @@ import AdminLayout from '../../Layouts/AdminLayout';
 import { Card, CardContent } from '../../Components/ui/Card';
 import { Button } from '../../Components/ui/Button';
 import { useForm, usePage } from '@inertiajs/react';
-import { Save, Upload, Loader2, Plus, X, CreditCard, Banknote, Palette } from 'lucide-react';
+import { Save, Upload, Loader2, Plus, X, CreditCard, Banknote, Palette, Layers } from 'lucide-react';
 
-export default function Profile({ restaurant }) {
+export default function Profile({ restaurant, categories = [] }) {
     const fileInputRef = useRef(null);
     const { flash } = usePage().props;
     const [newMethodName, setNewMethodName] = useState('');
+
+    const initialKotSettings = restaurant.kot_settings || {
+        enabled: false,
+        stations: [
+            { id: 'kot_1', name: 'KOT 1 - Fast Food', is_all: true, category_ids: [] },
+            { id: 'kot_2', name: 'KOT 2 - BBQ Kitchen', is_all: false, category_ids: [] }
+        ]
+    };
 
     const { data, setData, post, processing, errors, progress } = useForm({
         name: restaurant.name || '',
@@ -24,6 +32,7 @@ export default function Profile({ restaurant }) {
         receipt_footer: restaurant.receipt_footer || '',
         kitchen_bypass: Boolean(restaurant.kitchen_bypass),
         payment_methods: restaurant.payment_methods || 'Cash,Card',
+        kot_settings: initialKotSettings,
         logo: null,
         _method: 'post',
     });
@@ -52,6 +61,70 @@ export default function Profile({ restaurant }) {
         }
         const updated = methodsList.filter(m => m !== methodToRemove).join(',');
         setData('payment_methods', updated);
+    };
+
+    // KOT Station Routing Helpers
+    const handleToggleKotSettings = (enabled) => {
+        setData('kot_settings', {
+            ...data.kot_settings,
+            enabled: enabled,
+        });
+    };
+
+    const handleAddKotStation = () => {
+        const nextNum = (data.kot_settings.stations || []).length + 1;
+        const newStation = {
+            id: `kot_${Date.now()}`,
+            name: `KOT ${nextNum} - Kitchen Station`,
+            is_all: false,
+            category_ids: []
+        };
+        setData('kot_settings', {
+            ...data.kot_settings,
+            stations: [...(data.kot_settings.stations || []), newStation]
+        });
+    };
+
+    const handleUpdateKotStation = (index, field, value) => {
+        const updatedStations = [...(data.kot_settings.stations || [])];
+        updatedStations[index] = {
+            ...updatedStations[index],
+            [field]: value
+        };
+        setData('kot_settings', {
+            ...data.kot_settings,
+            stations: updatedStations
+        });
+    };
+
+    const handleToggleStationCategory = (index, categoryId) => {
+        const updatedStations = [...(data.kot_settings.stations || [])];
+        const currentCatIds = updatedStations[index].category_ids || [];
+        const isSelected = currentCatIds.includes(categoryId);
+
+        let newCatIds = [];
+        if (isSelected) {
+            newCatIds = currentCatIds.filter(id => id !== categoryId);
+        } else {
+            newCatIds = [...currentCatIds, categoryId];
+        }
+
+        updatedStations[index] = {
+            ...updatedStations[index],
+            category_ids: newCatIds
+        };
+        setData('kot_settings', {
+            ...data.kot_settings,
+            stations: updatedStations
+        });
+    };
+
+    const handleRemoveKotStation = (index) => {
+        const updatedStations = (data.kot_settings.stations || []).filter((_, i) => i !== index);
+        setData('kot_settings', {
+            ...data.kot_settings,
+            stations: updatedStations
+        });
     };
 
     const handleSubmit = (e) => {
@@ -352,6 +425,113 @@ export default function Profile({ restaurant }) {
                                         </div>
                                     </label>
                                 </div>
+                            </div>
+
+                            {/* KOT Kitchen Station Settings */}
+                            <div className="pt-6 border-t border-gray-100">
+                                <div className="flex items-center justify-between mb-3">
+                                    <div>
+                                        <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+                                            <Layers className="w-5 h-5 text-amber-600" />
+                                            KOT Kitchen Station Routing (Split KOTs)
+                                        </h3>
+                                        <p className="text-xs text-gray-500 mt-0.5">
+                                            Route items into separate KOT tickets (e.g. Fast Food Kitchen, BBQ Kitchen, Bar) based on selected menu categories.
+                                        </p>
+                                    </div>
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        onClick={() => handleToggleKotSettings(!data.kot_settings?.enabled)}
+                                        className={`text-xs font-bold px-3 py-1.5 rounded-xl border transition-all ${
+                                            data.kot_settings?.enabled 
+                                                ? 'bg-emerald-50 text-emerald-700 border-emerald-300' 
+                                                : 'bg-gray-50 text-gray-600 border-gray-200'
+                                        }`}
+                                    >
+                                        {data.kot_settings?.enabled ? '✓ Split KOT Active' : 'Enable Split KOTs'}
+                                    </Button>
+                                </div>
+
+                                {data.kot_settings?.enabled && (
+                                    <div className="space-y-4 bg-amber-50/40 p-4 rounded-2xl border border-amber-200/60 mt-3">
+                                        <div className="flex items-center justify-between">
+                                            <span className="text-xs font-extrabold text-amber-900 uppercase tracking-wider">
+                                                Configured KOT Tickets / Kitchen Stations ({(data.kot_settings.stations || []).length})
+                                            </span>
+                                            <button
+                                                type="button"
+                                                onClick={handleAddKotStation}
+                                                className="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors"
+                                            >
+                                                <Plus className="w-3.5 h-3.5" /> Add KOT Station
+                                            </button>
+                                        </div>
+
+                                        {(data.kot_settings.stations || []).map((station, sIdx) => (
+                                            <div key={station.id || sIdx} className="bg-white p-4 rounded-xl border border-amber-200 shadow-xs space-y-3">
+                                                <div className="flex items-center justify-between gap-3">
+                                                    <input
+                                                        type="text"
+                                                        value={station.name}
+                                                        onChange={e => handleUpdateKotStation(sIdx, 'name', e.target.value)}
+                                                        placeholder="Station Name (e.g. KOT 1 - Fast Food)"
+                                                        className="flex-1 px-3 py-1.5 text-xs font-bold border border-gray-200 rounded-lg outline-none focus:ring-2 focus:ring-amber-500/20"
+                                                        required
+                                                    />
+                                                    {(data.kot_settings.stations || []).length > 1 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleRemoveKotStation(sIdx)}
+                                                            className="text-red-500 hover:text-red-700 p-1 rounded-lg hover:bg-red-50"
+                                                            title="Delete KOT station"
+                                                        >
+                                                            <X className="w-4 h-4" />
+                                                        </button>
+                                                    )}
+                                                </div>
+
+                                                <div>
+                                                    <div className="flex items-center justify-between mb-2">
+                                                        <label className="text-xs font-semibold text-gray-700">Assigned Food Categories for this KOT:</label>
+                                                        <label className="inline-flex items-center gap-1.5 text-xs text-amber-900 font-bold cursor-pointer">
+                                                            <input
+                                                                type="checkbox"
+                                                                checked={Boolean(station.is_all)}
+                                                                onChange={e => handleUpdateKotStation(sIdx, 'is_all', e.target.checked)}
+                                                                className="w-3.5 h-3.5 text-amber-600 rounded border-gray-300"
+                                                            />
+                                                            All Categories
+                                                        </label>
+                                                    </div>
+
+                                                    {!station.is_all && (
+                                                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1 bg-gray-50/80 p-3 rounded-lg border border-gray-100 max-h-40 overflow-y-auto">
+                                                            {categories.map(cat => {
+                                                                const isChecked = (station.category_ids || []).includes(cat.id);
+                                                                return (
+                                                                    <label key={cat.id} className="flex items-center gap-2 text-xs font-medium text-gray-800 cursor-pointer select-none">
+                                                                        <input
+                                                                            type="checkbox"
+                                                                            checked={isChecked}
+                                                                            onChange={() => handleToggleStationCategory(sIdx, cat.id)}
+                                                                            className="w-3.5 h-3.5 text-amber-600 rounded border-gray-300"
+                                                                        />
+                                                                        <span className="truncate">{cat.name}</span>
+                                                                    </label>
+                                                                );
+                                                            })}
+
+                                                            {categories.length === 0 && (
+                                                                <span className="text-[11px] text-gray-400 col-span-3">No categories found for this restaurant.</span>
+                                                            )}
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </div>
 
                             {/* Receipt Settings */}

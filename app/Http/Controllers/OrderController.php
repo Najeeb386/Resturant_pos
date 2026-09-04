@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\MenuItem;
+use App\Models\Restaurant;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -281,10 +282,12 @@ class OrderController extends Controller
 
         $order->load(['orderItems.menuItem.variants', 'table']);
         $restaurant = auth()->user()->restaurant;
+        $kotStations = $this->buildKotStations($order, $restaurant);
 
         return view('print.kot', [
             'order' => $order,
-            'restaurant' => $restaurant
+            'restaurant' => $restaurant,
+            'kotStations' => $kotStations,
         ]);
     }
 
@@ -296,10 +299,51 @@ class OrderController extends Controller
 
         $order->load(['orderItems.menuItem.variants', 'table']);
         $restaurant = auth()->user()->restaurant;
+        $kotStations = $this->buildKotStations($order, $restaurant);
 
         return view('print.both', [
             'order' => $order,
-            'restaurant' => $restaurant
+            'restaurant' => $restaurant,
+            'kotStations' => $kotStations,
         ]);
+    }
+
+    /**
+     * Compute station-split KOT tickets based on restaurant kot_settings.
+     */
+    private function buildKotStations(Order $order, Restaurant $restaurant): array
+    {
+        $kotSettings = $restaurant->kot_settings;
+        if (is_string($kotSettings)) {
+            $kotSettings = json_decode($kotSettings, true);
+        }
+
+        if (!$kotSettings || empty($kotSettings['enabled']) || empty($kotSettings['stations'])) {
+            return [];
+        }
+
+        $stations = $kotSettings['stations'];
+        $kotTickets = [];
+
+        foreach ($stations as $station) {
+            $stationName = $station['name'] ?? 'KOT Ticket';
+            $isAll = !empty($station['is_all']);
+            $catIds = array_map('intval', $station['category_ids'] ?? []);
+
+            $filteredItems = $order->orderItems->filter(function ($item) use ($isAll, $catIds) {
+                if ($isAll) return true;
+                $catId = $item->menuItem ? (int)$item->menuItem->category_id : 0;
+                return in_array($catId, $catIds, true);
+            });
+
+            if ($filteredItems->count() > 0) {
+                $kotTickets[] = [
+                    'name' => $stationName,
+                    'items' => $filteredItems,
+                ];
+            }
+        }
+
+        return $kotTickets;
     }
 }
