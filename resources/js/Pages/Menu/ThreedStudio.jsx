@@ -50,7 +50,18 @@ export default function ThreedStudio({ menuItems = [], hasFeature = true }) {
         menu_item_id: selectedItem,
         photos: [],
         model_file: null,
+        dish_shape: 'auto',
     });
+
+    const shapePresets = [
+        { id: 'auto', label: 'Auto Detect', icon: '🪄' },
+        { id: 'plate', label: 'Plate & Dish', icon: '🍽️' },
+        { id: 'burger', label: 'Burger & Stack', icon: '🍔' },
+        { id: 'pizza', label: 'Pizza & Pie', icon: '🍕' },
+        { id: 'bowl', label: 'Bowl & Soup', icon: '🥣' },
+        { id: 'drink', label: 'Glass & Drink', icon: '🥤' },
+        { id: 'cake', label: 'Cake & Dessert', icon: '🍰' },
+    ];
 
     const angleLabels = [
         { label: 'Front View', icon: '📸', desc: 'Direct eye-level front photo of the dish' },
@@ -166,8 +177,8 @@ export default function ThreedStudio({ menuItems = [], hasFeature = true }) {
     const handleSubmit = (e) => {
         e.preventDefault();
         const validPhotos = data.photos.filter(Boolean);
-        if (validPhotos.length < 3) {
-            alert("Please upload at least 3 angle photos of the dish to generate the 3D model.");
+        if (studioMode === 'photos' && validPhotos.length === 0 && (!currentItem || !currentItem.image)) {
+            alert("Please upload at least 1 dish photo or select a menu item that has a primary image.");
             return;
         }
 
@@ -371,6 +382,31 @@ export default function ThreedStudio({ menuItems = [], hasFeature = true }) {
                                                         </div>
                                                     ))}
                                                 </div>
+                                            
+                                                {/* 3D Mesh Base Shape Selector */}
+                                                <div className="bg-amber-50/40 border border-amber-200/60 rounded-2xl p-4 space-y-2">
+                                                    <label className="block text-xs font-bold text-gray-800 flex items-center justify-between">
+                                                        <span>3D Mesh Preset Shape</span>
+                                                        <span className="text-[10px] text-amber-700 font-normal">Shape geometry for 3D model</span>
+                                                    </label>
+                                                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                                                        {shapePresets.map(shape => (
+                                                            <button
+                                                                key={shape.id}
+                                                                type="button"
+                                                                onClick={() => setData('dish_shape', shape.id)}
+                                                                className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 border transition-all text-left ${
+                                                                    data.dish_shape === shape.id
+                                                                        ? 'bg-amber-500 text-white border-amber-600 shadow-sm'
+                                                                        : 'bg-white text-gray-700 border-gray-200 hover:bg-gray-50'
+                                                                }`}
+                                                            >
+                                                                <span className="text-base">{shape.icon}</span>
+                                                                <span className="truncate">{shape.label}</span>
+                                                            </button>
+                                                        ))}
+                                                    </div>
+                                                </div>
                                             </div>
                                         )}
 
@@ -421,11 +457,11 @@ export default function ThreedStudio({ menuItems = [], hasFeature = true }) {
                                     {/* Submit Action */}
                                     <div className="pt-4 border-t border-gray-100 flex items-center justify-between">
                                         <div className="text-xs text-gray-500 font-medium">
-                                            {studioMode === 'photos' ? `Uploaded: ${data.photos.filter(Boolean).length} / 4 Photos` : data.model_file ? '1 3D Model File Selected' : 'No File Selected'}
+                                            {studioMode === 'photos' ? `Photos: ${data.photos.filter(Boolean).length} Uploaded (${data.dish_shape ? shapePresets.find(s => s.id === data.dish_shape)?.label : 'Auto'})` : data.model_file ? '1 3D Model File Selected' : 'No File Selected'}
                                         </div>
                                         <Button
                                             type="submit"
-                                            disabled={processing || (studioMode === 'photos' && data.photos.filter(Boolean).length < 1) || (studioMode === 'upload_3d' && !data.model_file)}
+                                            disabled={processing || (studioMode === 'photos' && data.photos.filter(Boolean).length < 1 && (!currentItem || !currentItem.image)) || (studioMode === 'upload_3d' && !data.model_file)}
                                             className="bg-amber-500 hover:bg-amber-600 text-white font-bold px-6 py-3 rounded-2xl shadow-lg shadow-amber-500/30 flex items-center gap-2 transition-all active:scale-95 disabled:opacity-50"
                                         >
                                             {processing ? (

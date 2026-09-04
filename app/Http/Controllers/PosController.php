@@ -231,6 +231,7 @@ class PosController extends Controller
                     'quantity' => $item['qty'],
                     'price' => $item['price'],
                     'cost_price' => $menuItem ? $menuItem->cost_price : 0,
+                    'notes' => $item['notes'] ?? ($item['variant_name'] ?? ($item['variant'] ?? null)),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];
@@ -414,6 +415,7 @@ class PosController extends Controller
                     'is_new' => $isNewItem,
                     'price' => $item['price'],
                     'cost_price' => $menuItem ? $menuItem->cost_price : 0,
+                    'notes' => $item['notes'] ?? ($item['variant_name'] ?? ($item['variant'] ?? null)),
                     'created_at' => now(),
                     'updated_at' => now(),
                 ];

@@ -139,6 +139,7 @@ class OrderController extends Controller
                         'quantity' => $item['qty'],
                         'price' => $item['price'],
                         'cost_price' => $menuItem ? $menuItem->cost_price : 0,
+                        'notes' => $item['notes'] ?? ($item['variant_name'] ?? ($item['variant'] ?? null)),
                         'created_at' => now(),
                         'updated_at' => now(),
                     ];
@@ -263,7 +264,7 @@ class OrderController extends Controller
             abort(403);
         }
 
-        $order->load(['orderItems.menuItem', 'table']);
+        $order->load(['orderItems.menuItem.variants', 'table']);
         $restaurant = auth()->user()->restaurant;
 
         return view('print.receipt', [
@@ -278,7 +279,7 @@ class OrderController extends Controller
             abort(403);
         }
 
-        $order->load(['orderItems.menuItem', 'table']);
+        $order->load(['orderItems.menuItem.variants', 'table']);
         $restaurant = auth()->user()->restaurant;
 
         return view('print.kot', [
@@ -293,7 +294,7 @@ class OrderController extends Controller
             abort(403);
         }
 
-        $order->load(['orderItems.menuItem', 'table']);
+        $order->load(['orderItems.menuItem.variants', 'table']);
         $restaurant = auth()->user()->restaurant;
 
         return view('print.both', [

@@ -108,6 +108,8 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
             setCart([...cart, {
                 id: item.id,
                 variant_id: variant.id,
+                variant_name: variant.name,
+                notes: variant.name,
                 cart_key: cartKey,
                 name: variantItemName,
                 price: variantPrice,

@@ -24,4 +24,25 @@ class OrderItem extends Model
     {
         return $this->belongsTo(MenuItem::class);
     }
+
+    /**
+     * Get the variant name or item notes for receipt & KOT printing.
+     */
+    public function getVariantNameAttribute()
+    {
+        if (!empty($this->notes)) {
+            return $this->notes;
+        }
+
+        if ($this->relationLoaded('menuItem') && $this->menuItem) {
+            if ($this->menuItem->relationLoaded('variants') && $this->menuItem->variants && $this->menuItem->variants->count() > 0) {
+                $matched = $this->menuItem->variants->firstWhere('price', (float)$this->price);
+                if ($matched) {
+                    return $matched->name;
+                }
+            }
+        }
+
+        return null;
+    }
 }

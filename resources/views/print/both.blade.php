@@ -175,7 +175,15 @@ if (!function_exists('getBarcodeSVG')) {
             <tbody>
                 @foreach($order->orderItems as $item)
                 <tr>
-                    <td>{{ $item->menuItem->name }}</td>
+                    <td>
+                        <span style="font-weight: 700;">{{ $item->menuItem->name ?? 'Item' }}</span>
+                        @php
+                            $varName = $item->variant_name;
+                        @endphp
+                        @if(!empty($varName) && strtolower(trim($varName)) !== strtolower(trim($item->menuItem->name ?? '')))
+                            <br><span style="font-size: 10px; font-weight: 600; color: #333; font-style: italic;">({{ $varName }})</span>
+                        @endif
+                    </td>
                     <td class="qty">{{ $item->quantity }}</td>
                     <td class="amt">{{ $restaurant->currency_symbol }}{{ number_format($item->price * $item->quantity, 2) }}</td>
                 </tr>
@@ -267,7 +275,17 @@ if (!function_exists('getBarcodeSVG')) {
                 @foreach($order->orderItems as $item)
                 <tr>
                     <td class="qty">{{ $item->quantity }} x</td>
-                    <td class="item-name">{{ $item->menuItem->name }}</td>
+                    <td class="item-name">
+                        <div>{{ $item->menuItem->name ?? 'Item' }}</div>
+                        @php
+                            $varName = $item->variant_name;
+                        @endphp
+                        @if(!empty($varName) && strtolower(trim($varName)) !== strtolower(trim($item->menuItem->name ?? '')))
+                            <div style="font-size: 12px; font-weight: 800; color: #000; margin-top: 1px;">
+                                ✦ Variant: {{ $varName }}
+                            </div>
+                        @endif
+                    </td>
                 </tr>
                 @endforeach
             </tbody>

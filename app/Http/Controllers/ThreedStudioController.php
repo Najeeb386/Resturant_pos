@@ -40,6 +40,7 @@ class ThreedStudioController extends Controller
             'photos' => 'nullable|array',
             'photos.*' => 'nullable',
             'model_file' => 'nullable|file|max:51200', // 50MB max 3D model
+            'dish_shape' => 'nullable|string',
         ]);
 
         $restaurant = auth()->user()->restaurant;
@@ -68,28 +69,44 @@ class ThreedStudioController extends Controller
             ]);
         }
 
-        // Option A: Save multi-angle source photos
+        // Option A: Save multi-angle source photos & synthesize dynamic 3D GLTF model
+        $primaryPhotoPath = null;
+
         if ($request->hasFile('photos')) {
             foreach ($request->file('photos') as $index => $photo) {
                 if ($photo) {
-                    $photo->store("restaurants/{$restaurant->id}/3d-scans/{$menuItem->id}", 'public');
+                    $savedPath = $photo->store("restaurants/{$restaurant->id}/3d-scans/{$menuItem->id}", 'public');
+                    if ($index === 0 || !$primaryPhotoPath) {
+                        $primaryPhotoPath = storage_path('app/public/' . $savedPath);
+                    }
                 }
             }
         }
 
-        // Synthesize & Generate 3D glTF model asset
-        $gltfFileName = "restaurants/{$restaurant->id}/models/dish_{$menuItem->id}_" . time() . ".gltf";
-        
-        $templatePath = public_path('models/default_food_3d.gltf');
-        if (file_exists($templatePath)) {
-            $gltfContent = file_get_contents($templatePath);
-            Storage::disk('public')->put($gltfFileName, $gltfContent);
-            
-            // Direct public fallback write
-            $destPublicPath = public_path('storage/' . $gltfFileName);
-            @mkdir(dirname($destPublicPath), 0777, true);
-            @file_put_contents($destPublicPath, $gltfContent);
+        // Fallback to menu item's primary dish image if no photo uploaded in studio
+        if (!$primaryPhotoPath && $menuItem->image) {
+            $existingImagePath = public_path('storage/' . $menuItem->image);
+            if (file_exists($existingImagePath)) {
+                $primaryPhotoPath = $existingImagePath;
+            }
         }
+
+        // Determine 3D Food Shape Preset
+        $requestedShape = strtolower($request->input('dish_shape', 'auto'));
+        if ($requestedShape === 'auto' || empty($requestedShape)) {
+            $requestedShape = $this->detectDishShape($menuItem);
+        }
+
+        // Generate customized 3D glTF model asset with dish texture
+        $gltfFileName = "restaurants/{$restaurant->id}/models/dish_{$menuItem->id}_" . time() . ".gltf";
+        $gltfContent = \App\Services\Gltf3dGenerator::generate($primaryPhotoPath, $requestedShape);
+
+        Storage::disk('public')->put($gltfFileName, $gltfContent);
+
+        // Direct public fallback write for dev environment
+        $destPublicPath = public_path('storage/' . $gltfFileName);
+        @mkdir(dirname($destPublicPath), 0777, true);
+        @file_put_contents($destPublicPath, $gltfContent);
 
         // Map generated 3D model to menu item record
         $menuItem->update([
@@ -97,9 +114,35 @@ class ThreedStudioController extends Controller
         ]);
 
         return redirect()->back()->with([
-            'message' => "AI 3D Model successfully generated and mapped to '{$menuItem->name}'!",
+            'message' => "AI 3D Model ('" . ucfirst($requestedShape) . "') successfully generated with dish photo texture for '{$menuItem->name}'!",
             'model_3d' => $gltfFileName
         ]);
+    }
+
+    /**
+     * Auto detect best 3D Dish Shape from item name or category.
+     */
+    private function detectDishShape(MenuItem $menuItem): string
+    {
+        $text = strtolower($menuItem->name . ' ' . ($menuItem->category ? $menuItem->category->name : ''));
+
+        if (preg_match('/(pizza|pie|naan|roti|flatbread|quesadilla)/i', $text)) {
+            return 'pizza';
+        }
+        if (preg_match('/(burger|sandwich|slider|bun|stack|club)/i', $text)) {
+            return 'burger';
+        }
+        if (preg_match('/(soup|bowl|salad|ramen|curry|noodle|stew|pasta|rice|chowder)/i', $text)) {
+            return 'bowl';
+        }
+        if (preg_match('/(coffee|tea|drink|juice|shake|soda|cocktail|water|beverage|beer|wine|latte|smoothie)/i', $text)) {
+            return 'drink';
+        }
+        if (preg_match('/(cake|tart|pastry|donut|doughnut|brownie|dessert|ice cream|waffle|pancake|muffin)/i', $text)) {
+            return 'cake';
+        }
+
+        return 'plate';
     }
 
     /**
