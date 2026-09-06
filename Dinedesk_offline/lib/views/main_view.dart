@@ -281,7 +281,13 @@ class _MainViewState extends State<MainView> {
         },
         children: [
           DrawerHeader(
-            decoration: const BoxDecoration(color: Colors.deepOrange),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFFF97316), Color(0xFFEA580C)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,

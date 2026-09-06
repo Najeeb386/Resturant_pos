@@ -50,5 +50,7 @@ Route::prefix('v1')->group(function () {
         Route::post('/tables', [\App\Http\Controllers\API\MobileSyncController::class, 'createTable']);
         Route::patch('/tables/{id}', [\App\Http\Controllers\API\MobileSyncController::class, 'updateTable']);
         Route::delete('/tables/{id}', [\App\Http\Controllers\API\MobileSyncController::class, 'deleteTable']);
+        Route::post('/menu/items/save', [\App\Http\Controllers\API\MobileSyncController::class, 'saveMenuItem']);
+        Route::post('/settings/update', [\App\Http\Controllers\API\MobileSyncController::class, 'updateSettings']);
     });
 });

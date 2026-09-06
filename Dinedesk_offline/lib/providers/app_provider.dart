@@ -117,7 +117,7 @@ class AppProvider extends ChangeNotifier {
 
   double get total => (subtotal + tax + (_orderType == 'delivery' ? _deliveryFee : 0) + _extraCharges - discountAmount).clamp(0.0, double.infinity);
 
-  void updateRestaurantSettings({
+  Future<void> updateRestaurantSettings({
     String? logo,
     String? name,
     String? phone,
@@ -132,7 +132,7 @@ class AppProvider extends ChangeNotifier {
     bool? bypassKitchen,
     String? headerMsg,
     String? footerMsg,
-  }) {
+  }) async {
     if (logo != null) _restaurantLogo = logo;
     if (name != null) _restaurantName = name;
     if (phone != null) _restaurantPhone = phone;
@@ -148,6 +148,22 @@ class AppProvider extends ChangeNotifier {
     if (headerMsg != null) _receiptHeaderMessage = headerMsg;
     if (footerMsg != null) _receiptFooterMessage = footerMsg;
     notifyListeners();
+
+    await ApiService.updateRestaurantSettings(
+      name: name,
+      phone: phone,
+      email: email,
+      gstNumber: gst,
+      address: address,
+      currency: currencyCode,
+      currencySymbol: currencySymbol,
+      taxPercentage: taxPercentage,
+      primaryColor: themeColor,
+      paymentMethods: paymentMethods,
+      bypassKitchen: bypassKitchen,
+      receiptHeader: headerMsg,
+      receiptFooter: footerMsg,
+    );
   }
 
   void addPaymentMethod(String method) {
@@ -157,18 +173,35 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
-  void addMenuItem(MenuItem item) {
+  Future<void> addMenuItem(MenuItem item) async {
     _menuItems.add(item);
-    _dbService.saveMenuItems(_menuItems);
+    await _dbService.saveMenuItems(_menuItems);
     notifyListeners();
+    ApiService.saveMenuItem(
+      name: item.name,
+      categoryId: item.categoryId,
+      price: item.price,
+      stockQuantity: item.stockQuantity,
+      description: item.description,
+      imageUrl: item.image,
+    );
   }
 
-  void updateMenuItem(MenuItem item) {
+  Future<void> updateMenuItem(MenuItem item) async {
     int idx = _menuItems.indexWhere((m) => m.id == item.id);
     if (idx > -1) {
       _menuItems[idx] = item;
-      _dbService.saveMenuItems(_menuItems);
+      await _dbService.saveMenuItems(_menuItems);
       notifyListeners();
+      ApiService.saveMenuItem(
+        id: item.id,
+        name: item.name,
+        categoryId: item.categoryId,
+        price: item.price,
+        stockQuantity: item.stockQuantity,
+        description: item.description,
+        imageUrl: item.image,
+      );
     }
   }
 
@@ -458,12 +491,41 @@ class AppProvider extends ChangeNotifier {
 
   // --- Load Data Offline & Sync ---
   List<OrderModel> _deduplicateOrders(List<OrderModel> list) {
-    Map<String, OrderModel> map = {};
+    Map<String, OrderModel> mapByServerId = {};
+    Map<String, OrderModel> mapByLocalId = {};
+    List<OrderModel> result = [];
+
     for (var o in list) {
-      String key = o.serverId != null ? 'SERVER_${o.serverId}' : 'LOCAL_${o.localId}';
-      map[key] = o;
+      String? localKey = o.localId.isNotEmpty ? o.localId : null;
+      String? serverKey = o.serverId != null ? o.serverId.toString() : null;
+
+      OrderModel? existing;
+      if (serverKey != null && mapByServerId.containsKey(serverKey)) {
+        existing = mapByServerId[serverKey];
+      } else if (localKey != null && mapByLocalId.containsKey(localKey)) {
+        existing = mapByLocalId[localKey];
+      }
+
+      if (existing == null) {
+        if (serverKey != null) mapByServerId[serverKey] = o;
+        if (localKey != null) mapByLocalId[localKey] = o;
+        result.add(o);
+      } else {
+        bool oIsBetter = (o.serverId != null && existing.serverId == null) ||
+                         (o.synced && !existing.synced);
+        if (oIsBetter) {
+          int index = result.indexOf(existing);
+          if (index != -1) {
+            result[index] = o;
+          }
+          if (serverKey != null) mapByServerId[serverKey] = o;
+          if (localKey != null) mapByLocalId[localKey] = o;
+          if (existing.serverId != null) mapByServerId[existing.serverId.toString()] = o;
+          if (existing.localId.isNotEmpty) mapByLocalId[existing.localId] = o;
+        }
+      }
     }
-    return map.values.toList();
+    return result;
   }
 
   Future<void> loadLocalData() async {
@@ -491,6 +553,23 @@ class AppProvider extends ChangeNotifier {
 
     try {
       var data = await ApiService.fetchBootstrapData();
+
+      if (data['restaurant'] != null) {
+        var rest = data['restaurant'];
+        _restaurantLogo = rest['logo'] ?? _restaurantLogo;
+        _restaurantName = rest['name'] ?? _restaurantName;
+        _restaurantPhone = rest['phone'] ?? _restaurantPhone;
+        _restaurantEmail = rest['email'] ?? _restaurantEmail;
+        _gstTaxNumber = rest['gst_number'] ?? _gstTaxNumber;
+        _completeAddress = rest['address'] ?? _completeAddress;
+        _currencyCode = rest['currency'] ?? _currencyCode;
+        _currencySymbol = rest['currency_symbol'] ?? _currencySymbol;
+        _taxPercentage = double.tryParse(rest['tax_percentage']?.toString() ?? '0') ?? _taxPercentage;
+        _themeColor = rest['primary_color'] ?? _themeColor;
+        _bypassKitchen = rest['kitchen_bypass'] == 1 || rest['kitchen_bypass'] == true;
+        _receiptHeaderMessage = rest['receipt_header'] ?? _receiptHeaderMessage;
+        _receiptFooterMessage = rest['receipt_footer'] ?? _receiptFooterMessage;
+      }
 
       if (data['tenant_subscription'] != null) {
         var sub = data['tenant_subscription'];
@@ -686,7 +765,7 @@ class AppProvider extends ChangeNotifier {
       total: draft.total,
       paymentMethod: paymentMethod,
       paymentStatus: 'paid',
-      status: 'completed',
+      status: _bypassKitchen ? 'completed' : 'pending',
       synced: false,
       createdAt: draft.createdAt,
       items: draft.items,
@@ -855,7 +934,7 @@ class AppProvider extends ChangeNotifier {
       total: total,
       paymentMethod: _paymentMethod,
       paymentStatus: 'paid',
-      status: 'completed',
+      status: _bypassKitchen ? 'completed' : 'pending',
       synced: false,
       createdAt: DateTime.now().toIso8601String(),
       items: List.from(_cart),

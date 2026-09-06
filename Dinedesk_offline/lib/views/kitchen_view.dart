@@ -15,24 +15,51 @@ class KitchenView extends StatefulWidget {
 class _KitchenViewState extends State<KitchenView> {
   String _searchQuery = '';
   String _selectedFilter = 'All'; // All | Pending | Preparing | Dine-In | Takeaway
-  final Set<String> _knownOrderIds = {};
+  final Set<String> _knownOrderKeys = {};
+  final Map<String, bool> _knownOrdersUpdatedState = {};
   bool _isFirstLoad = true;
+  bool _soundEnabled = true;
+
+  void _playActionSound() {
+    if (!_soundEnabled) return;
+    SystemSound.play(SystemSoundType.click);
+    HapticFeedback.selectionClick();
+  }
 
   void _checkAndPlayNotificationSound(List<OrderModel> currentOrders) {
+    if (!_soundEnabled) return;
+
     bool hasNewOrder = false;
+    bool hasOrderUpdated = false;
+
     for (var o in currentOrders) {
-      if (!_knownOrderIds.contains(o.localId)) {
-        _knownOrderIds.add(o.localId);
+      String key = o.serverId != null ? 'SERVER_${o.serverId}' : 'LOCAL_${o.localId}';
+
+      if (!_knownOrderKeys.contains(key) && !_knownOrderKeys.contains(o.localId)) {
+        _knownOrderKeys.add(key);
+        _knownOrderKeys.add(o.localId);
         if (!_isFirstLoad) {
           hasNewOrder = true;
         }
       }
+
+      bool wasUpdated = _knownOrdersUpdatedState[key] ?? false;
+      if (o.isUpdated && !wasUpdated) {
+        if (!_isFirstLoad) {
+          hasOrderUpdated = true;
+        }
+      }
+      _knownOrdersUpdatedState[key] = o.isUpdated;
     }
     _isFirstLoad = false;
 
-    if (hasNewOrder) {
-      // Play notification sound and haptic vibration for new kitchen ticket!
-      SystemSound.play(SystemSoundType.click);
+    if (hasOrderUpdated) {
+      // Play alert chime and heavy vibration for updated order tickets (items added)
+      SystemSound.play(SystemSoundType.alert);
+      HapticFeedback.heavyImpact();
+    } else if (hasNewOrder) {
+      // Play alert chime and vibration for new kitchen ticket
+      SystemSound.play(SystemSoundType.alert);
       HapticFeedback.vibrate();
     }
   }
@@ -41,23 +68,15 @@ class _KitchenViewState extends State<KitchenView> {
   Widget build(BuildContext context) {
     final provider = Provider.of<AppProvider>(context);
 
-    // Active orders for kitchen display
-    var rawActiveOrders = provider.orders
+    // Active orders for kitchen display (already deduplicated by AppProvider)
+    var activeOrders = provider.orders
         .where((o) => o.status != 'completed' && o.status != 'cancelled')
         .toList();
-
-    // Deduplicate active orders strictly by serverId / localId
-    Map<String, OrderModel> uniqueMap = {};
-    for (var o in rawActiveOrders) {
-      String key = o.serverId != null ? 'SERVER_${o.serverId}' : 'LOCAL_${o.localId}';
-      uniqueMap[key] = o;
-    }
-    var activeOrders = uniqueMap.values.toList();
 
     // Sort LATEST ON TOP (newest orders first)
     activeOrders.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-    // Check for newly arrived orders to trigger chime sound!
+    // Check for newly arrived or modified orders to trigger sound!
     _checkAndPlayNotificationSound(activeOrders);
 
     // Apply Search & Filter
@@ -121,18 +140,61 @@ class _KitchenViewState extends State<KitchenView> {
                 ),
                 const SizedBox(height: 8),
 
-                // Realtime Filter Chips
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _filterChip('All', activeOrders.length),
-                      _filterChip('Pending', activeOrders.where((o) => o.status != 'preparing').length),
-                      _filterChip('Preparing', activeOrders.where((o) => o.status == 'preparing').length),
-                      _filterChip('Dine-In', activeOrders.where((o) => o.orderType == 'dine_in').length),
-                      _filterChip('Takeaway', activeOrders.where((o) => o.orderType == 'takeaway').length),
-                    ],
-                  ),
+                // Realtime Filter Chips & Chime Alert Sound Toggle
+                Row(
+                  children: [
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _filterChip('All', activeOrders.length),
+                            _filterChip('Pending', activeOrders.where((o) => o.status != 'preparing').length),
+                            _filterChip('Preparing', activeOrders.where((o) => o.status == 'preparing').length),
+                            _filterChip('Dine-In', activeOrders.where((o) => o.orderType == 'dine_in').length),
+                            _filterChip('Takeaway', activeOrders.where((o) => o.orderType == 'takeaway').length),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    InkWell(
+                      onTap: () {
+                        setState(() => _soundEnabled = !_soundEnabled);
+                        if (_soundEnabled) _playActionSound();
+                      },
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: _soundEnabled ? const Color(0xFFFFF7ED) : const Color(0xFFF1F5F9),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: _soundEnabled ? const Color(0xFFFFD8A8) : const Color(0xFFE2E8F0),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _soundEnabled ? Icons.volume_up_rounded : Icons.volume_off_rounded,
+                              size: 15,
+                              color: _soundEnabled ? Colors.deepOrange : Colors.grey,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              _soundEnabled ? 'Chime Alert On' : 'Chime Muted',
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                color: _soundEnabled ? Colors.deepOrange : Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -169,7 +231,9 @@ class _KitchenViewState extends State<KitchenView> {
                       itemCount: filteredOrders.length,
                       itemBuilder: (context, index) {
                         final order = filteredOrders[index];
-                        String ticketIdStr = order.localId.length >= 3 ? order.localId.substring(order.localId.length - 3) : order.localId;
+                        String ticketIdStr = order.serverId != null
+                            ? order.serverId.toString()
+                            : (order.localId.length >= 3 ? order.localId.substring(order.localId.length - 3) : order.localId);
                         bool isPreparing = order.status == 'preparing';
 
                         return _KitchenTicketCard(
@@ -448,6 +512,8 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
                                 onPressed: _isConfirming
                                     ? null
                                     : () async {
+                                        SystemSound.play(SystemSoundType.click);
+                                        HapticFeedback.mediumImpact();
                                         setState(() => _isConfirming = true);
                                         try {
                                           await widget.provider.confirmOrderUpdate(widget.order.localId);
@@ -546,6 +612,8 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
                         onPressed: _isLoading
                             ? null
                             : () async {
+                                SystemSound.play(SystemSoundType.click);
+                                HapticFeedback.mediumImpact();
                                 setState(() => _isLoading = true);
                                 try {
                                   String nextStatus = widget.isPreparing ? 'completed' : 'preparing';

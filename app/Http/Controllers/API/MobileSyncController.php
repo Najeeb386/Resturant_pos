@@ -201,7 +201,7 @@ class MobileSyncController extends Controller
                     'total' => $offlineOrder['total'] ?? 0,
                     'payment_method' => $offlineOrder['payment_method'] ?? 'Cash',
                     'payment_status' => $offlineOrder['payment_status'] ?? 'paid',
-                    'status' => $offlineOrder['status'] ?? 'completed',
+                    'status' => $offlineOrder['status'] ?? ($restaurant->kitchen_bypass ? 'completed' : 'pending'),
                     'notes' => $notes,
                 ]);
 
@@ -346,6 +346,108 @@ class MobileSyncController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Table deleted successfully.',
+        ]);
+    }
+
+    public function saveMenuItem(Request $request)
+    {
+        $user = $request->user();
+        $restaurantId = $user->restaurant_id;
+
+        $request->validate([
+            'id' => 'nullable',
+            'name' => 'required|string',
+            'category_id' => 'required|integer',
+            'price' => 'required|numeric',
+            'stock_quantity' => 'nullable|integer',
+            'description' => 'nullable|string',
+        ]);
+
+        $item = null;
+        if ($request->filled('id')) {
+            $item = MenuItem::where('restaurant_id', $restaurantId)->find($request->id);
+        }
+
+        $data = [
+            'restaurant_id' => $restaurantId,
+            'category_id' => $request->category_id,
+            'name' => $request->name,
+            'price' => $request->price,
+            'stock_quantity' => $request->input('stock_quantity', 50),
+            'description' => $request->description,
+            'available' => true,
+        ];
+
+        if ($request->hasFile('image')) {
+            $data['image'] = $request->file('image')->store("restaurants/{$restaurantId}/menu", 'public');
+        } else if ($request->filled('image_url')) {
+            $data['image'] = $request->image_url;
+        }
+
+        if ($item) {
+            $item->update($data);
+        } else {
+            $item = MenuItem::create($data);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Menu item saved successfully.',
+            'menu_item' => $item->load(['category', 'variants']),
+        ]);
+    }
+
+    public function updateSettings(Request $request)
+    {
+        $user = $request->user();
+        $restaurant = $user->restaurant;
+
+        if (!$restaurant) {
+            return response()->json(['message' => 'Restaurant profile not found'], 404);
+        }
+
+        $request->validate([
+            'name' => 'nullable|string',
+            'phone' => 'nullable|string',
+            'email' => 'nullable|email',
+            'gst_number' => 'nullable|string',
+            'address' => 'nullable|string',
+            'currency' => 'nullable|string',
+            'currency_symbol' => 'nullable|string',
+            'tax_percentage' => 'nullable|numeric',
+            'primary_color' => 'nullable|string',
+            'payment_methods' => 'nullable',
+            'kitchen_bypass' => 'nullable|boolean',
+            'receipt_header' => 'nullable|string',
+            'receipt_footer' => 'nullable|string',
+        ]);
+
+        $data = [];
+        if ($request->has('name')) $data['name'] = $request->name;
+        if ($request->has('phone')) $data['phone'] = $request->phone;
+        if ($request->has('email')) $data['email'] = $request->email;
+        if ($request->has('gst_number')) $data['gst_number'] = $request->gst_number;
+        if ($request->has('address')) $data['address'] = $request->address;
+        if ($request->has('currency')) $data['currency'] = $request->currency;
+        if ($request->has('currency_symbol')) $data['currency_symbol'] = $request->currency_symbol;
+        if ($request->has('tax_percentage')) $data['tax_percentage'] = $request->tax_percentage;
+        if ($request->has('primary_color')) $data['primary_color'] = $request->primary_color;
+        if ($request->has('payment_methods')) {
+            $pm = $request->payment_methods;
+            $data['payment_methods'] = is_array($pm) ? implode(',', $pm) : $pm;
+        }
+        if ($request->has('kitchen_bypass')) $data['kitchen_bypass'] = $request->kitchen_bypass;
+        if ($request->has('receipt_header')) $data['receipt_header'] = $request->receipt_header;
+        if ($request->has('receipt_footer')) $data['receipt_footer'] = $request->receipt_footer;
+
+        if (!empty($data)) {
+            $restaurant->update($data);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Restaurant settings updated successfully.',
+            'restaurant' => $restaurant->fresh(),
         ]);
     }
 }

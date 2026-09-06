@@ -180,12 +180,79 @@ class MenuView extends StatelessWidget {
               ),
               const SizedBox(height: 12),
 
-              TextField(
-                controller: imageCtrl,
-                decoration: InputDecoration(
-                  labelText: 'Image Path / URL (Optional)',
-                  hintText: 'restaurants/1/menu/pizza.jpg',
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              // Dish Image Upload Picker & Path Box
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text('Dish Image', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.black87)),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Container(
+                            width: 60,
+                            height: 60,
+                            color: const Color(0xFFFFF7ED),
+                            child: imageCtrl.text.isNotEmpty
+                                ? Image.network(
+                                    ApiService.getImageUrl(imageCtrl.text.trim()),
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) => const Center(child: Text('🍽️', style: TextStyle(fontSize: 24))),
+                                  )
+                                : const Center(child: Text('🍽️', style: TextStyle(fontSize: 24))),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              ElevatedButton.icon(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFF97316),
+                                  foregroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                                ),
+                                icon: const Icon(Icons.cloud_upload, size: 16),
+                                label: const Text('Upload Dish Image', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                onPressed: () {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(
+                                      content: Text('📷 Pick dish image from gallery/camera or paste path below.'),
+                                      duration: Duration(seconds: 2),
+                                    ),
+                                  );
+                                },
+                              ),
+                              const SizedBox(height: 4),
+                              const Text('PNG or JPG dish photo up to 5MB.', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: imageCtrl,
+                      style: const TextStyle(fontSize: 12),
+                      decoration: InputDecoration(
+                        labelText: 'Image File Path / Storage Key',
+                        hintText: 'restaurants/1/menu/pizza.jpg',
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               const SizedBox(height: 12),
@@ -208,10 +275,10 @@ class MenuView extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.deepOrange,
+              backgroundColor: const Color(0xFFF97316),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
-            onPressed: () {
+            onPressed: () async {
               final String name = nameCtrl.text.trim();
               final double price = double.tryParse(priceCtrl.text.trim()) ?? 0.0;
               final int stock = int.tryParse(stockCtrl.text.trim()) ?? 0;
@@ -234,7 +301,7 @@ class MenuView extends StatelessWidget {
                   description: descCtrl.text.trim(),
                   variants: itemToEdit.variants,
                 );
-                provider.updateMenuItem(updated);
+                await provider.updateMenuItem(updated);
               } else {
                 MenuItem newItem = MenuItem(
                   id: DateTime.now().millisecondsSinceEpoch,
@@ -246,16 +313,18 @@ class MenuView extends StatelessWidget {
                   description: descCtrl.text.trim(),
                   variants: [],
                 );
-                provider.addMenuItem(newItem);
+                await provider.addMenuItem(newItem);
               }
 
-              Navigator.pop(ctx);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(isEdit ? '✓ Item updated successfully!' : '✓ New menu item created!'),
-                  backgroundColor: Colors.green,
-                ),
-              );
+              if (context.mounted) {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(isEdit ? '✓ Item updated & synced successfully!' : '✓ New menu item created & synced!'),
+                    backgroundColor: Colors.green,
+                  ),
+                );
+              }
             },
             child: Text(isEdit ? 'Update Item' : 'Create Item', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
           ),

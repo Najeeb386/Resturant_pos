@@ -221,8 +221,18 @@ class OrderModel {
   });
 
   factory OrderModel.fromJson(Map<String, dynamic> json) {
+    String? extractedLocalId = json['local_id']?.toString();
+    if (extractedLocalId == null && json['notes'] != null) {
+      RegExp regExp = RegExp(r'\[LOCAL_ID:(.+?)\]');
+      Match? match = regExp.firstMatch(json['notes'].toString());
+      if (match != null) {
+        extractedLocalId = match.group(1);
+      }
+    }
+    String finalLocalId = extractedLocalId ?? json['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
+
     return OrderModel(
-      localId: json['local_id'] ?? json['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString(),
+      localId: finalLocalId,
       serverId: json['id'],
       tableId: json['table_id'],
       orderType: json['order_type'] ?? 'takeaway',

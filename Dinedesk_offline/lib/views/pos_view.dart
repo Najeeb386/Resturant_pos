@@ -306,31 +306,9 @@ class PosView extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          // Dine In Table Selector Dropdown
+          // Dine In Table Selector (Desktop Grid Modal vs Android Searchable Dropdown)
           if (provider.orderType == 'dine_in')
-            Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: provider.selectedTableId != null ? Colors.purple : Colors.deepOrange.shade200, width: provider.selectedTableId != null ? 1.5 : 1.0),
-              ),
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<int>(
-                  isExpanded: true,
-                  hint: const Text('Select Table for Dine-In', style: TextStyle(fontSize: 13)),
-                  value: provider.selectedTableId,
-                  items: provider.tables.map((t) {
-                    return DropdownMenuItem<int>(
-                      value: t.id,
-                      child: Text('Table ${t.tableNumber} (${t.capacity} Seats)', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                    );
-                  }).toList(),
-                  onChanged: (val) => provider.setSelectedTableId(val),
-                ),
-              ),
-            ),
+            _buildTableSelectorWidget(context, provider, MediaQuery.of(context).size.width >= 768),
 
           // Delivery Rider Name Field
           if (provider.orderType == 'delivery')
@@ -977,6 +955,569 @@ class PosView extends StatelessWidget {
                 label: const Text('Print Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
               ),
             ],
+          );
+        },
+      ),
+    );
+  }
+  Widget _buildTableSelectorWidget(BuildContext context, AppProvider provider, bool isDesktop) {
+    TableModel? selectedTable;
+    if (provider.selectedTableId != null) {
+      try {
+        selectedTable = provider.tables.firstWhere((t) => t.id == provider.selectedTableId);
+      } catch (_) {}
+    }
+
+    if (isDesktop) {
+      // Desktop View: Trigger Table Modal with Table Cards Grid (Web Version style)
+      return Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _showDesktopTableModal(context, provider),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: BoxDecoration(
+              color: selectedTable != null ? Colors.deepOrange.shade50 : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selectedTable != null ? Colors.deepOrange : Colors.deepOrange.shade200,
+                width: selectedTable != null ? 1.5 : 1.0,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.table_restaurant,
+                  color: selectedTable != null ? Colors.deepOrange : Colors.grey.shade600,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        selectedTable != null ? 'Table ${selectedTable.tableNumber}' : 'Select Dine-In Table',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13,
+                          color: selectedTable != null ? Colors.deepOrange.shade900 : Colors.grey.shade700,
+                        ),
+                      ),
+                      Text(
+                        selectedTable != null
+                            ? '${selectedTable.capacity} Seats • ${selectedTable.status.toUpperCase()}'
+                            : 'Click to open visual table grid layout',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: selectedTable != null ? Colors.deepOrange.shade700 : Colors.grey.shade500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.deepOrange,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.grid_view_rounded, color: Colors.white, size: 14),
+                      SizedBox(width: 4),
+                      Text(
+                        'Tables',
+                        style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    } else {
+      // Mobile / Android View: Searchable Table Selector Dropdown
+      return Container(
+        margin: const EdgeInsets.only(bottom: 10),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: () => _showMobileSearchableTableBottomSheet(context, provider),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: selectedTable != null ? Colors.purple.shade50 : Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: selectedTable != null ? Colors.purple : Colors.deepOrange.shade200,
+                width: selectedTable != null ? 1.5 : 1.0,
+              ),
+            ),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.search,
+                  size: 18,
+                  color: selectedTable != null ? Colors.purple : Colors.deepOrange,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    selectedTable != null
+                        ? 'Table ${selectedTable.tableNumber} (${selectedTable.capacity} Seats)'
+                        : 'Search Table Number...',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: selectedTable != null ? FontWeight.bold : FontWeight.normal,
+                      color: selectedTable != null ? Colors.purple.shade900 : Colors.grey.shade600,
+                    ),
+                  ),
+                ),
+                Icon(Icons.arrow_drop_down, color: Colors.grey.shade700),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+  }
+
+  void _showDesktopTableModal(BuildContext context, AppProvider provider) {
+    String filterStatus = 'all';
+    String searchQuery = '';
+
+    showDialog(
+      context: context,
+      builder: (modalCtx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          List<TableModel> filteredTables = provider.tables.where((t) {
+            bool matchesStatus = filterStatus == 'all' || t.status.toLowerCase() == filterStatus.toLowerCase();
+            bool matchesSearch = searchQuery.isEmpty || t.tableNumber.toLowerCase().contains(searchQuery.toLowerCase());
+            return matchesStatus && matchesSearch;
+          }).toList();
+
+          int availableCount = provider.tables.where((t) => t.status == 'available').length;
+          int occupiedCount = provider.tables.where((t) => t.status == 'occupied').length;
+
+          return Dialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            backgroundColor: Colors.white,
+            child: Container(
+              width: 680,
+              height: 520,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Header Row
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: Colors.deepOrange.shade50,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: const Icon(Icons.table_restaurant, color: Colors.deepOrange, size: 22),
+                          ),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Select Dine-In Table',
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
+                              ),
+                              Text(
+                                '${provider.tables.length} Total Tables • $availableCount Available • $occupiedCount Occupied',
+                                style: const TextStyle(fontSize: 12, color: Colors.grey),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, color: Colors.grey),
+                        onPressed: () => Navigator.pop(modalCtx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1),
+                  const SizedBox(height: 12),
+
+                  // Search Bar & Filter Row
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          onChanged: (val) => setModalState(() => searchQuery = val),
+                          decoration: InputDecoration(
+                            hintText: 'Search table number...',
+                            hintStyle: const TextStyle(fontSize: 12),
+                            prefixIcon: const Icon(Icons.search, size: 18, color: Colors.grey),
+                            isDense: true,
+                            filled: true,
+                            fillColor: Colors.grey.shade100,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Wrap(
+                        spacing: 6,
+                        children: [
+                          _desktopFilterChip(setModalState, 'all', 'All (${provider.tables.length})', filterStatus),
+                          _desktopFilterChip(setModalState, 'available', 'Available ($availableCount)', filterStatus),
+                          _desktopFilterChip(setModalState, 'occupied', 'Occupied ($occupiedCount)', filterStatus),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+
+                  // Table Cards Grid View (Matching Web Version)
+                  Expanded(
+                    child: filteredTables.isEmpty
+                        ? const Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(Icons.table_restaurant_outlined, size: 48, color: Colors.grey),
+                                SizedBox(height: 8),
+                                Text('No tables match your search.', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                              ],
+                            ),
+                          )
+                        : GridView.builder(
+                            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                              maxCrossAxisExtent: 150,
+                              childAspectRatio: 0.95,
+                              crossAxisSpacing: 10,
+                              mainAxisSpacing: 10,
+                            ),
+                            itemCount: filteredTables.length,
+                            itemBuilder: (context, index) {
+                              final table = filteredTables[index];
+                              bool isSelected = provider.selectedTableId == table.id;
+
+                              Color statusColor = Colors.green;
+                              Color bgStatusColor = Colors.green.shade50;
+                              if (table.status == 'occupied') {
+                                statusColor = Colors.red;
+                                bgStatusColor = Colors.red.shade50;
+                              } else if (table.status == 'reserved') {
+                                statusColor = Colors.blue;
+                                bgStatusColor = Colors.blue.shade50;
+                              } else if (table.status == 'cleaning') {
+                                statusColor = Colors.amber;
+                                bgStatusColor = Colors.amber.shade50;
+                              }
+
+                              return Card(
+                                elevation: isSelected ? 3 : 0.5,
+                                color: isSelected ? Colors.deepOrange.shade50 : Colors.white,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                  side: BorderSide(
+                                    color: isSelected ? Colors.deepOrange : Colors.grey.shade200,
+                                    width: isSelected ? 2.0 : 1.0,
+                                  ),
+                                ),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () {
+                                    provider.setSelectedTableId(table.id);
+                                    Navigator.pop(modalCtx);
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(10),
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Icon(
+                                              Icons.table_restaurant,
+                                              size: 20,
+                                              color: isSelected ? Colors.deepOrange : Colors.grey.shade700,
+                                            ),
+                                            if (isSelected)
+                                              const Icon(Icons.check_circle, size: 18, color: Colors.deepOrange)
+                                            else
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1.5),
+                                                decoration: BoxDecoration(
+                                                  color: bgStatusColor,
+                                                  borderRadius: BorderRadius.circular(6),
+                                                ),
+                                                child: Text(
+                                                  table.status.toUpperCase(),
+                                                  style: TextStyle(
+                                                    fontSize: 8,
+                                                    fontWeight: FontWeight.bold,
+                                                    color: statusColor,
+                                                  ),
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                        Text(
+                                          'Table ${table.tableNumber}',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 14,
+                                            color: isSelected ? Colors.deepOrange.shade900 : Colors.black87,
+                                          ),
+                                        ),
+                                        Row(
+                                          mainAxisAlignment: MainAxisAlignment.center,
+                                          children: [
+                                            const Icon(Icons.person, size: 12, color: Colors.grey),
+                                            const SizedBox(width: 2),
+                                            Text(
+                                              '${table.capacity} Seats',
+                                              style: const TextStyle(fontSize: 11, color: Colors.grey, fontWeight: FontWeight.w600),
+                                            ),
+                                          ],
+                                        )
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _desktopFilterChip(StateSetter setModalState, String statusKey, String label, String currentStatus) {
+    bool isSelected = currentStatus == statusKey;
+    return InkWell(
+      onTap: () => setModalState(() {}),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected ? Colors.deepOrange : Colors.grey.shade100,
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: isSelected ? Colors.white : Colors.grey.shade700,
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showMobileSearchableTableBottomSheet(BuildContext context, AppProvider provider) {
+    String searchQuery = '';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (bottomSheetCtx) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          List<TableModel> filteredTables = provider.tables.where((t) {
+            return searchQuery.isEmpty || t.tableNumber.toLowerCase().contains(searchQuery.toLowerCase());
+          }).toList();
+
+          return Padding(
+            padding: EdgeInsets.only(
+              bottom: MediaQuery.of(bottomSheetCtx).viewInsets.bottom,
+              top: 16,
+              left: 16,
+              right: 16,
+            ),
+            child: SizedBox(
+              height: MediaQuery.of(bottomSheetCtx).size.height * 0.65,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Handle indicator bar
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Header
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(Icons.table_restaurant, color: Colors.deepOrange),
+                          SizedBox(width: 8),
+                          Text('Select Dine-In Table', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                        ],
+                      ),
+                      IconButton(
+                        icon: const Icon(Icons.close, size: 20, color: Colors.grey),
+                        onPressed: () => Navigator.pop(bottomSheetCtx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Real Search Bar Input
+                  TextField(
+                    autofocus: true,
+                    onChanged: (val) => setSheetState(() => searchQuery = val),
+                    decoration: InputDecoration(
+                      hintText: 'Search table number (e.g. T01, 2)...',
+                      hintStyle: const TextStyle(fontSize: 13),
+                      prefixIcon: const Icon(Icons.search, color: Colors.deepOrange),
+                      suffixIcon: searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear, size: 18),
+                              onPressed: () => setSheetState(() => searchQuery = ''),
+                            )
+                          : null,
+                      filled: true,
+                      fillColor: Colors.grey.shade100,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+
+                  // Clear selection option
+                  if (provider.selectedTableId != null)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8.0),
+                      child: InkWell(
+                        onTap: () {
+                          provider.setSelectedTableId(null);
+                          Navigator.pop(bottomSheetCtx);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                          decoration: BoxDecoration(
+                            color: Colors.red.shade50,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.remove_circle_outline, color: Colors.red, size: 16),
+                              SizedBox(width: 6),
+                              Text('Clear Selected Table', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold, fontSize: 12)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // Filtered Tables List
+                  Expanded(
+                    child: filteredTables.isEmpty
+                        ? Center(
+                            child: Text(
+                              'No table found matching "$searchQuery"',
+                              style: const TextStyle(color: Colors.grey, fontSize: 13),
+                            ),
+                          )
+                        : ListView.builder(
+                            itemCount: filteredTables.length,
+                            itemBuilder: (context, index) {
+                              final table = filteredTables[index];
+                              bool isSelected = provider.selectedTableId == table.id;
+
+                              Color statusColor = table.status == 'occupied'
+                                  ? Colors.red
+                                  : (table.status == 'reserved' ? Colors.blue : Colors.green);
+
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                child: ListTile(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                    side: BorderSide(
+                                      color: isSelected ? Colors.deepOrange : Colors.grey.shade200,
+                                      width: isSelected ? 1.5 : 1.0,
+                                    ),
+                                  ),
+                                  tileColor: isSelected ? Colors.deepOrange.shade50 : Colors.white,
+                                  leading: CircleAvatar(
+                                    backgroundColor: isSelected ? Colors.deepOrange : Colors.grey.shade100,
+                                    child: Icon(
+                                      Icons.table_restaurant,
+                                      color: isSelected ? Colors.white : Colors.grey.shade700,
+                                      size: 20,
+                                    ),
+                                  ),
+                                  title: Text(
+                                    'Table ${table.tableNumber}',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      color: isSelected ? Colors.deepOrange.shade900 : Colors.black87,
+                                    ),
+                                  ),
+                                  subtitle: Text('${table.capacity} Seats'),
+                                  trailing: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: statusColor.withOpacity(0.1),
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          table.status.toUpperCase(),
+                                          style: TextStyle(
+                                            color: statusColor,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                        ),
+                                      ),
+                                      if (isSelected) ...[
+                                        const SizedBox(width: 8),
+                                        const Icon(Icons.check_circle, color: Colors.deepOrange, size: 20),
+                                      ],
+                                    ],
+                                  ),
+                                  onTap: () {
+                                    provider.setSelectedTableId(table.id);
+                                    Navigator.pop(bottomSheetCtx);
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
           );
         },
       ),

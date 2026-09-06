@@ -256,4 +256,89 @@ class ApiService {
     );
     return jsonDecode(response.body);
   }
+
+  static Future<Map<String, dynamic>?> saveMenuItem({
+    int? id,
+    required String name,
+    required int categoryId,
+    required double price,
+    int stockQuantity = 50,
+    String? description,
+    String? imageUrl,
+  }) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final body = <String, dynamic>{
+        if (id != null && id > 0 && id < 2000000000) 'id': id,
+        'name': name,
+        'category_id': categoryId,
+        'price': price,
+        'stock_quantity': stockQuantity,
+        'description': description ?? '',
+        'image_url': imageUrl ?? '',
+      };
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/menu/items/save'),
+        headers: headers,
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('Save menu item error: $e');
+      return null;
+    }
+  }
+
+  static Future<bool> updateRestaurantSettings({
+    String? name,
+    String? phone,
+    String? email,
+    String? gstNumber,
+    String? address,
+    String? currency,
+    String? currencySymbol,
+    double? taxPercentage,
+    String? primaryColor,
+    List<String>? paymentMethods,
+    bool? bypassKitchen,
+    String? receiptHeader,
+    String? receiptFooter,
+  }) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final body = <String, dynamic>{
+        if (name != null) 'name': name,
+        if (phone != null) 'phone': phone,
+        if (email != null) 'email': email,
+        if (gstNumber != null) 'gst_number': gstNumber,
+        if (address != null) 'address': address,
+        if (currency != null) 'currency': currency,
+        if (currencySymbol != null) 'currency_symbol': currencySymbol,
+        if (taxPercentage != null) 'tax_percentage': taxPercentage,
+        if (primaryColor != null) 'primary_color': primaryColor,
+        if (paymentMethods != null) 'payment_methods': paymentMethods,
+        if (bypassKitchen != null) 'kitchen_bypass': bypassKitchen,
+        if (receiptHeader != null) 'receipt_header': receiptHeader,
+        if (receiptFooter != null) 'receipt_footer': receiptFooter,
+      };
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/settings/update'),
+        headers: headers,
+        body: jsonEncode(body),
+      );
+
+      return response.statusCode == 200;
+    } catch (e) {
+      if (kDebugMode) print('Update settings error: $e');
+      return false;
+    }
+  }
 }

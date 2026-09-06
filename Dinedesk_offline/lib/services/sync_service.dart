@@ -50,8 +50,8 @@ class SyncService {
       var response = await ApiService.syncOfflineOrders(payload);
 
       if (response['success'] == true) {
-        List<String> syncedIds = unsynced.map((o) => o.localId).toList();
-        await _dbService.markOrdersAsSynced(syncedIds);
+        var syncedItems = response['synced'] ?? unsynced.map((o) => o.localId).toList();
+        await _dbService.markOrdersAsSynced(syncedItems);
         _pendingCount = 0;
         return true;
       }

@@ -285,40 +285,66 @@ class LocalDbService {
     }).toList();
   }
 
-  Future<void> markOrdersAsSynced(List<String> localIds) async {
+  Future<void> markOrdersAsSynced(dynamic syncedItems) async {
+    List<Map<String, dynamic>> itemsToSync = [];
+    if (syncedItems is List) {
+      for (var item in syncedItems) {
+        if (item is Map<String, dynamic>) {
+          itemsToSync.add(item);
+        } else if (item is Map) {
+          itemsToSync.add(Map<String, dynamic>.from(item));
+        } else if (item is String) {
+          itemsToSync.add({'local_id': item});
+        }
+      }
+    }
+
     if (kIsWeb) {
-      for (var id in localIds) {
-        int idx = _webOrders.indexWhere((o) => o.localId == id);
-        if (idx > -1) {
-          OrderModel old = _webOrders[idx];
-          _webOrders[idx] = OrderModel(
-            localId: old.localId,
-            serverId: old.serverId,
-            tableId: old.tableId,
-            orderType: old.orderType,
-            customerName: old.customerName,
-            customerPhone: old.customerPhone,
-            deliveryAddress: old.deliveryAddress,
-            subtotal: old.subtotal,
-            tax: old.tax,
-            deliveryFee: old.deliveryFee,
-            total: old.total,
-            paymentMethod: old.paymentMethod,
-            paymentStatus: old.paymentStatus,
-            status: old.status,
-            synced: true,
-            createdAt: old.createdAt,
-            items: old.items,
-          );
+      for (var item in itemsToSync) {
+        String? id = item['local_id']?.toString();
+        int? serverId = item['server_id'] != null ? int.tryParse(item['server_id'].toString()) : null;
+        if (id != null) {
+          int idx = _webOrders.indexWhere((o) => o.localId == id);
+          if (idx > -1) {
+            OrderModel old = _webOrders[idx];
+            _webOrders[idx] = OrderModel(
+              localId: old.localId,
+              serverId: serverId ?? old.serverId,
+              tableId: old.tableId,
+              orderType: old.orderType,
+              customerName: old.customerName,
+              customerPhone: old.customerPhone,
+              deliveryAddress: old.deliveryAddress,
+              subtotal: old.subtotal,
+              tax: old.tax,
+              deliveryFee: old.deliveryFee,
+              total: old.total,
+              paymentMethod: old.paymentMethod,
+              paymentStatus: old.paymentStatus,
+              status: old.status,
+              synced: true,
+              createdAt: old.createdAt,
+              items: old.items,
+            );
+          }
         }
       }
       return;
     }
+
     final db = await database;
     if (db == null) return;
     Batch batch = db.batch();
-    for (var id in localIds) {
-      batch.update('orders', {'synced': 1}, where: 'local_id = ?', whereArgs: [id]);
+    for (var item in itemsToSync) {
+      String? id = item['local_id']?.toString();
+      int? serverId = item['server_id'] != null ? int.tryParse(item['server_id'].toString()) : null;
+      if (id != null) {
+        Map<String, dynamic> updateData = {'synced': 1};
+        if (serverId != null) {
+          updateData['server_id'] = serverId;
+        }
+        batch.update('orders', updateData, where: 'local_id = ?', whereArgs: [id]);
+      }
     }
     await batch.commit(noResult: true);
   }

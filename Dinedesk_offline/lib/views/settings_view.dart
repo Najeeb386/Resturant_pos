@@ -276,9 +276,48 @@ class _SettingsViewState extends State<SettingsView> {
               title: 'Kitchen Workflow',
               icon: Icons.kitchen,
               children: [
+                if (provider.bypassKitchen || _bypassKitchen)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF7ED),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: const Color(0xFFFFEDD5)),
+                    ),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF97316).withOpacity(0.15),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.flash_on, color: Color(0xFFEA580C), size: 20),
+                        ),
+                        const SizedBox(width: 10),
+                        const Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '⚡ Bypass Kitchen Module Active (Synced from Web)',
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF9A3412)),
+                              ),
+                              SizedBox(height: 2),
+                              Text(
+                                'Orders bypass the KDS screen and can be managed directly from POS & Orders screen.',
+                                style: TextStyle(fontSize: 11, color: Color(0xFFC2410C)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  activeColor: Colors.deepOrange,
+                  activeColor: const Color(0xFFF97316),
                   title: const Text('Bypass Kitchen Module', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
                   subtitle: const Text(
                     'If enabled, the cashier/owner can manually mark orders as Preparing, Ready, and Completed directly from the POS or Orders screen. Useful if you don\'t have a separate kitchen display.',
@@ -309,14 +348,14 @@ class _SettingsViewState extends State<SettingsView> {
               height: 52,
               child: ElevatedButton.icon(
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepOrange,
+                  backgroundColor: const Color(0xFFF97316),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                   elevation: 2,
                 ),
                 icon: const Icon(Icons.save, color: Colors.white),
                 label: const Text('Save Changes', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
-                onPressed: () {
-                  provider.updateRestaurantSettings(
+                onPressed: () async {
+                  await provider.updateRestaurantSettings(
                     name: _nameController.text.trim(),
                     phone: _phoneController.text.trim(),
                     email: _emailController.text.trim(),
@@ -332,13 +371,15 @@ class _SettingsViewState extends State<SettingsView> {
                     footerMsg: _footerMsgController.text.trim(),
                   );
 
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('✓ Restaurant profile settings updated successfully!'),
-                      backgroundColor: Colors.green,
-                      duration: Duration(seconds: 2),
-                    ),
-                  );
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('✓ Restaurant profile settings updated & synced to server!'),
+                        backgroundColor: Colors.green,
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  }
                 },
               ),
             ),
