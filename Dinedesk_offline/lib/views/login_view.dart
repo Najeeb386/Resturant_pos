@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/api_service.dart';
 import '../providers/app_provider.dart';
 import 'main_view.dart';
+import 'onboarding_view.dart';
 
 class LoginView extends StatefulWidget {
   const LoginView({super.key});
@@ -16,6 +17,7 @@ class _LoginViewState extends State<LoginView> {
   final _passwordController = TextEditingController();
 
   bool _loading = false;
+  bool _obscurePassword = true;
   String? _error;
 
   @override
@@ -79,10 +81,21 @@ class _LoginViewState extends State<LoginView> {
 
                 TextField(
                   controller: _passwordController,
-                  obscureText: true,
+                  obscureText: _obscurePassword,
                   decoration: InputDecoration(
                     labelText: 'Password',
                     prefixIcon: const Icon(Icons.lock_outline),
+                    suffixIcon: IconButton(
+                      icon: Icon(
+                        _obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                        color: Colors.grey,
+                      ),
+                      onPressed: () {
+                        setState(() {
+                          _obscurePassword = !_obscurePassword;
+                        });
+                      },
+                    ),
                     border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
@@ -111,6 +124,23 @@ class _LoginViewState extends State<LoginView> {
                     child: _loading
                         ? const CircularProgressIndicator(color: Colors.white)
                         : const Text('Login to Terminal', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                Center(
+                  child: TextButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const OnboardingView()),
+                      );
+                    },
+                    icon: const Icon(Icons.info_outline, size: 16, color: Colors.grey),
+                    label: const Text(
+                      'Explore DineDesk Features & Tour',
+                      style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w600),
+                    ),
                   ),
                 ),
               ],
@@ -152,6 +182,8 @@ class _LoginViewState extends State<LoginView> {
     final confirmPasswordCtrl = TextEditingController();
 
     bool isSubmitting = false;
+    bool obscureNewPass = true;
+    bool obscureConfirmPass = true;
     String? modalError;
     String? modalSuccess;
 
@@ -225,20 +257,28 @@ class _LoginViewState extends State<LoginView> {
                     const SizedBox(height: 14),
                     TextField(
                       controller: newPasswordCtrl,
-                      obscureText: true,
+                      obscureText: obscureNewPass,
                       decoration: InputDecoration(
                         labelText: 'New Password',
                         prefixIcon: const Icon(Icons.lock),
+                        suffixIcon: IconButton(
+                          icon: Icon(obscureNewPass ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.grey),
+                          onPressed: () => setModalState(() => obscureNewPass = !obscureNewPass),
+                        ),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),
                     const SizedBox(height: 12),
                     TextField(
                       controller: confirmPasswordCtrl,
-                      obscureText: true,
+                      obscureText: obscureConfirmPass,
                       decoration: InputDecoration(
                         labelText: 'Confirm New Password',
                         prefixIcon: const Icon(Icons.lock_outline),
+                        suffixIcon: IconButton(
+                          icon: Icon(obscureConfirmPass ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.grey),
+                          onPressed: () => setModalState(() => obscureConfirmPass = !obscureConfirmPass),
+                        ),
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                     ),

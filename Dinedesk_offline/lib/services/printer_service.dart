@@ -44,7 +44,7 @@ class PrinterService {
   }) {
     List<int> bytes = [];
 
-    String shortId = order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId;
+    String shortId = order.displayOrderNum;
 
     // --- 1. RECEIPT SECTION ---
     if (option == PrintOption.receiptOnly || option == PrintOption.both) {

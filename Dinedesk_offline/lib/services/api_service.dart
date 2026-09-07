@@ -309,6 +309,9 @@ class ApiService {
     bool? bypassKitchen,
     String? receiptHeader,
     String? receiptFooter,
+    String? openingTime,
+    String? closingTime,
+    double? openingCash,
   }) async {
     try {
       await initUrl();
@@ -327,6 +330,9 @@ class ApiService {
         if (bypassKitchen != null) 'kitchen_bypass': bypassKitchen,
         if (receiptHeader != null) 'receipt_header': receiptHeader,
         if (receiptFooter != null) 'receipt_footer': receiptFooter,
+        if (openingTime != null) 'opening_time': openingTime,
+        if (closingTime != null) 'closing_time': closingTime,
+        if (openingCash != null) 'opening_cash': openingCash,
       };
 
       final response = await http.post(
@@ -340,5 +346,30 @@ class ApiService {
       if (kDebugMode) print('Update settings error: $e');
       return false;
     }
+  }
+
+  static Future<Map<String, dynamic>> changePassword(String currentPassword, String newPassword) async {
+    await initUrl();
+    final headers = await getHeaders();
+    final response = await http.post(
+      Uri.parse('$baseUrl/change-password'),
+      headers: headers,
+      body: jsonEncode({
+        'current_password': currentPassword,
+        'new_password': newPassword,
+      }),
+    );
+    return jsonDecode(response.body);
+  }
+
+  static Future<Map<String, dynamic>> closeShift(Map<String, dynamic> shiftData) async {
+    await initUrl();
+    final headers = await getHeaders();
+    final response = await http.post(
+      Uri.parse('$baseUrl/shift/close'),
+      headers: headers,
+      body: jsonEncode(shiftData),
+    );
+    return jsonDecode(response.body);
   }
 }

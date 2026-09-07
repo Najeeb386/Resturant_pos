@@ -48,9 +48,12 @@ class RestaurantProfileController extends Controller
             'kitchen_bypass' => 'boolean',
             'payment_methods' => 'nullable|string|max:500',
             'kot_settings' => 'nullable',
+            'opening_time' => 'nullable|string|max:10',
+            'closing_time' => 'nullable|string|max:10',
+            'opening_cash' => 'nullable|numeric|min:0',
         ]);
 
-        $data = $request->only('name', 'phone', 'address', 'email', 'gst_number', 'currency', 'currency_symbol', 'tax_percentage', 'primary_color', 'receipt_header', 'receipt_footer', 'kitchen_bypass', 'payment_methods', 'kot_settings');
+        $data = $request->only('name', 'phone', 'address', 'email', 'gst_number', 'currency', 'currency_symbol', 'tax_percentage', 'primary_color', 'receipt_header', 'receipt_footer', 'kitchen_bypass', 'payment_methods', 'kot_settings', 'opening_time', 'closing_time', 'opening_cash');
 
         if ($request->hasFile('logo')) {
             if ($restaurant->logo) {
@@ -66,5 +69,23 @@ class RestaurantProfileController extends Controller
         $restaurant->update($data);
 
         return redirect()->back()->with('message', 'Profile updated successfully.');
+    }
+
+    public function changePassword(Request $request)
+    {
+        $request->validate([
+            'current_password' => 'required',
+            'password' => 'required|min:6|confirmed',
+        ]);
+
+        if (!\Illuminate\Support\Facades\Hash::check($request->current_password, auth()->user()->password)) {
+            return back()->withErrors(['current_password' => 'Current password is incorrect.']);
+        }
+
+        auth()->user()->update([
+            'password' => \Illuminate\Support\Facades\Hash::make($request->password),
+        ]);
+
+        return redirect()->back()->with('message', 'Password updated successfully!');
     }
 }

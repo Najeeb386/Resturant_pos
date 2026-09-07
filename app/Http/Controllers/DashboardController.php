@@ -29,11 +29,34 @@ class DashboardController extends Controller
         $restaurantId = auth()->user()->restaurant_id;
         $restaurant = auth()->user()->restaurant;
 
-        // Today's metrics
-        $today = Carbon::today();
-        
+        // Today's business day metrics based on operating hours
+        $businessDate = $restaurant->getBusinessDate();
+        $openStr = $restaurant->opening_time ?? '11:00';
+        $closeStr = $restaurant->closing_time ?? '04:00';
+
+        try {
+            $openDt = Carbon::parse($openStr);
+            $openH = $openDt->hour;
+            $openM = $openDt->minute;
+        } catch (\Throwable $e) {
+            $openH = 11;
+            $openM = 0;
+        }
+
+        try {
+            $closeDt = Carbon::parse($closeStr);
+            $closeH = $closeDt->hour;
+            $closeM = $closeDt->minute;
+        } catch (\Throwable $e) {
+            $closeH = 4;
+            $closeM = 0;
+        }
+
+        $shiftStart = $businessDate->copy()->setTime($openH, $openM, 0);
+        $shiftEnd = $businessDate->copy()->addDay()->setTime($openH, $openM, 0)->subSecond();
+
         $todaysOrders = Order::where('restaurant_id', $restaurantId)
-            ->whereDate('created_at', $today)
+            ->whereBetween('created_at', [$shiftStart, $shiftEnd])
             ->where('status', '!=', 'cancelled')
             ->get();
 
@@ -48,19 +71,23 @@ class DashboardController extends Controller
             ->where('stock_quantity', '<=', 10)
             ->count();
 
-        // Calculate real 7-day Sales Revenue chart data from orders database
+        // Calculate real 7-day Sales Revenue chart data using business operating day windows
         $salesChartData = [];
         for ($i = 6; $i >= 0; $i--) {
-            $date = Carbon::today()->subDays($i);
+            $bDate = $businessDate->copy()->subDays($i);
+
+            $dayStart = $bDate->copy()->setTime($openH, $openM, 0);
+            $dayEnd = $bDate->copy()->addDay()->setTime($openH, $openM, 0)->subSecond();
+
             $daySales = Order::where('restaurant_id', $restaurantId)
-                ->whereDate('created_at', $date)
+                ->whereBetween('created_at', [$dayStart, $dayEnd])
                 ->where('status', '!=', 'cancelled')
                 ->sum('total');
 
             $salesChartData[] = [
-                'name' => $date->format('D'), // Day label (e.g. Mon, Tue)
+                'name' => $bDate->format('D'), // Day label (e.g. Mon, Tue)
                 'sales' => (float) round($daySales, 2),
-                'date' => $date->format('M d')
+                'date' => $bDate->format('M d')
             ];
         }
 

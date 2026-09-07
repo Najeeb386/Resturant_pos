@@ -87,6 +87,10 @@ class AppProvider extends ChangeNotifier {
   bool _bypassKitchen = false;
   String _receiptHeaderMessage = 'Welcome to our Restaurant!';
   String _receiptFooterMessage = 'Thank you for dining with us!';
+  String _openingTime = '11:00';
+  String _closingTime = '04:00';
+  double _openingCash = 0.0;
+  List<DayClosingModel> _dayClosings = [];
 
   // Getters for Restaurant Settings
   String get restaurantLogo => _restaurantLogo;
@@ -103,6 +107,10 @@ class AppProvider extends ChangeNotifier {
   bool get bypassKitchen => _bypassKitchen;
   String get receiptHeaderMessage => _receiptHeaderMessage;
   String get receiptFooterMessage => _receiptFooterMessage;
+  String get openingTime => _openingTime;
+  String get closingTime => _closingTime;
+  double get openingCash => _openingCash;
+  List<DayClosingModel> get dayClosings => _dayClosings;
 
   double get subtotal => _cart.fold(0, (sum, i) => sum + (i.price * i.qty));
   double get tax => subtotal * (_taxPercentage / 100.0);
@@ -116,6 +124,53 @@ class AppProvider extends ChangeNotifier {
       : _discountValue;
 
   double get total => (subtotal + tax + (_orderType == 'delivery' ? _deliveryFee : 0) + _extraCharges - discountAmount).clamp(0.0, double.infinity);
+
+  DateTime getBusinessDate({DateTime? timestamp, String? dateStr}) {
+    DateTime time = timestamp ?? (dateStr != null ? (DateTime.tryParse(dateStr) ?? DateTime.now()) : DateTime.now());
+    
+    int openH = 11;
+    int openM = 0;
+    int closeH = 4;
+    int closeM = 0;
+
+    int? parseHour(String str) {
+      String trimmed = str.trim().toUpperCase();
+      bool isPm = trimmed.contains('PM');
+      bool isAm = trimmed.contains('AM');
+      String clean = trimmed.replaceAll('AM', '').replaceAll('PM', '').trim();
+      List<String> parts = clean.split(':');
+      if (parts.isNotEmpty) {
+        int? h = int.tryParse(parts[0]);
+        if (h != null) {
+          if (isPm && h < 12) h += 12;
+          if (isAm && h == 12) h = 0;
+          return h;
+        }
+      }
+      return null;
+    }
+
+    int parseMin(String str) {
+      String clean = str.trim().toUpperCase().replaceAll('AM', '').replaceAll('PM', '').trim();
+      List<String> parts = clean.split(':');
+      if (parts.length > 1) {
+        return int.tryParse(parts[1]) ?? 0;
+      }
+      return 0;
+    }
+
+    openH = parseHour(_openingTime) ?? 11;
+    openM = parseMin(_openingTime);
+    closeH = parseHour(_closingTime) ?? 4;
+    closeM = parseMin(_closingTime);
+
+    if (openH > closeH || (openH == closeH && openM >= closeM)) {
+      if (time.hour < closeH || (time.hour == closeH && time.minute <= closeM)) {
+        return DateTime(time.year, time.month, time.day).subtract(const Duration(days: 1));
+      }
+    }
+    return DateTime(time.year, time.month, time.day);
+  }
 
   Future<void> updateRestaurantSettings({
     String? logo,
@@ -132,6 +187,9 @@ class AppProvider extends ChangeNotifier {
     bool? bypassKitchen,
     String? headerMsg,
     String? footerMsg,
+    String? openingTime,
+    String? closingTime,
+    double? openingCash,
   }) async {
     if (logo != null) _restaurantLogo = logo;
     if (name != null) _restaurantName = name;
@@ -147,6 +205,9 @@ class AppProvider extends ChangeNotifier {
     if (bypassKitchen != null) _bypassKitchen = bypassKitchen;
     if (headerMsg != null) _receiptHeaderMessage = headerMsg;
     if (footerMsg != null) _receiptFooterMessage = footerMsg;
+    if (openingTime != null) _openingTime = openingTime;
+    if (closingTime != null) _closingTime = closingTime;
+    if (openingCash != null) _openingCash = openingCash;
     notifyListeners();
 
     await ApiService.updateRestaurantSettings(
@@ -163,6 +224,9 @@ class AppProvider extends ChangeNotifier {
       bypassKitchen: bypassKitchen,
       receiptHeader: headerMsg,
       receiptFooter: footerMsg,
+      openingTime: openingTime,
+      closingTime: closingTime,
+      openingCash: openingCash,
     );
   }
 
@@ -535,6 +599,7 @@ class AppProvider extends ChangeNotifier {
     _tables = await _dbService.getTables();
     List<OrderModel> rawOrders = await _dbService.getOrders();
     _orders = _deduplicateOrders(rawOrders);
+    _dayClosings = await _dbService.getDayClosings();
 
     // Populate persistent draft bills strictly for active unpaid orders
     _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled').toList();
@@ -569,6 +634,9 @@ class AppProvider extends ChangeNotifier {
         _bypassKitchen = rest['kitchen_bypass'] == 1 || rest['kitchen_bypass'] == true;
         _receiptHeaderMessage = rest['receipt_header'] ?? _receiptHeaderMessage;
         _receiptFooterMessage = rest['receipt_footer'] ?? _receiptFooterMessage;
+        _openingTime = rest['opening_time'] ?? _openingTime;
+        _closingTime = rest['closing_time'] ?? _closingTime;
+        _openingCash = double.tryParse(rest['opening_cash']?.toString() ?? '0') ?? _openingCash;
       }
 
       if (data['tenant_subscription'] != null) {
@@ -588,7 +656,7 @@ class AppProvider extends ChangeNotifier {
         await _dbService.saveCategories(_categories);
       }
       if (data['menu_items'] != null) {
-        _menuItems = (data['menu_items'] as List).map((m) => MenuItem.fromJson(m)).toList();
+        _menuItems = (data['menu_items'] as List).map((i) => MenuItem.fromJson(i)).toList();
         await _dbService.saveMenuItems(_menuItems);
       }
       if (data['tables'] != null) {
@@ -604,6 +672,7 @@ class AppProvider extends ChangeNotifier {
         _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled').toList();
         _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       }
+      _dayClosings = await _dbService.getDayClosings();
     } catch (e) {
       if (!silent) {
         _errorMessage = 'Offline mode active. Loaded cached data.';
@@ -643,7 +712,7 @@ class AppProvider extends ChangeNotifier {
   String? _editingDraftLocalId;
 
   // --- Draft Bills Actions ---
-  void saveAsDraft() {
+  Future<void> saveAsDraft() async {
     if (_cart.isEmpty) return;
 
     int? tableIdToMarkOccupied = _selectedTableId;
@@ -664,7 +733,7 @@ class AppProvider extends ChangeNotifier {
       }
     }
 
-    String localId = existingOrder?.localId ?? _editingDraftLocalId ?? 'DRAFT-${DateTime.now().millisecondsSinceEpoch}';
+    String localId = existingOrder?.localId ?? _editingDraftLocalId ?? await _dbService.getNextLocalOrderNumber();
     int? existingServerId = existingOrder?.serverId;
     bool isExisting = existingOrder != null;
 
@@ -908,7 +977,7 @@ class AppProvider extends ChangeNotifier {
     if (_cart.isEmpty) throw Exception('Cart is empty');
 
     int? tableIdToMarkAvailable = _selectedTableId;
-    String localId = _editingDraftLocalId ?? DateTime.now().millisecondsSinceEpoch.toString();
+    String localId = _editingDraftLocalId ?? await _dbService.getNextLocalOrderNumber();
     int? existingServerId;
     try {
       existingServerId = _orders.firstWhere((o) => o.localId == localId).serverId;
@@ -936,6 +1005,7 @@ class AppProvider extends ChangeNotifier {
       paymentStatus: 'paid',
       status: _bypassKitchen ? 'completed' : 'pending',
       synced: false,
+      isUpdated: false,
       createdAt: DateTime.now().toIso8601String(),
       items: List.from(_cart),
     );
@@ -963,6 +1033,62 @@ class AppProvider extends ChangeNotifier {
     });
 
     return order;
+  }
+
+  Future<DayClosingModel> closeBusinessDay({
+    required double actualCash,
+    String? notes,
+  }) async {
+    DateTime bDate = getBusinessDate();
+    String dateStr = "${bDate.year}-${bDate.month.toString().padLeft(2, '0')}-${bDate.day.toString().padLeft(2, '0')}";
+
+    // Calculate sales for active business day
+    List<OrderModel> activeOrders = _orders.where((o) {
+      if (o.status == 'cancelled') return false;
+      DateTime oDate = DateTime.tryParse(o.createdAt) ?? DateTime.now();
+      DateTime orderBDate = getBusinessDate(timestamp: oDate);
+      return orderBDate.year == bDate.year && orderBDate.month == bDate.month && orderBDate.day == bDate.day;
+    }).toList();
+
+    double totalSales = activeOrders.fold(0.0, (sum, o) => sum + o.total);
+    double cashSales = activeOrders.where((o) => o.paymentMethod.toLowerCase().contains('cash')).fold(0.0, (sum, o) => sum + o.total);
+    double cardSales = activeOrders.where((o) => o.paymentMethod.toLowerCase().contains('card')).fold(0.0, (sum, o) => sum + o.total);
+    double onlineSales = totalSales - cashSales - cardSales;
+
+    double totalExpenses = _expenses.fold(0.0, (sum, e) => sum + e.amount);
+    double expectedCash = _openingCash + cashSales - totalExpenses;
+    double cashDiff = actualCash - expectedCash;
+
+    DayClosingModel closing = DayClosingModel(
+      businessDate: dateStr,
+      openingCash: _openingCash,
+      expectedCash: expectedCash,
+      actualCash: actualCash,
+      cashDifference: cashDiff,
+      totalSales: totalSales,
+      cashSales: cashSales,
+      cardSales: cardSales,
+      onlineSales: onlineSales,
+      totalExpenses: totalExpenses,
+      notes: notes,
+      closedAt: DateTime.now().toIso8601String(),
+    );
+
+    _dayClosings.insert(0, closing);
+    await _dbService.saveDayClosing(closing);
+
+    try {
+      await ApiService.closeShift(closing.toJson());
+    } catch (e) {
+      if (kDebugMode) print('Close shift API sync error: $e');
+    }
+
+    notifyListeners();
+    return closing;
+  }
+
+  Future<Map<String, dynamic>> changePassword(String currentPassword, String newPassword) async {
+    return await ApiService.changePassword(currentPassword, newPassword);
   }
 
   Future<TableModel> addTable(String tableNumber, int capacity) async {

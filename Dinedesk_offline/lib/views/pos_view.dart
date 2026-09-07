@@ -270,6 +270,22 @@ class PosView extends StatelessWidget {
                 children: [
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.teal.shade50,
+                      foregroundColor: Colors.teal.shade900,
+                      elevation: 0,
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(color: Colors.teal.shade300),
+                      ),
+                    ),
+                    onPressed: () => _showCloseRegisterDialog(context, provider),
+                    icon: const Icon(Icons.point_of_sale_rounded, size: 16),
+                    label: const Text('Close Day', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
+                  ),
+                  const SizedBox(width: 6),
+                  ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
                       backgroundColor: provider.drafts.isNotEmpty ? Colors.purple : Colors.purple.shade50,
                       foregroundColor: provider.drafts.isNotEmpty ? Colors.white : Colors.purple.shade800,
                       elevation: provider.drafts.isNotEmpty ? 1 : 0,
@@ -294,278 +310,430 @@ class PosView extends StatelessWidget {
           ),
           const SizedBox(height: 10),
 
-          // Order type selection (Takeaway, Dine In, Delivery)
-          Row(
-            children: [
-              _orderTypeBtn(provider, 'takeaway', 'Takeaway'),
-              const SizedBox(width: 6),
-              _orderTypeBtn(provider, 'dine_in', 'Dine In'),
-              const SizedBox(width: 6),
-              _orderTypeBtn(provider, 'delivery', 'Delivery'),
-            ],
-          ),
-          const SizedBox(height: 10),
-
-          // Dine In Table Selector (Desktop Grid Modal vs Android Searchable Dropdown)
-          if (provider.orderType == 'dine_in')
-            _buildTableSelectorWidget(context, provider, MediaQuery.of(context).size.width >= 768),
-
-          // Delivery Rider Name Field
-          if (provider.orderType == 'delivery')
-            Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              child: TextField(
-                decoration: InputDecoration(
-                  hintText: 'Rider Name (e.g. Ali Ahmed)',
-                  hintStyle: const TextStyle(fontSize: 12),
-                  isDense: true,
-                  prefixIcon: const Icon(Icons.two_wheeler, size: 18, color: Colors.deepOrange),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
-                ),
-                onChanged: (val) => provider.setRiderName(val),
-              ),
-            ),
-
-          // Cart Items List
+          // Scrollable area for order options, cart items, totals, payment methods, cash input
           Expanded(
-            child: provider.cart.isEmpty
-                ? const Center(child: Text('No items in cart', style: TextStyle(color: Colors.grey)))
-                : ListView.builder(
-                    itemCount: provider.cart.length,
-                    itemBuilder: (context, index) {
-                      final item = provider.cart[index];
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 8),
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: Colors.grey.shade200),
-                        ),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                  Text('Rs ${(item.price * item.qty).toStringAsFixed(2)}', style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600, fontSize: 12)),
-                                ],
-                              ),
-                            ),
-                            Row(
-                              children: [
-                                IconButton(
-                                  icon: const Icon(Icons.remove_circle_outline, size: 22, color: Colors.grey),
-                                  onPressed: () => provider.updateCartQty(item.cartKey, -1),
-                                ),
-                                Text('${item.qty}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                                IconButton(
-                                  icon: const Icon(Icons.add_circle_outline, size: 22, color: Colors.deepOrange),
-                                  onPressed: () {
-                                    bool success = provider.updateCartQty(item.cartKey, 1);
-                                    if (!success) {
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        const SnackBar(
-                                          content: Text('Stock limit reached! Cannot add more.'),
-                                          backgroundColor: Colors.amber,
-                                          duration: Duration(seconds: 2),
-                                        ),
-                                      );
-                                    }
-                                  },
-                                ),
-                              ],
-                            )
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-          ),
-          const Divider(),
-
-          // Extra Charges & Discount Inputs Row
-          Container(
-            padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                    decoration: InputDecoration(
-                      hintText: 'Extra Charges',
-                      hintStyle: const TextStyle(fontSize: 10),
-                      isDense: true,
-                      prefixText: 'Rs ',
-                      filled: true,
-                      fillColor: Colors.white,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
-                    ),
-                    onChanged: (val) => provider.setExtraCharges(double.tryParse(val) ?? 0.0),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Row(
+            child: SingleChildScrollView(
+              physics: const BouncingScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Order type selection (Takeaway, Dine In, Delivery)
+                  Row(
                     children: [
-                      InkWell(
-                        onTap: () => provider.setDiscount(provider.discountType == 'fixed' ? 'percentage' : 'fixed', provider.discountValue),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: Colors.purple,
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            provider.discountType == 'percentage' ? '%' : 'Rs',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 4),
-                      Expanded(
-                        child: TextField(
-                          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                          decoration: InputDecoration(
-                            hintText: 'Discount',
-                            hintStyle: const TextStyle(fontSize: 10),
-                            isDense: true,
-                            filled: true,
-                            fillColor: Colors.white,
-                            contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
-                          ),
-                          onChanged: (val) => provider.setDiscount(provider.discountType, double.tryParse(val) ?? 0.0),
-                        ),
-                      ),
+                      _orderTypeBtn(provider, 'takeaway', 'Takeaway'),
+                      const SizedBox(width: 6),
+                      _orderTypeBtn(provider, 'dine_in', 'Dine In'),
+                      const SizedBox(width: 6),
+                      _orderTypeBtn(provider, 'delivery', 'Delivery'),
                     ],
                   ),
-                ),
-              ],
-            ),
-          ),
+                  const SizedBox(height: 10),
 
-          // Totals
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Subtotal', style: TextStyle(color: Colors.grey, fontSize: 13)),
-              Text('Rs ${provider.subtotal.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Tax (10%)', style: TextStyle(color: Colors.grey, fontSize: 13)),
-              Text('Rs ${provider.tax.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-            ],
-          ),
-          if (provider.extraCharges > 0) ...[
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                const Text('Extra Charges', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                Text('Rs ${provider.extraCharges.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
-              ],
-            ),
-          ],
-          if (provider.discountAmount > 0) ...[
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Text('Discount (${provider.discountType == 'percentage' ? '${provider.discountValue}%' : 'Fixed'})', style: const TextStyle(color: Colors.green, fontSize: 13, fontWeight: FontWeight.bold)),
-                Text('-Rs ${provider.discountAmount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          ],
-          const SizedBox(height: 6),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text('Total', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-              Text('Rs ${provider.total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
-            ],
-          ),
-          const SizedBox(height: 8),
-
-          // Cash Received & Change Return Option
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.teal.shade50,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.teal.shade200),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    const Text('Cash Received & Return Change', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.teal)),
-                    if (provider.cashReceived > 0)
-                      InkWell(
-                        onTap: () => provider.setCashReceived(0.0),
-                        child: const Text('Clear', style: TextStyle(fontSize: 10, color: Colors.red, fontWeight: FontWeight.bold)),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                TextField(
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  decoration: InputDecoration(
-                    hintText: 'Enter cash received (e.g. ${provider.total.toStringAsFixed(0)})',
-                    hintStyle: const TextStyle(fontSize: 11),
-                    isDense: true,
-                    prefixText: 'Rs ',
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.teal.shade300)),
-                  ),
-                  onChanged: (val) {
-                    provider.setCashReceived(double.tryParse(val) ?? 0.0);
-                  },
-                ),
-                if (provider.cashReceived > 0) ...[
-                  const SizedBox(height: 6),
+                  // Customer Name (Optional) Field
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                    decoration: BoxDecoration(
-                      color: provider.cashReceived >= provider.total ? Colors.teal.shade700 : Colors.amber.shade800,
-                      borderRadius: BorderRadius.circular(6),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: TextFormField(
+                      initialValue: provider.customerName,
+                      decoration: InputDecoration(
+                        hintText: 'Customer Name (Optional)',
+                        hintStyle: const TextStyle(fontSize: 12),
+                        isDense: true,
+                        prefixIcon: const Icon(Icons.person_outline, size: 18, color: Colors.grey),
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      ),
+                      onChanged: (val) => provider.setCustomerInfo(name: val),
                     ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          provider.cashReceived >= provider.total ? 'Return Change:' : 'Remaining Due:',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                  ),
+
+                  // Dine In Table Selector (Desktop Grid Modal vs Android Searchable Dropdown)
+                  if (provider.orderType == 'dine_in')
+                    _buildTableSelectorWidget(context, provider, MediaQuery.of(context).size.width >= 768),
+
+                  // Delivery Fields (Phone, Address, Rider Name, Delivery Fee)
+                  if (provider.orderType == 'delivery') ...[
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: TextFormField(
+                        initialValue: provider.customerPhone,
+                        keyboardType: TextInputType.phone,
+                        decoration: InputDecoration(
+                          hintText: 'Customer Phone (e.g. 03001234567)',
+                          hintStyle: const TextStyle(fontSize: 12),
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.phone_outlined, size: 18, color: Colors.deepOrange),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
                         ),
-                        Text(
-                          provider.cashReceived >= provider.total
-                              ? 'Rs ${(provider.cashReceived - provider.total).toStringAsFixed(2)}'
-                              : 'Rs ${(provider.total - provider.cashReceived).toStringAsFixed(2)}',
-                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                        onChanged: (val) => provider.setCustomerInfo(phone: val),
+                      ),
+                    ),
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: TextFormField(
+                        initialValue: provider.deliveryAddress,
+                        maxLines: 2,
+                        decoration: InputDecoration(
+                          hintText: 'Delivery Address (Full Address)',
+                          hintStyle: const TextStyle(fontSize: 12),
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.location_on_outlined, size: 18, color: Colors.deepOrange),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                        ),
+                        onChanged: (val) => provider.setCustomerInfo(address: val),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: TextFormField(
+                              initialValue: provider.riderName,
+                              decoration: InputDecoration(
+                                hintText: 'Rider Name',
+                                hintStyle: const TextStyle(fontSize: 12),
+                                isDense: true,
+                                prefixIcon: const Icon(Icons.two_wheeler, size: 18, color: Colors.deepOrange),
+                                filled: true,
+                                fillColor: Colors.white,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                              ),
+                              onChanged: (val) => provider.setRiderName(val),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.only(bottom: 8),
+                            child: TextFormField(
+                              initialValue: provider.deliveryFee > 0 ? provider.deliveryFee.toString() : '',
+                              keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                              decoration: InputDecoration(
+                                hintText: 'Delivery Fee',
+                                hintStyle: const TextStyle(fontSize: 12),
+                                isDense: true,
+                                prefixText: 'Rs ',
+                                prefixIcon: const Icon(Icons.local_shipping_outlined, size: 18, color: Colors.deepOrange),
+                                filled: true,
+                                fillColor: Colors.white,
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                              ),
+                              onChanged: (val) => provider.setCustomerInfo(fee: double.tryParse(val) ?? 0.0),
+                            ),
+                          ),
                         ),
                       ],
                     ),
-                  )
-                ]
-              ],
+                  ],
+
+                  // Cart Items List
+                  provider.cart.isEmpty
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 16),
+                          child: Center(child: Text('No items in cart', style: TextStyle(color: Colors.grey))),
+                        )
+                      : ListView.builder(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: provider.cart.length,
+                          itemBuilder: (context, index) {
+                            final item = provider.cart[index];
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 8),
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: Colors.grey.shade200),
+                              ),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                        Text('Rs ${(item.price * item.qty).toStringAsFixed(2)}', style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600, fontSize: 12)),
+                                      ],
+                                    ),
+                                  ),
+                                  Row(
+                                    children: [
+                                      IconButton(
+                                        icon: const Icon(Icons.remove_circle_outline, size: 22, color: Colors.grey),
+                                        onPressed: () => provider.updateCartQty(item.cartKey, -1),
+                                      ),
+                                      Text('${item.qty}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                      IconButton(
+                                        icon: const Icon(Icons.add_circle_outline, size: 22, color: Colors.deepOrange),
+                                        onPressed: () {
+                                          bool success = provider.updateCartQty(item.cartKey, 1);
+                                          if (!success) {
+                                            ScaffoldMessenger.of(context).showSnackBar(
+                                              const SnackBar(
+                                                content: Text('Stock limit reached! Cannot add more.'),
+                                                backgroundColor: Colors.amber,
+                                                duration: Duration(seconds: 2),
+                                              ),
+                                            );
+                                          }
+                                        },
+                                      ),
+                                    ],
+                                  )
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                  const Divider(),
+
+                  // Extra Charges & Discount Inputs Row
+                  Container(
+                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+                    margin: const EdgeInsets.only(bottom: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade100,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              hintText: 'Extra Charges',
+                              hintStyle: const TextStyle(fontSize: 10),
+                              isDense: true,
+                              prefixText: 'Rs ',
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
+                            ),
+                            onChanged: (val) => provider.setExtraCharges(double.tryParse(val) ?? 0.0),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Row(
+                            children: [
+                              InkWell(
+                                onTap: () => provider.setDiscount(provider.discountType == 'fixed' ? 'percentage' : 'fixed', provider.discountValue),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: Colors.purple,
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    provider.discountType == 'percentage' ? '%' : 'Rs',
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              Expanded(
+                                child: TextField(
+                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                  decoration: InputDecoration(
+                                    hintText: 'Discount',
+                                    hintStyle: const TextStyle(fontSize: 10),
+                                    isDense: true,
+                                    filled: true,
+                                    fillColor: Colors.white,
+                                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                  ),
+                                  onChanged: (val) => provider.setDiscount(provider.discountType, double.tryParse(val) ?? 0.0),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Totals
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Subtotal', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                      Text('Rs ${provider.subtotal.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Tax (10%)', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                      Text('Rs ${provider.tax.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                    ],
+                  ),
+                  if (provider.extraCharges > 0) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text('Extra Charges', style: TextStyle(color: Colors.grey, fontSize: 13)),
+                        Text('Rs ${provider.extraCharges.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      ],
+                    ),
+                  ],
+                  if (provider.discountAmount > 0) ...[
+                    const SizedBox(height: 4),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Discount (${provider.discountType == 'percentage' ? '${provider.discountValue}%' : 'Fixed'})', style: const TextStyle(color: Colors.green, fontSize: 13, fontWeight: FontWeight.bold)),
+                        Text('-Rs ${provider.discountAmount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Total', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      Text('Rs ${provider.total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+
+                  // Defined Payment Methods Selector
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 8),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Payment Method', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                        const SizedBox(height: 6),
+                        SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            children: provider.availablePaymentMethods.map((method) {
+                              bool isSelected = provider.paymentMethod == method;
+                              IconData icon;
+                              if (method.toLowerCase().contains('cash')) {
+                                icon = Icons.payments_outlined;
+                              } else if (method.toLowerCase().contains('card')) {
+                                icon = Icons.credit_card;
+                              } else {
+                                icon = Icons.account_balance_wallet_outlined;
+                              }
+
+                              return Padding(
+                                padding: const EdgeInsets.only(right: 6.0),
+                                child: ChoiceChip(
+                                  selected: isSelected,
+                                  showCheckmark: false,
+                                  avatar: Icon(icon, size: 14, color: isSelected ? Colors.white : Colors.deepOrange),
+                                  label: Text(
+                                    method,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                                      color: isSelected ? Colors.white : Colors.black87,
+                                    ),
+                                  ),
+                                  selectedColor: Colors.deepOrange,
+                                  backgroundColor: Colors.white,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(10),
+                                    side: BorderSide(color: isSelected ? Colors.deepOrange : Colors.grey.shade300),
+                                  ),
+                                  onSelected: (_) => provider.setPaymentMethod(method),
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Cash Received & Change Return Option (For Cash Payments)
+                  if (provider.paymentMethod.toLowerCase().contains('cash'))
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.teal.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.teal.shade200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Cash Received & Return Change', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.teal)),
+                              if (provider.cashReceived > 0)
+                                InkWell(
+                                  onTap: () => provider.setCashReceived(0.0),
+                                  child: const Text('Clear', style: TextStyle(fontSize: 10, color: Colors.red, fontWeight: FontWeight.bold)),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          TextField(
+                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            decoration: InputDecoration(
+                              hintText: 'Enter cash received (e.g. ${provider.total.toStringAsFixed(0)})',
+                              hintStyle: const TextStyle(fontSize: 11),
+                              isDense: true,
+                              prefixText: 'Rs ',
+                              filled: true,
+                              fillColor: Colors.white,
+                              contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.teal.shade300)),
+                            ),
+                            onChanged: (val) {
+                              provider.setCashReceived(double.tryParse(val) ?? 0.0);
+                            },
+                          ),
+                          if (provider.cashReceived > 0) ...[
+                            const SizedBox(height: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: provider.cashReceived >= provider.total ? Colors.teal.shade700 : Colors.amber.shade800,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(
+                                    provider.cashReceived >= provider.total ? 'Return Change:' : 'Remaining Due:',
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                                  ),
+                                  Text(
+                                    provider.cashReceived >= provider.total
+                                        ? 'Rs ${(provider.cashReceived - provider.total).toStringAsFixed(2)}'
+                                        : 'Rs ${(provider.total - provider.cashReceived).toStringAsFixed(2)}',
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -643,7 +811,7 @@ class PosView extends StatelessWidget {
                                 }
                                 try {
                                   var order = await provider.submitOrder();
-                                  String orderIdShort = order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId;
+                                  String orderIdShort = order.displayOrderNum;
                                   if (context.mounted) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
@@ -846,6 +1014,10 @@ class PosView extends StatelessWidget {
                             ),
                             child: ListTile(
                               contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                              onTap: () {
+                                provider.loadDraft(draft);
+                                Navigator.pop(ctx);
+                              },
                               title: Text(
                                 draft.customerName,
                                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
@@ -897,7 +1069,7 @@ class PosView extends StatelessWidget {
               children: [
                 const Icon(Icons.print, color: Colors.deepOrange),
                 const SizedBox(width: 8),
-                Text('Print Order #${order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId}'),
+                Text('Print Order #${order.displayOrderNum}'),
               ],
             ),
             content: Column(
@@ -1522,5 +1694,265 @@ class PosView extends StatelessWidget {
         },
       ),
     );
+  void _showCloseRegisterDialog(BuildContext context, AppProvider provider) {
+    TextEditingController actualCashController = TextEditingController();
+    TextEditingController notesController = TextEditingController();
+
+    String todayBizDate = provider.getBusinessDate();
+    List<OrderModel> todayOrders = provider.orders.where((o) {
+      String oBizDate = provider.getBusinessDate(o.createdAt);
+      return oBizDate == todayBizDate && o.status.toLowerCase() != 'cancelled';
+    }).toList();
+
+    double cashSales = 0.0;
+    double cardSales = 0.0;
+    double otherSales = 0.0;
+    int totalOrdersCount = todayOrders.length;
+
+    for (var o in todayOrders) {
+      String p = o.paymentMethod.toLowerCase();
+      if (p.contains('cash')) {
+        cashSales += o.total;
+      } else if (p.contains('card')) {
+        cardSales += o.total;
+      } else {
+        otherSales += o.total;
+      }
+    }
+
+    double openingCash = provider.openingCash;
+    double expectedCash = openingCash + cashSales;
+
+    actualCashController.text = expectedCash.toStringAsFixed(0);
+
+    bool isSubmitting = false;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (context, setModalState) {
+          double actualCash = double.tryParse(actualCashController.text) ?? 0.0;
+          double difference = actualCash - expectedCash;
+
+          return AlertDialog(
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+            title: Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(8),
+                  decoration: BoxDecoration(
+                    color: Colors.teal.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Icon(Icons.point_of_sale_rounded, color: Colors.teal, size: 24),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Close Day / Shift Summary', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+                      Text('Business Date: $todayBizDate', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            content: SingleChildScrollView(
+              child: SizedBox(
+                width: 440,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade50,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.grey.shade200),
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Opening Cash In Drawer:', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                              Text('Rs ${openingCash.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Cash Sales:', style: TextStyle(fontSize: 12, color: Colors.teal)),
+                              Text('+ Rs ${cashSales.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.teal)),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Card Sales:', style: TextStyle(fontSize: 12, color: Colors.blue)),
+                              Text('Rs ${cardSales.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.blue)),
+                            ],
+                          ),
+                          if (otherSales > 0) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                const Text('Other Sales:', style: TextStyle(fontSize: 12, color: Colors.purple)),
+                                Text('Rs ${otherSales.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.purple)),
+                              ],
+                            ),
+                          ],
+                          const Divider(),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              const Text('Expected Cash in Drawer:', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                              Text('Rs ${expectedCash.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15, color: Colors.deepOrange)),
+                            ],
+                          ),
+                          const SizedBox(height: 2),
+                          Align(
+                            alignment: Alignment.centerRight,
+                            child: Text('Total Shift Orders: $totalOrdersCount', style: const TextStyle(fontSize: 11, color: Colors.grey)),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+
+                    const Text('Actual Cash Counted (In Drawer)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: actualCashController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      onChanged: (_) => setModalState(() {}),
+                      decoration: InputDecoration(
+                        prefixText: 'Rs ',
+                        hintText: 'Enter total physical cash in drawer',
+                        isDense: true,
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: difference == 0
+                            ? Colors.green.shade50
+                            : (difference > 0 ? Colors.blue.shade50 : Colors.red.shade50),
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: difference == 0
+                              ? Colors.green.shade300
+                              : (difference > 0 ? Colors.blue.shade300 : Colors.red.shade300),
+                        ),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            difference == 0
+                                ? 'Cash Drawer Perfectly Balanced'
+                                : (difference > 0 ? 'Cash Surplus (Over):' : 'Cash Shortage (Short):'),
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 11,
+                              color: difference == 0
+                                  ? Colors.green.shade800
+                                  : (difference > 0 ? Colors.blue.shade900 : Colors.red.shade900),
+                            ),
+                          ),
+                          Text(
+                            difference == 0
+                                ? 'Rs 0.00'
+                                : 'Rs ${difference.abs().toStringAsFixed(2)}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: difference == 0
+                                  ? Colors.green.shade800
+                                  : (difference > 0 ? Colors.blue.shade900 : Colors.red.shade900),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    const Text('Closing Notes / Comments (Optional)', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                    const SizedBox(height: 4),
+                    TextField(
+                      controller: notesController,
+                      maxLines: 2,
+                      decoration: InputDecoration(
+                        hintText: 'e.g. Handed over cash to manager...',
+                        hintStyle: const TextStyle(fontSize: 11),
+                        isDense: true,
+                        filled: true,
+                        fillColor: Colors.white,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel', style: TextStyle(color: Colors.grey)),
+              ),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.teal.shade700,
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                ),
+                onPressed: isSubmitting
+                    ? null
+                    : () async {
+                        setModalState(() => isSubmitting = true);
+                        try {
+                          await provider.closeBusinessDay(
+                            actualCash: actualCash,
+                            notes: notesController.text.trim(),
+                          );
+                          if (ctx.mounted) {
+                            Navigator.pop(ctx);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('✓ Day / Shift closed successfully! Summary saved to database.'),
+                                backgroundColor: Colors.teal,
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          setModalState(() => isSubmitting = false);
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed to close shift: $e'), backgroundColor: Colors.red),
+                            );
+                          }
+                        }
+                      },
+                icon: isSubmitting
+                    ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                    : const Icon(Icons.check_circle_outline, size: 18),
+                label: Text(isSubmitting ? 'Closing Day...' : 'Confirm & Close Day', style: const TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          );
+        },
+      ),
+    );
   }
 }
+

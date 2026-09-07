@@ -25,7 +25,7 @@ class LocalDbService {
     String path = join(await getDatabasesPath(), 'dinedesk_pos.db');
     return await openDatabase(
       path,
-      version: 2,
+      version: 3,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -34,6 +34,29 @@ class LocalDbService {
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
       await _migrateOrdersTable(db);
+    }
+    if (oldVersion < 3) {
+      try {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS day_closings(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            business_date TEXT,
+            opening_cash REAL,
+            expected_cash REAL,
+            actual_cash REAL,
+            cash_difference REAL,
+            total_sales REAL,
+            cash_sales REAL,
+            card_sales REAL,
+            online_sales REAL,
+            total_expenses REAL,
+            notes TEXT,
+            closed_at TEXT
+          )
+        ''');
+      } catch (e) {
+        if (kDebugMode) print('Upgrade to v3 error: $e');
+      }
     }
   }
 
@@ -97,6 +120,25 @@ class LocalDbService {
         status TEXT
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS day_closings(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        business_date TEXT,
+        opening_cash REAL,
+        expected_cash REAL,
+        actual_cash REAL,
+        cash_difference REAL,
+        total_sales REAL,
+        cash_sales REAL,
+        card_sales REAL,
+        online_sales REAL,
+        total_expenses REAL,
+        notes TEXT,
+        closed_at TEXT
+      )
+    ''');
+  }
 
     await db.execute('''
       CREATE TABLE orders(
@@ -373,5 +415,70 @@ class LocalDbService {
     final db = await database;
     if (db == null) return;
     await db.delete('inventory', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // --- Sequential Order Numbering ---
+  Future<String> getNextLocalOrderNumber() async {
+    int maxNum = 100;
+    if (kIsWeb) {
+      for (var o in _webOrders) {
+        int? serverId = o.serverId;
+        if (serverId != null && serverId > maxNum) maxNum = serverId;
+        int? parsed = int.tryParse(o.localId);
+        if (parsed != null && parsed > maxNum) maxNum = parsed;
+      }
+      return (maxNum + 1).toString();
+    }
+    final db = await database;
+    if (db == null) return (maxNum + 1).toString();
+
+    try {
+      final List<Map<String, dynamic>> result = await db.rawQuery(
+        "SELECT MAX(server_id) as max_server FROM orders"
+      );
+      if (result.isNotEmpty && result.first['max_server'] != null) {
+        int maxServer = int.tryParse(result.first['max_server'].toString()) ?? 0;
+        if (maxServer > maxNum) maxNum = maxServer;
+      }
+
+      final List<Map<String, dynamic>> localOrders = await db.query('orders', columns: ['local_id']);
+      for (var row in localOrders) {
+        String lid = row['local_id']?.toString() ?? '';
+        int? parsed = int.tryParse(lid);
+        if (parsed != null && parsed > maxNum) {
+          maxNum = parsed;
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('Error calculating next local order number: $e');
+    }
+
+    return (maxNum + 1).toString();
+  }
+
+  // --- Day Closings ---
+  static final List<DayClosingModel> _webDayClosings = [];
+
+  Future<void> saveDayClosing(DayClosingModel closing) async {
+    if (kIsWeb) {
+      _webDayClosings.removeWhere((c) => c.businessDate == closing.businessDate);
+      _webDayClosings.insert(0, closing);
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+    await db.insert('day_closings', closing.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<DayClosingModel>> getDayClosings() async {
+    if (kIsWeb) return List.from(_webDayClosings);
+    final db = await database;
+    if (db == null) return [];
+    try {
+      final List<Map<String, dynamic>> maps = await db.query('day_closings', orderBy: 'id DESC');
+      return maps.map((m) => DayClosingModel.fromJson(m)).toList();
+    } catch (e) {
+      return [];
+    }
   }
 }

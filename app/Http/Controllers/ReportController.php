@@ -17,22 +17,50 @@ class ReportController extends Controller
         $restaurant = auth()->user()->restaurant;
         $currencySymbol = $restaurant->currency_symbol ?? '$';
         
+        $businessDate = $restaurant->getBusinessDate();
+        $openStr = $restaurant->opening_time ?? '11:00';
+        $closeStr = $restaurant->closing_time ?? '04:00';
+
+        try {
+            $openDt = Carbon::parse($openStr);
+            $openH = $openDt->hour;
+            $openM = $openDt->minute;
+        } catch (\Throwable $e) {
+            $openH = 11;
+            $openM = 0;
+        }
+
+        try {
+            $closeDt = Carbon::parse($closeStr);
+            $closeH = $closeDt->hour;
+            $closeM = $closeDt->minute;
+        } catch (\Throwable $e) {
+            $closeH = 4;
+            $closeM = 0;
+        }
+
         $range = $request->query('range', 'today'); // today, week, month, year, all, custom
-        $startDateParam = $request->query('start_date', Carbon::today()->format('Y-m-d'));
-        $endDateParam = $request->query('end_date', Carbon::today()->format('Y-m-d'));
+        $startDateParam = $request->query('start_date', $businessDate->format('Y-m-d'));
+        $endDateParam = $request->query('end_date', $businessDate->format('Y-m-d'));
 
         if ($range === 'custom' && $startDateParam && $endDateParam) {
-            $queryStart = Carbon::parse($startDateParam)->startOfDay();
-            $queryEnd = Carbon::parse($endDateParam)->endOfDay();
+            $sDate = Carbon::parse($startDateParam);
+            $eDate = Carbon::parse($endDateParam);
+            $queryStart = $sDate->copy()->setTime($openH, $openM, 0);
+            $queryEnd = $eDate->copy()->addDay()->setTime($openH, $openM, 0)->subSecond();
         } else {
-            $queryStart = match($range) {
-                'today' => Carbon::today(),
-                'week' => Carbon::now()->startOfWeek(),
-                'month' => Carbon::now()->startOfMonth(),
-                'year' => Carbon::now()->startOfYear(),
-                default => Carbon::createFromTimestamp(0),
-            };
-            $queryEnd = Carbon::now()->endOfDay();
+            if ($range === 'today') {
+                $queryStart = $businessDate->copy()->setTime($openH, $openM, 0);
+                $queryEnd = $businessDate->copy()->addDay()->setTime($openH, $openM, 0)->subSecond();
+            } else {
+                $queryStart = match($range) {
+                    'week' => Carbon::now()->startOfWeek(),
+                    'month' => Carbon::now()->startOfMonth(),
+                    'year' => Carbon::now()->startOfYear(),
+                    default => Carbon::createFromTimestamp(0),
+                };
+                $queryEnd = Carbon::now()->endOfDay();
+            }
         }
 
         // Orders Query
@@ -42,9 +70,26 @@ class ReportController extends Controller
 
         $grossSales = (clone $ordersQuery)->sum('total');
         $orderCount = (clone $ordersQuery)->count();
-        $cashSales = (clone $ordersQuery)->where('notes', 'like', '%Cash%')->sum('total');
-        $cardSales = (clone $ordersQuery)->where('notes', 'like', '%Card%')->sum('total');
-        $qrSales = (clone $ordersQuery)->where('notes', 'like', '%QR%')->sum('total');
+        $cashSales = (clone $ordersQuery)->where(function($q) {
+            $q->where('payment_method', 'like', '%Cash%')
+              ->orWhere('notes', 'like', '%Cash%');
+        })->sum('total');
+
+        $cardSales = (clone $ordersQuery)->where(function($q) {
+            $q->where('payment_method', 'like', '%Card%')
+              ->orWhere('notes', 'like', '%Card%');
+        })->sum('total');
+
+        $qrSales = (clone $ordersQuery)->where(function($q) {
+            $q->where('payment_method', 'like', '%QR%')
+              ->orWhere('payment_method', 'like', '%EasyPaisa%')
+              ->orWhere('payment_method', 'like', '%JazzCash%')
+              ->orWhere('payment_method', 'like', '%Online%')
+              ->orWhere('notes', 'like', '%QR%')
+              ->orWhere('notes', 'like', '%EasyPaisa%')
+              ->orWhere('notes', 'like', '%JazzCash%')
+              ->orWhere('notes', 'like', '%Online%');
+        })->sum('total');
 
         // COGS Query (Cost of Goods Sold)
         $cogs = OrderItem::whereHas('order', function ($q) use ($restaurantId, $queryStart, $queryEnd) {

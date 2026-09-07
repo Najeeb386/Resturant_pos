@@ -10,13 +10,11 @@ class DashboardView extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = Provider.of<AppProvider>(context);
 
-    // Filter today's orders (matching Web Dashboard logic)
-    DateTime now = DateTime.now();
+    // Filter today's operational business date orders
+    String currentBizDate = provider.getBusinessDate();
     List<OrderModel> todayOrders = provider.orders.where((o) {
       if (o.status == 'cancelled') return false;
-      DateTime? dt = DateTime.tryParse(o.createdAt);
-      if (dt == null) return true;
-      return dt.year == now.year && dt.month == now.month && dt.day == now.day;
+      return provider.getBusinessDate(o.createdAt) == currentBizDate;
     }).toList();
 
     double todaySales = todayOrders.fold(0.0, (sum, o) => sum + o.total);
@@ -186,7 +184,7 @@ class DashboardView extends StatelessWidget {
                     itemCount: provider.orders.length > 5 ? 5 : provider.orders.length,
                     itemBuilder: (context, index) {
                       final order = provider.orders[index];
-                      String orderIdShort = order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId;
+                      String orderIdShort = order.displayOrderNum;
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 8),

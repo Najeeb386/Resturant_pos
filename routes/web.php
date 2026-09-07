@@ -175,6 +175,7 @@ Route::middleware('auth')->group(function () {
     
     Route::get('/settings/profile', [\App\Http\Controllers\RestaurantProfileController::class, 'edit'])->name('profile.edit');
     Route::post('/settings/profile', [\App\Http\Controllers\RestaurantProfileController::class, 'update'])->name('profile.update');
+    Route::post('/settings/password', [\App\Http\Controllers\RestaurantProfileController::class, 'changePassword'])->name('profile.password');
 
     Route::resource('staff', \App\Http\Controllers\StaffController::class)->except(['create', 'show', 'edit']);
 

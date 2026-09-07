@@ -288,9 +288,20 @@ class OrderModel {
     'payment_status': paymentStatus,
     'status': status,
     'synced': synced ? 1 : 0,
+    'is_updated': isUpdated ? 1 : 0,
     'created_at': createdAt,
     'items': items.map((i) => i.toJson()).toList(),
   };
+
+  String get displayOrderNum {
+    if (serverId != null && serverId! > 0) {
+      return '$serverId';
+    }
+    if (localId.startsWith('OFF-')) {
+      return localId.replaceFirst('OFF-', '');
+    }
+    return localId;
+  }
 }
 
 class InventoryModel {
@@ -362,5 +373,71 @@ class ExpenseModel {
     'category': category,
     'date': date,
     'notes': notes,
+  };
+}
+
+class DayClosingModel {
+  final int? id;
+  final String businessDate;
+  final double openingCash;
+  final double expectedCash;
+  final double actualCash;
+  final double cashDifference;
+  final double totalSales;
+  final double cashSales;
+  final double cardSales;
+  final double onlineSales;
+  final double totalExpenses;
+  final String? notes;
+  final String? closedAt;
+
+  DayClosingModel({
+    this.id,
+    required this.businessDate,
+    this.openingCash = 0.0,
+    this.expectedCash = 0.0,
+    required this.actualCash,
+    this.cashDifference = 0.0,
+    this.totalSales = 0.0,
+    this.cashSales = 0.0,
+    this.cardSales = 0.0,
+    this.onlineSales = 0.0,
+    this.totalExpenses = 0.0,
+    this.notes,
+    this.closedAt,
+  });
+
+  factory DayClosingModel.fromJson(Map<String, dynamic> json) {
+    return DayClosingModel(
+      id: json['id'],
+      businessDate: json['business_date'] ?? '',
+      openingCash: double.tryParse(json['opening_cash']?.toString() ?? '0') ?? 0.0,
+      expectedCash: double.tryParse(json['expected_cash']?.toString() ?? '0') ?? 0.0,
+      actualCash: double.tryParse(json['actual_cash']?.toString() ?? '0') ?? 0.0,
+      cashDifference: double.tryParse(json['cash_difference']?.toString() ?? '0') ?? 0.0,
+      totalSales: double.tryParse(json['total_sales']?.toString() ?? '0') ?? 0.0,
+      cashSales: double.tryParse(json['cash_sales']?.toString() ?? '0') ?? 0.0,
+      cardSales: double.tryParse(json['card_sales']?.toString() ?? '0') ?? 0.0,
+      onlineSales: double.tryParse(json['online_sales']?.toString() ?? '0') ?? 0.0,
+      totalExpenses: double.tryParse(json['total_expenses']?.toString() ?? '0') ?? 0.0,
+      notes: json['notes'],
+      closedAt: json['closed_at'] ?? json['created_at'],
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'business_date': businessDate,
+    'opening_cash': openingCash,
+    'expected_cash': expectedCash,
+    'actual_cash': actualCash,
+    'cash_difference': cashDifference,
+    'total_sales': totalSales,
+    'cash_sales': cashSales,
+    'card_sales': cardSales,
+    'online_sales': onlineSales,
+    'total_expenses': totalExpenses,
+    'notes': notes,
+    'closed_at': closedAt,
   };
 }

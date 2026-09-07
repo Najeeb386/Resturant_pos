@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
+import 'onboarding_view.dart';
 
 class SettingsView extends StatefulWidget {
   const SettingsView({super.key});
@@ -22,6 +23,19 @@ class _SettingsViewState extends State<SettingsView> {
   late TextEditingController _customPaymentController;
   late TextEditingController _headerMsgController;
   late TextEditingController _footerMsgController;
+
+  late TextEditingController _openingTimeController;
+  late TextEditingController _closingTimeController;
+  late TextEditingController _openingCashController;
+
+  final TextEditingController _currentPassController = TextEditingController();
+  final TextEditingController _newPassController = TextEditingController();
+  final TextEditingController _confirmPassController = TextEditingController();
+
+  bool _obscureCurrent = true;
+  bool _obscureNew = true;
+  bool _obscureConfirm = true;
+  bool _isChangingPassword = false;
 
   late String _selectedColor;
   late bool _bypassKitchen;
@@ -53,6 +67,10 @@ class _SettingsViewState extends State<SettingsView> {
     _customPaymentController = TextEditingController();
     _headerMsgController = TextEditingController(text: provider.receiptHeaderMessage);
     _footerMsgController = TextEditingController(text: provider.receiptFooterMessage);
+
+    _openingTimeController = TextEditingController(text: provider.openingTime);
+    _closingTimeController = TextEditingController(text: provider.closingTime);
+    _openingCashController = TextEditingController(text: provider.openingCash.toStringAsFixed(2));
 
     _selectedColor = provider.themeColor;
     _bypassKitchen = provider.bypassKitchen;
@@ -330,7 +348,30 @@ class _SettingsViewState extends State<SettingsView> {
             ),
             const SizedBox(height: 20),
 
-            // 6. Receipt Settings Card
+            // 6. Operating Hours & Shift Timings Card
+            _buildSectionCard(
+              title: 'Operating Hours & Shift Cutoff',
+              icon: Icons.access_time_filled,
+              children: [
+                const Text(
+                  'Set your daily opening and closing hours. Overnight shifts (e.g. 11:00 AM to 04:00 AM) automatically keep sales under the correct operational Business Day.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(child: _buildTextField('Opening Time (e.g. 11:00)', _openingTimeController, '11:00')),
+                    const SizedBox(width: 12),
+                    Expanded(child: _buildTextField('Closing Time (e.g. 04:00)', _closingTimeController, '04:00')),
+                    const SizedBox(width: 12),
+                    Expanded(child: _buildTextField('Opening Float Cash (Rs)', _openingCashController, '0.00')),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 7. Receipt Settings Card
             _buildSectionCard(
               title: 'Receipt Settings',
               icon: Icons.receipt,
@@ -340,9 +381,161 @@ class _SettingsViewState extends State<SettingsView> {
                 _buildTextField('Receipt Footer Message', _footerMsgController, 'e.g. Thank you for dining with us!'),
               ],
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
 
-            // 7. Save Changes Main Button
+            // 8. Security & Account Credentials (Change Password) Card
+            _buildSectionCard(
+              title: 'Security & Account Credentials',
+              icon: Icons.security,
+              children: [
+                const Text('Update your cashier / manager account password for terminal access.', style: TextStyle(fontSize: 12, color: Colors.grey)),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _currentPassController,
+                  obscureText: _obscureCurrent,
+                  decoration: InputDecoration(
+                    labelText: 'Current Password',
+                    isDense: true,
+                    prefixIcon: const Icon(Icons.lock_outline, size: 18),
+                    suffixIcon: IconButton(
+                      icon: Icon(_obscureCurrent ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18, color: Colors.grey),
+                      onPressed: () => setState(() => _obscureCurrent = !_obscureCurrent),
+                    ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _newPassController,
+                        obscureText: _obscureNew,
+                        decoration: InputDecoration(
+                          labelText: 'New Password',
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.lock_reset, size: 18),
+                          suffixIcon: IconButton(
+                            icon: Icon(_obscureNew ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18, color: Colors.grey),
+                            onPressed: () => setState(() => _obscureNew = !_obscureNew),
+                          ),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: _confirmPassController,
+                        obscureText: _obscureConfirm,
+                        decoration: InputDecoration(
+                          labelText: 'Confirm New Password',
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.check_circle_outline, size: 18),
+                          suffixIcon: IconButton(
+                            icon: Icon(_obscureConfirm ? Icons.visibility_outlined : Icons.visibility_off_outlined, size: 18, color: Colors.grey),
+                            onPressed: () => setState(() => _obscureConfirm = !_obscureConfirm),
+                          ),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: ElevatedButton.icon(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.deepOrange,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                    ),
+                    icon: _isChangingPassword
+                        ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                        : const Icon(Icons.key, size: 16),
+                    label: const Text('Update Password', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                    onPressed: _isChangingPassword
+                        ? null
+                        : () async {
+                            String curr = _currentPassController.text.trim();
+                            String np = _newPassController.text.trim();
+                            String cp = _confirmPassController.text.trim();
+
+                            if (curr.isEmpty) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter current password'), backgroundColor: Colors.amber));
+                              return;
+                            }
+                            if (np.length < 6) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('New password must be at least 6 characters'), backgroundColor: Colors.amber));
+                              return;
+                            }
+                            if (np != cp) {
+                              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('New passwords do not match'), backgroundColor: Colors.amber));
+                              return;
+                            }
+
+                            setState(() => _isChangingPassword = true);
+                            try {
+                              var res = await provider.changePassword(curr, np);
+                              if (res['success'] == true || res['status'] == 'success') {
+                                _currentPassController.clear();
+                                _newPassController.clear();
+                                _confirmPassController.clear();
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(content: Text('✓ ${res['message'] ?? 'Password updated successfully!'}'), backgroundColor: Colors.green),
+                                  );
+                                }
+                              } else {
+                                throw Exception(res['message'] ?? 'Failed to update password');
+                              }
+                            } catch (e) {
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(content: Text('Error: ${e.toString().replaceFirst('Exception: ', '')}'), backgroundColor: Colors.red),
+                                );
+                              }
+                            } finally {
+                              if (mounted) setState(() => _isChangingPassword = false);
+                            }
+                          },
+                  ),
+                )
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // 9. App Info & Onboarding Tour Card
+            _buildSectionCard(
+              title: 'App Info & Feature Intro',
+              icon: Icons.info_outline,
+              children: [
+                const Text(
+                  'Review the DineDesk POS system features, kitchen workflow guide, and start screens.',
+                  style: TextStyle(fontSize: 12, color: Colors.grey),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Colors.deepOrange,
+                    side: const BorderSide(color: Colors.deepOrange),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                  ),
+                  icon: const Icon(Icons.play_circle_outline, size: 18),
+                  label: const Text('View DineDesk Feature Intro Tour', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const OnboardingView()),
+                    );
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+
+            // Save Changes Main Button
             SizedBox(
               width: double.infinity,
               height: 52,
@@ -369,12 +562,15 @@ class _SettingsViewState extends State<SettingsView> {
                     bypassKitchen: _bypassKitchen,
                     headerMsg: _headerMsgController.text.trim(),
                     footerMsg: _footerMsgController.text.trim(),
+                    openingTime: _openingTimeController.text.trim(),
+                    closingTime: _closingTimeController.text.trim(),
+                    openingCash: double.tryParse(_openingCashController.text.trim()) ?? 0.0,
                   );
 
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('✓ Restaurant profile settings updated & synced to server!'),
+                        content: Text('✓ Restaurant profile & operating hours updated & synced to server!'),
                         backgroundColor: Colors.green,
                         duration: Duration(seconds: 2),
                       ),

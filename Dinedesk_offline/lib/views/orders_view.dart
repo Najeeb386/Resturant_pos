@@ -52,7 +52,7 @@ class _OrdersViewState extends State<OrdersView> {
                     itemCount: filteredOrders.length,
                     itemBuilder: (context, index) {
                       final order = filteredOrders[index];
-                      String orderIdShort = order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId;
+                      String orderIdShort = order.displayOrderNum;
 
                       return Card(
                         margin: const EdgeInsets.only(bottom: 12),
@@ -142,7 +142,7 @@ class _OrdersViewState extends State<OrdersView> {
   }
 
   void _showOrderActionsModal(BuildContext context, AppProvider provider, OrderModel order) {
-    String orderIdShort = order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId;
+    String orderIdShort = order.displayOrderNum;
 
     showModalBottomSheet(
       context: context,
@@ -234,7 +234,7 @@ class _OrdersViewState extends State<OrdersView> {
           return AlertDialog(
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
             title: Text(
-              'Edit Order #${order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId}',
+              'Edit Order #${order.displayOrderNum}',
               textAlign: TextAlign.center,
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
@@ -401,7 +401,7 @@ class _OrdersViewState extends State<OrdersView> {
   }
 
   void _showReceiptDialog(BuildContext context, OrderModel order) {
-    String orderIdShort = order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId;
+    String orderIdShort = order.displayOrderNum;
 
     showDialog(
       context: context,

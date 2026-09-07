@@ -136,6 +136,29 @@ class MobileSyncController extends Controller
                     $tax = $offlineOrder['tax'] ?? $existingOrder->tax;
                     $total = $offlineOrder['total'] ?? $existingOrder->total;
 
+                    $hasNewItems = false;
+                    if (isset($offlineOrder['items']) && is_array($offlineOrder['items'])) {
+                        $existingItemIds = $existingOrder->orderItems->pluck('menu_item_id')->toArray();
+                        foreach ($offlineOrder['items'] as $item) {
+                            $menuItemId = $item['menu_item_id'] ?? $item['id'];
+                            if (!in_array($menuItemId, $existingItemIds) || !empty($item['is_new'])) {
+                                $hasNewItems = true;
+                                break;
+                            }
+                        }
+                    }
+
+                    $isUpdatedValue = false;
+                    if (array_key_exists('is_updated', $offlineOrder)) {
+                        $isUpdatedValue = filter_var($offlineOrder['is_updated'], FILTER_VALIDATE_BOOLEAN);
+                    } else {
+                        $isUpdatedValue = $hasNewItems;
+                    }
+
+                    if (($offlineOrder['payment_status'] ?? '') === 'paid' && !$hasNewItems) {
+                        $isUpdatedValue = false;
+                    }
+
                     $existingOrder->update([
                         'subtotal' => $subtotal,
                         'tax' => $tax,
@@ -148,7 +171,7 @@ class MobileSyncController extends Controller
                         'status' => $offlineOrder['status'] ?? $existingOrder->status,
                         'payment_status' => $offlineOrder['payment_status'] ?? $existingOrder->payment_status,
                         'rider_name' => $offlineOrder['rider_name'] ?? $existingOrder->rider_name,
-                        'is_updated' => true,
+                        'is_updated' => $isUpdatedValue,
                     ]);
 
                     if (isset($offlineOrder['items']) && is_array($offlineOrder['items'])) {
@@ -439,6 +462,9 @@ class MobileSyncController extends Controller
         if ($request->has('kitchen_bypass')) $data['kitchen_bypass'] = $request->kitchen_bypass;
         if ($request->has('receipt_header')) $data['receipt_header'] = $request->receipt_header;
         if ($request->has('receipt_footer')) $data['receipt_footer'] = $request->receipt_footer;
+        if ($request->has('opening_time')) $data['opening_time'] = $request->opening_time;
+        if ($request->has('closing_time')) $data['closing_time'] = $request->closing_time;
+        if ($request->has('opening_cash')) $data['opening_cash'] = $request->opening_cash;
 
         if (!empty($data)) {
             $restaurant->update($data);
@@ -448,6 +474,67 @@ class MobileSyncController extends Controller
             'success' => true,
             'message' => 'Restaurant settings updated successfully.',
             'restaurant' => $restaurant->fresh(),
+        ]);
+    }
+
+    public function closeShift(Request $request)
+    {
+        $user = $request->user();
+        $restaurantId = $user->restaurant_id;
+
+        $request->validate([
+            'business_date' => 'required',
+            'opening_cash' => 'nullable|numeric',
+            'expected_cash' => 'nullable|numeric',
+            'actual_cash' => 'required|numeric',
+            'cash_difference' => 'nullable|numeric',
+            'total_sales' => 'nullable|numeric',
+            'cash_sales' => 'nullable|numeric',
+            'card_sales' => 'nullable|numeric',
+            'online_sales' => 'nullable|numeric',
+            'total_expenses' => 'nullable|numeric',
+            'notes' => 'nullable|string',
+        ]);
+
+        $dayClosing = \App\Models\DayClosing::create([
+            'restaurant_id' => $restaurantId,
+            'user_id' => $user->id,
+            'business_date' => $request->business_date,
+            'opened_at' => $request->opened_at ?? now(),
+            'closed_at' => now(),
+            'opening_cash' => $request->opening_cash ?? 0.00,
+            'expected_cash' => $request->expected_cash ?? 0.00,
+            'actual_cash' => $request->actual_cash,
+            'cash_difference' => $request->cash_difference ?? ($request->actual_cash - ($request->expected_cash ?? 0)),
+            'total_sales' => $request->total_sales ?? 0.00,
+            'cash_sales' => $request->cash_sales ?? 0.00,
+            'card_sales' => $request->card_sales ?? 0.00,
+            'online_sales' => $request->online_sales ?? 0.00,
+            'total_expenses' => $request->total_expenses ?? 0.00,
+            'notes' => $request->notes,
+            'status' => 'closed',
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Business day / shift register closed successfully.',
+            'day_closing' => $dayClosing,
+        ]);
+    }
+
+    public function getShiftHistory(Request $request)
+    {
+        $user = $request->user();
+        $restaurantId = $user->restaurant_id;
+
+        $closings = \App\Models\DayClosing::where('restaurant_id', $restaurantId)
+            ->latest('business_date')
+            ->limit(30)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'day_closings' => $closings,
         ]);
     }
 }

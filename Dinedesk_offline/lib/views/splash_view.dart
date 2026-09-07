@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/app_provider.dart';
 import '../services/api_service.dart';
 import 'login_view.dart';
 import 'main_view.dart';
+import 'onboarding_view.dart';
 
 class SplashView extends StatefulWidget {
   const SplashView({super.key});
@@ -22,6 +24,10 @@ class _SplashViewState extends State<SplashView> {
   Future<void> _navigateToNext() async {
     await ApiService.initUrl();
     bool loggedIn = await ApiService.isLoggedIn();
+
+    final prefs = await SharedPreferences.getInstance();
+    bool hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
+
     await Future.delayed(const Duration(seconds: 1));
 
     if (mounted) {
@@ -31,6 +37,11 @@ class _SplashViewState extends State<SplashView> {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const MainView()),
+        );
+      } else if (!hasSeenOnboarding) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const OnboardingView()),
         );
       } else {
         Navigator.pushReplacement(

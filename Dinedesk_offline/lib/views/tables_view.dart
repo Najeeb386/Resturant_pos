@@ -724,40 +724,47 @@ class _TablesViewState extends State<TablesView> {
               if (isOccupied && openBill != null) ...[
                 const Text('Current Open Bill Summary:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.grey)),
                 const SizedBox(height: 8),
-                Container(
-                  constraints: const BoxConstraints(maxHeight: 140),
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade50,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: Colors.grey.shade200),
-                  ),
-                  child: ListView.builder(
-                    shrinkWrap: true,
-                    itemCount: openBill.items.length,
-                    itemBuilder: (ctx, i) {
-                      final item = openBill!.items[i];
-                      return Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 2.0),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Expanded(
-                              child: Text(
-                                '${item.qty}x ${item.name}',
-                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
+                InkWell(
+                  onTap: () {
+                    Navigator.pop(dialogCtx);
+                    provider.loadDraft(openBill!);
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    constraints: const BoxConstraints(maxHeight: 140),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.grey.shade200),
+                    ),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: openBill.items.length,
+                      itemBuilder: (ctx, i) {
+                        final item = openBill!.items[i];
+                        return Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2.0),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${item.qty}x ${item.name}',
+                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
                               ),
-                            ),
-                            Text(
-                              '${provider.currencySymbol}${(item.price * item.qty).toStringAsFixed(0)}',
-                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
+                              Text(
+                                '${provider.currencySymbol}${(item.price * item.qty).toStringAsFixed(0)}',
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -971,7 +978,7 @@ class _TablesViewState extends State<TablesView> {
               children: [
                 const Icon(Icons.print, color: Colors.deepOrange),
                 const SizedBox(width: 8),
-                Text('Print Order #${order.localId.length >= 4 ? order.localId.substring(order.localId.length - 4) : order.localId}'),
+                Text('Print Order #${order.displayOrderNum}'),
               ],
             ),
             content: Column(
