@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
 import '../models/models.dart';
+import '../services/printer_service.dart';
 
 class OrdersView extends StatefulWidget {
   const OrdersView({super.key});
@@ -207,7 +208,7 @@ class _OrdersViewState extends State<OrdersView> {
               ),
               onPressed: () {
                 Navigator.pop(context);
-                _showReceiptDialog(context, order);
+                PrinterService.showPrintPreview(context, order, provider);
               },
               icon: const Icon(Icons.receipt_long, color: Colors.blue),
               label: const Text('View Receipt / Bill', style: TextStyle(color: Colors.blue, fontWeight: FontWeight.bold)),

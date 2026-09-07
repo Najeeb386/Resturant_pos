@@ -312,6 +312,7 @@ class ApiService {
     String? openingTime,
     String? closingTime,
     double? openingCash,
+    Map<String, dynamic>? kotSettings,
   }) async {
     try {
       await initUrl();
@@ -333,6 +334,7 @@ class ApiService {
         if (openingTime != null) 'opening_time': openingTime,
         if (closingTime != null) 'closing_time': closingTime,
         if (openingCash != null) 'opening_cash': openingCash,
+        if (kotSettings != null) 'kot_settings': kotSettings,
       };
 
       final response = await http.post(

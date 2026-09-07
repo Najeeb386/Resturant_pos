@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
@@ -804,10 +803,7 @@ class _TablesViewState extends State<TablesView> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                     ),
                     onPressed: () {
-                      Uint8List printData = PrinterService.buildPrintBytes(openBill!, provider, option: PrintOption.kotOnly);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('🖨️ Kitchen Order Ticket (KOT) sent to printer!'), backgroundColor: Colors.purple),
-                      );
+                      PrinterService.showPrintPreview(context, openBill!, provider);
                     },
                     icon: const Icon(Icons.print, color: Colors.purple),
                     label: const Text('Print KOT (Kitchen Ticket)', style: TextStyle(color: Colors.purple, fontWeight: FontWeight.bold)),
@@ -966,80 +962,7 @@ class _TablesViewState extends State<TablesView> {
   }
 
   void _showPrintOptionsDialog(BuildContext context, OrderModel order, AppProvider provider) {
-    PrintOption selectedOption = PrintOption.both;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Row(
-              children: [
-                const Icon(Icons.print, color: Colors.deepOrange),
-                const SizedBox(width: 8),
-                Text('Print Order #${order.displayOrderNum}'),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Select thermal printing option:', style: TextStyle(fontSize: 13, color: Colors.grey)),
-                const SizedBox(height: 12),
-                RadioListTile<PrintOption>(
-                  title: const Text('Both (Receipt + KOT)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  subtitle: const Text('Prints Receipt -> Cuts Paper -> Prints KOT'),
-                  value: PrintOption.both,
-                  groupValue: selectedOption,
-                  activeColor: Colors.deepOrange,
-                  onChanged: (val) => setModalState(() => selectedOption = val!),
-                ),
-                RadioListTile<PrintOption>(
-                  title: const Text('Receipt Only', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  subtitle: const Text('Customer receipt with ESC/POS paper cut'),
-                  value: PrintOption.receiptOnly,
-                  groupValue: selectedOption,
-                  activeColor: Colors.deepOrange,
-                  onChanged: (val) => setModalState(() => selectedOption = val!),
-                ),
-                RadioListTile<PrintOption>(
-                  title: const Text('KOT Only', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  subtitle: const Text('Kitchen ticket with ESC/POS paper cut'),
-                  value: PrintOption.kotOnly,
-                  groupValue: selectedOption,
-                  activeColor: Colors.deepOrange,
-                  onChanged: (val) => setModalState(() => selectedOption = val!),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Skip Print', style: TextStyle(color: Colors.grey)),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepOrange,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                onPressed: () {
-                  Uint8List printBytes = PrinterService.buildPrintBytes(order, provider, option: selectedOption);
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Sent ${selectedOption.name.toUpperCase()} print job (${printBytes.length} bytes) with paper cut!'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.print, color: Colors.white, size: 18),
-                label: const Text('Print Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+    PrinterService.showPrintPreview(context, order, provider);
   }
 
   Widget _statusBadge(String text, Color textColor, Color bgColor) {

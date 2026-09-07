@@ -11,10 +11,15 @@ class DashboardView extends StatelessWidget {
     final provider = Provider.of<AppProvider>(context);
 
     // Filter today's operational business date orders
-    String currentBizDate = provider.getBusinessDate();
+    DateTime currentBizDate = provider.getBusinessDate();
     List<OrderModel> todayOrders = provider.orders.where((o) {
       if (o.status == 'cancelled') return false;
-      return provider.getBusinessDate(o.createdAt) == currentBizDate;
+      DateTime? dt = DateTime.tryParse(o.createdAt);
+      if (dt == null) return false;
+      DateTime orderBizDate = provider.getBusinessDate(timestamp: dt);
+      return orderBizDate.year == currentBizDate.year &&
+          orderBizDate.month == currentBizDate.month &&
+          orderBizDate.day == currentBizDate.day;
     }).toList();
 
     double todaySales = todayOrders.fold(0.0, (sum, o) => sum + o.total);
@@ -26,6 +31,7 @@ class DashboardView extends StatelessWidget {
     List<Map<String, dynamic>> weeklySales = [];
     double maxSales = 100.0;
 
+    DateTime now = DateTime.now();
     for (int i = 6; i >= 0; i--) {
       DateTime date = now.subtract(Duration(days: i));
       String dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1];

@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/models.dart';
@@ -91,6 +93,7 @@ class AppProvider extends ChangeNotifier {
   String _closingTime = '04:00';
   double _openingCash = 0.0;
   List<DayClosingModel> _dayClosings = [];
+  Map<String, dynamic>? _kotSettings;
 
   // Getters for Restaurant Settings
   String get restaurantLogo => _restaurantLogo;
@@ -111,6 +114,7 @@ class AppProvider extends ChangeNotifier {
   String get closingTime => _closingTime;
   double get openingCash => _openingCash;
   List<DayClosingModel> get dayClosings => _dayClosings;
+  Map<String, dynamic>? get kotSettings => _kotSettings;
 
   double get subtotal => _cart.fold(0, (sum, i) => sum + (i.price * i.qty));
   double get tax => subtotal * (_taxPercentage / 100.0);
@@ -130,8 +134,6 @@ class AppProvider extends ChangeNotifier {
     
     int openH = 11;
     int openM = 0;
-    int closeH = 4;
-    int closeM = 0;
 
     int? parseHour(String str) {
       String trimmed = str.trim().toUpperCase();
@@ -161,13 +163,9 @@ class AppProvider extends ChangeNotifier {
 
     openH = parseHour(_openingTime) ?? 11;
     openM = parseMin(_openingTime);
-    closeH = parseHour(_closingTime) ?? 4;
-    closeM = parseMin(_closingTime);
 
-    if (openH > closeH || (openH == closeH && openM >= closeM)) {
-      if (time.hour < closeH || (time.hour == closeH && time.minute <= closeM)) {
-        return DateTime(time.year, time.month, time.day).subtract(const Duration(days: 1));
-      }
+    if (time.hour < openH || (time.hour == openH && time.minute < openM)) {
+      return DateTime(time.year, time.month, time.day).subtract(const Duration(days: 1));
     }
     return DateTime(time.year, time.month, time.day);
   }
@@ -190,6 +188,7 @@ class AppProvider extends ChangeNotifier {
     String? openingTime,
     String? closingTime,
     double? openingCash,
+    Map<String, dynamic>? kotSettings,
   }) async {
     if (logo != null) _restaurantLogo = logo;
     if (name != null) _restaurantName = name;
@@ -208,6 +207,7 @@ class AppProvider extends ChangeNotifier {
     if (openingTime != null) _openingTime = openingTime;
     if (closingTime != null) _closingTime = closingTime;
     if (openingCash != null) _openingCash = openingCash;
+    if (kotSettings != null) _kotSettings = kotSettings;
     notifyListeners();
 
     await ApiService.updateRestaurantSettings(
@@ -227,6 +227,7 @@ class AppProvider extends ChangeNotifier {
       openingTime: openingTime,
       closingTime: closingTime,
       openingCash: openingCash,
+      kotSettings: kotSettings ?? _kotSettings,
     );
   }
 
@@ -502,6 +503,7 @@ class AppProvider extends ChangeNotifier {
       _cart.add(CartItem(
         menuItemId: item.id,
         variantId: variant.id,
+        variantName: variant.name,
         cartKey: cartKey,
         name: name,
         price: variant.price,
@@ -637,6 +639,15 @@ class AppProvider extends ChangeNotifier {
         _openingTime = rest['opening_time'] ?? _openingTime;
         _closingTime = rest['closing_time'] ?? _closingTime;
         _openingCash = double.tryParse(rest['opening_cash']?.toString() ?? '0') ?? _openingCash;
+        if (rest['kot_settings'] != null) {
+          if (rest['kot_settings'] is Map) {
+            _kotSettings = Map<String, dynamic>.from(rest['kot_settings']);
+          } else if (rest['kot_settings'] is String) {
+            try {
+              _kotSettings = jsonDecode(rest['kot_settings']);
+            } catch (_) {}
+          }
+        }
       }
 
       if (data['tenant_subscription'] != null) {

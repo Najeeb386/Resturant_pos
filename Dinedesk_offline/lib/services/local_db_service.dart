@@ -138,7 +138,6 @@ class LocalDbService {
         closed_at TEXT
       )
     ''');
-  }
 
     await db.execute('''
       CREATE TABLE orders(
@@ -423,9 +422,9 @@ class LocalDbService {
     if (kIsWeb) {
       for (var o in _webOrders) {
         int? serverId = o.serverId;
-        if (serverId != null && serverId > maxNum) maxNum = serverId;
+        if (serverId != null && serverId > maxNum && serverId < 1000000) maxNum = serverId;
         int? parsed = int.tryParse(o.localId);
-        if (parsed != null && parsed > maxNum) maxNum = parsed;
+        if (parsed != null && parsed > maxNum && parsed < 1000000) maxNum = parsed;
       }
       return (maxNum + 1).toString();
     }
@@ -434,18 +433,18 @@ class LocalDbService {
 
     try {
       final List<Map<String, dynamic>> result = await db.rawQuery(
-        "SELECT MAX(server_id) as max_server FROM orders"
+        "SELECT MAX(server_id) as max_server FROM orders WHERE server_id < 1000000"
       );
       if (result.isNotEmpty && result.first['max_server'] != null) {
         int maxServer = int.tryParse(result.first['max_server'].toString()) ?? 0;
-        if (maxServer > maxNum) maxNum = maxServer;
+        if (maxServer > maxNum && maxServer < 1000000) maxNum = maxServer;
       }
 
       final List<Map<String, dynamic>> localOrders = await db.query('orders', columns: ['local_id']);
       for (var row in localOrders) {
         String lid = row['local_id']?.toString() ?? '';
         int? parsed = int.tryParse(lid);
-        if (parsed != null && parsed > maxNum) {
+        if (parsed != null && parsed > maxNum && parsed < 1000000) {
           maxNum = parsed;
         }
       }

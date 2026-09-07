@@ -144,6 +144,7 @@ class TableModel {
 class CartItem {
   final int menuItemId;
   final int? variantId;
+  final String? variantName;
   final String cartKey;
   final String name;
   final double price;
@@ -153,6 +154,7 @@ class CartItem {
   CartItem({
     required this.menuItemId,
     this.variantId,
+    this.variantName,
     required this.cartKey,
     required this.name,
     required this.price,
@@ -163,6 +165,7 @@ class CartItem {
   Map<String, dynamic> toJson() => {
     'menu_item_id': menuItemId,
     'variant_id': variantId,
+    'variant_name': variantName,
     'cart_key': cartKey,
     'name': name,
     'price': price,
@@ -256,6 +259,7 @@ class OrderModel {
       items: (json['items'] as List? ?? json['order_items'] as List? ?? json['orderItems'] as List? ?? []).map((i) => CartItem(
         menuItemId: i['menu_item_id'] ?? i['id'] ?? 0,
         variantId: i['variant_id'],
+        variantName: i['variant_name'] ?? (i['variant'] != null ? i['variant']['name'] : null),
         cartKey: i['cart_key'] ?? '${i['menu_item_id'] ?? i['id']}',
         name: i['menu_item'] != null && i['menu_item']['name'] != null 
             ? i['menu_item']['name'] 
@@ -299,6 +303,12 @@ class OrderModel {
     }
     if (localId.startsWith('OFF-')) {
       return localId.replaceFirst('OFF-', '');
+    }
+    if (localId.length > 8) {
+      int? parsed = int.tryParse(localId);
+      if (parsed != null && parsed > 1000000) {
+        return '${parsed % 100000}';
+      }
     }
     return localId;
   }

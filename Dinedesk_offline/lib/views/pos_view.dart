@@ -1,4 +1,3 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_provider.dart';
@@ -268,22 +267,6 @@ class PosView extends StatelessWidget {
               const Text('Current Order', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               Row(
                 children: [
-                  ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.teal.shade50,
-                      foregroundColor: Colors.teal.shade900,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(color: Colors.teal.shade300),
-                      ),
-                    ),
-                    onPressed: () => _showCloseRegisterDialog(context, provider),
-                    icon: const Icon(Icons.point_of_sale_rounded, size: 16),
-                    label: const Text('Close Day', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
-                  ),
-                  const SizedBox(width: 6),
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: provider.drafts.isNotEmpty ? Colors.purple : Colors.purple.shade50,
@@ -1057,80 +1040,7 @@ class PosView extends StatelessWidget {
   }
 
   void _showPrintOptionsDialog(BuildContext context, OrderModel order, AppProvider provider) {
-    PrintOption selectedOption = PrintOption.both;
-
-    showDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (context, setModalState) {
-          return AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-            title: Row(
-              children: [
-                const Icon(Icons.print, color: Colors.deepOrange),
-                const SizedBox(width: 8),
-                Text('Print Order #${order.displayOrderNum}'),
-              ],
-            ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text('Select thermal printing option:', style: TextStyle(fontSize: 13, color: Colors.grey)),
-                const SizedBox(height: 12),
-                RadioListTile<PrintOption>(
-                  title: const Text('Both (Receipt + KOT)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  subtitle: const Text('Prints Receipt -> Cuts Paper -> Prints KOT'),
-                  value: PrintOption.both,
-                  groupValue: selectedOption,
-                  activeColor: Colors.deepOrange,
-                  onChanged: (val) => setModalState(() => selectedOption = val!),
-                ),
-                RadioListTile<PrintOption>(
-                  title: const Text('Receipt Only', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  subtitle: const Text('Customer receipt with ESC/POS paper cut'),
-                  value: PrintOption.receiptOnly,
-                  groupValue: selectedOption,
-                  activeColor: Colors.deepOrange,
-                  onChanged: (val) => setModalState(() => selectedOption = val!),
-                ),
-                RadioListTile<PrintOption>(
-                  title: const Text('KOT Only', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  subtitle: const Text('Kitchen ticket with ESC/POS paper cut'),
-                  value: PrintOption.kotOnly,
-                  groupValue: selectedOption,
-                  activeColor: Colors.deepOrange,
-                  onChanged: (val) => setModalState(() => selectedOption = val!),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx),
-                child: const Text('Skip Print', style: TextStyle(color: Colors.grey)),
-              ),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.deepOrange,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                ),
-                onPressed: () {
-                  Uint8List printBytes = PrinterService.buildPrintBytes(order, provider, option: selectedOption);
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                      content: Text('Sent ${selectedOption.name.toUpperCase()} print job (${printBytes.length} bytes) with paper cut!'),
-                      backgroundColor: Colors.green,
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.print, color: Colors.white, size: 18),
-                label: const Text('Print Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              ),
-            ],
-          );
-        },
-      ),
-    );
+    PrinterService.showPrintPreview(context, order, provider);
   }
   Widget _buildTableSelectorWidget(BuildContext context, AppProvider provider, bool isDesktop) {
     TableModel? selectedTable;
@@ -1694,14 +1604,20 @@ class PosView extends StatelessWidget {
         },
       ),
     );
+  }
+
   void _showCloseRegisterDialog(BuildContext context, AppProvider provider) {
     TextEditingController actualCashController = TextEditingController();
     TextEditingController notesController = TextEditingController();
 
-    String todayBizDate = provider.getBusinessDate();
+    DateTime todayBizDate = provider.getBusinessDate();
     List<OrderModel> todayOrders = provider.orders.where((o) {
-      String oBizDate = provider.getBusinessDate(o.createdAt);
-      return oBizDate == todayBizDate && o.status.toLowerCase() != 'cancelled';
+      DateTime? dt = DateTime.tryParse(o.createdAt);
+      DateTime oBizDate = provider.getBusinessDate(timestamp: dt);
+      return oBizDate.year == todayBizDate.year &&
+          oBizDate.month == todayBizDate.month &&
+          oBizDate.day == todayBizDate.day &&
+          o.status.toLowerCase() != 'cancelled';
     }).toList();
 
     double cashSales = 0.0;

@@ -40,6 +40,8 @@ class _SettingsViewState extends State<SettingsView> {
   late String _selectedColor;
   late bool _bypassKitchen;
   late List<String> _paymentMethods;
+  late bool _kotEnabled;
+  late List<Map<String, dynamic>> _kotStationsList;
 
   final List<Map<String, String>> _themePresets = [
     {'name': 'Sunset Orange', 'hex': '#f97316', 'color': '0xFFF97316'},
@@ -75,6 +77,21 @@ class _SettingsViewState extends State<SettingsView> {
     _selectedColor = provider.themeColor;
     _bypassKitchen = provider.bypassKitchen;
     _paymentMethods = List.from(provider.availablePaymentMethods);
+
+    Map<String, dynamic>? ks = provider.kotSettings;
+    _kotEnabled = ks?['enabled'] == true;
+    _kotStationsList = [];
+    if (ks?['stations'] != null && ks!['stations'] is List) {
+      for (var st in (ks['stations'] as List)) {
+        if (st is Map) {
+          _kotStationsList.add({
+            'name': st['name']?.toString() ?? 'Station',
+            'is_all': st['is_all'] == true,
+            'category_ids': (st['category_ids'] as List? ?? []).map((id) => int.tryParse(id.toString()) ?? 0).toList(),
+          });
+        }
+      }
+    }
   }
 
   @override
@@ -506,31 +523,106 @@ class _SettingsViewState extends State<SettingsView> {
             ),
             const SizedBox(height: 20),
 
-            // 9. App Info & Onboarding Tour Card
+            // 9. Multiple KOT Printers / Kitchen Stations Card
             _buildSectionCard(
-              title: 'App Info & Feature Intro',
-              icon: Icons.info_outline,
+              title: 'Multiple KOT Printers / Kitchen Stations',
+              icon: Icons.print_rounded,
               children: [
-                const Text(
-                  'Review the DineDesk POS system features, kitchen workflow guide, and start screens.',
-                  style: TextStyle(fontSize: 12, color: Colors.grey),
-                ),
-                const SizedBox(height: 12),
-                OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: Colors.deepOrange,
-                    side: const BorderSide(color: Colors.deepOrange),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  activeColor: const Color(0xFFF97316),
+                  title: const Text('Enable Multi-Station KOT Printing', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                  subtitle: const Text(
+                    'Automatically split and print separate KOT tickets for different items/categories (e.g., Bar KOT, Kitchen KOT, Dessert KOT).',
+                    style: TextStyle(fontSize: 11, color: Colors.grey),
                   ),
-                  icon: const Icon(Icons.play_circle_outline, size: 18),
-                  label: const Text('View DineDesk Feature Intro Tour', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (_) => const OnboardingView()),
-                    );
-                  },
+                  value: _kotEnabled,
+                  onChanged: (val) => setState(() => _kotEnabled = val),
                 ),
+                if (_kotEnabled) ...[
+                  const Divider(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Text('Kitchen Printers / Stations:', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.deepOrange,
+                          foregroundColor: Colors.white,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        ),
+                        icon: const Icon(Icons.add, size: 16),
+                        label: const Text('Add Station', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                        onPressed: () => _showAddStationDialog(context, provider),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  if (_kotStationsList.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(color: Colors.grey.shade50, borderRadius: BorderRadius.circular(8)),
+                      child: const Text('No custom stations added yet. Default single KOT will be printed.', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                    )
+                  else
+                    ..._kotStationsList.asMap().entries.map((entry) {
+                      int idx = entry.key;
+                      var st = entry.value;
+                      String stName = st['name'];
+                      bool isAll = st['is_all'] == true;
+                      List catIds = st['category_ids'] as List;
+                      List<String> catNames = [];
+                      if (isAll) {
+                        catNames = ['All Menu Categories'];
+                      } else {
+                        for (var cid in catIds) {
+                          try {
+                            var cat = provider.categories.firstWhere((c) => c.id == cid);
+                            catNames.add(cat.name);
+                          } catch (_) {}
+                        }
+                      }
+
+                      return Container(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(Icons.soup_kitchen_outlined, color: Colors.deepOrange, size: 22),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(stName, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    catNames.isEmpty ? 'No categories assigned' : 'Items: ${catNames.join(', ')}',
+                                    style: TextStyle(fontSize: 11, color: Colors.grey.shade700),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.delete_outline, color: Colors.red, size: 20),
+                              onPressed: () {
+                                setState(() {
+                                  _kotStationsList.removeAt(idx);
+                                });
+                              },
+                            ),
+                          ],
+                        ),
+                      );
+                    }),
+                ],
               ],
             ),
             const SizedBox(height: 20),
@@ -565,12 +657,16 @@ class _SettingsViewState extends State<SettingsView> {
                     openingTime: _openingTimeController.text.trim(),
                     closingTime: _closingTimeController.text.trim(),
                     openingCash: double.tryParse(_openingCashController.text.trim()) ?? 0.0,
+                    kotSettings: {
+                      'enabled': _kotEnabled,
+                      'stations': _kotStationsList,
+                    },
                   );
 
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('✓ Restaurant profile & operating hours updated & synced to server!'),
+                        content: Text('✓ Restaurant profile, operating hours & KOT settings updated!'),
                         backgroundColor: Colors.green,
                         duration: Duration(seconds: 2),
                       ),
@@ -582,6 +678,95 @@ class _SettingsViewState extends State<SettingsView> {
             const SizedBox(height: 32),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showAddStationDialog(BuildContext context, AppProvider provider) {
+    final nameCtrl = TextEditingController();
+    bool isAll = false;
+    Set<int> selectedCatIds = {};
+
+    showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            title: const Text('Add Kitchen Printer / Station', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            content: SizedBox(
+              width: 380,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    TextField(
+                      controller: nameCtrl,
+                      decoration: InputDecoration(
+                        labelText: 'Station Name (e.g. Bar, Main Kitchen, Drinks)',
+                        isDense: true,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('All Categories (Print All Items)', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                      value: isAll,
+                      onChanged: (val) {
+                        setDialogState(() => isAll = val ?? false);
+                      },
+                    ),
+                    if (!isAll) ...[
+                      const Text('Select assigned categories for this station:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Colors.black87)),
+                      const SizedBox(height: 6),
+                      ...provider.categories.map((cat) {
+                        bool checked = selectedCatIds.contains(cat.id);
+                        return CheckboxListTile(
+                          dense: true,
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(cat.name, style: const TextStyle(fontSize: 12)),
+                          value: checked,
+                          onChanged: (val) {
+                            setDialogState(() {
+                              if (val == true) {
+                                selectedCatIds.add(cat.id);
+                              } else {
+                                selectedCatIds.remove(cat.id);
+                              }
+                            });
+                          },
+                        );
+                      }),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange, foregroundColor: Colors.white),
+                onPressed: () {
+                  String name = nameCtrl.text.trim();
+                  if (name.isEmpty) return;
+                  setState(() {
+                    _kotStationsList.add({
+                      'name': name,
+                      'is_all': isAll,
+                      'category_ids': selectedCatIds.toList(),
+                    });
+                  });
+                  Navigator.pop(ctx);
+                },
+                child: const Text('Add Station', style: TextStyle(fontWeight: FontWeight.bold)),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
