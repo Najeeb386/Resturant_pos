@@ -65,6 +65,10 @@ class PosController extends Controller
                     'customer_phone' => $order->customer_phone,
                     'delivery_address' => $order->delivery_address,
                     'delivery_fee' => (float) $order->delivery_fee,
+                    'extra_charges' => (float) $order->extra_charges,
+                    'discount_type' => $order->discount_type ?? 'fixed',
+                    'discount_amount' => (float) ($order->discount_amount ?? $order->discount),
+                    'rider_name' => $order->rider_name,
                     'items' => $order->orderItems->map(fn($item) => [
                         'id' => $item->menu_item_id,
                         'name' => $item->menuItem?->name ?? 'Item',
@@ -321,6 +325,15 @@ class PosController extends Controller
                 ->get()
                 ->keyBy('id');
 
+            // Calculate numeric discount value for draft
+            $calculatedDiscount = 0;
+            $discAmount = (float) ($request->discount_amount ?? 0);
+            if ($request->discount_type === 'percentage') {
+                $calculatedDiscount = ((float) $request->subtotal * $discAmount) / 100;
+            } else {
+                $calculatedDiscount = $discAmount;
+            }
+
             $existingOrder = null;
             if ($request->order_id) {
                 $existingOrder = Order::where('restaurant_id', $restaurantId)->with('orderItems')->find($request->order_id);
@@ -372,6 +385,11 @@ class PosController extends Controller
                     'customer_phone' => $request->customer_phone,
                     'delivery_address' => $request->delivery_address,
                     'delivery_fee' => $request->delivery_fee ?? 0,
+                    'extra_charges' => $request->extra_charges ?? 0,
+                    'discount_type' => $request->discount_type ?? 'fixed',
+                    'discount_amount' => $discAmount,
+                    'discount' => $calculatedDiscount,
+                    'rider_name' => $request->rider_name,
                     'payment_status' => 'unpaid',
                     'status' => 'draft',
                     'subtotal' => $request->subtotal,
@@ -392,11 +410,15 @@ class PosController extends Controller
                     'customer_phone' => $request->customer_phone,
                     'delivery_address' => $request->delivery_address,
                     'delivery_fee' => $request->delivery_fee ?? 0,
+                    'extra_charges' => $request->extra_charges ?? 0,
+                    'discount_type' => $request->discount_type ?? 'fixed',
+                    'discount_amount' => $discAmount,
+                    'discount' => $calculatedDiscount,
+                    'rider_name' => $request->rider_name,
                     'payment_status' => 'unpaid',
                     'status' => 'draft',
                     'subtotal' => $request->subtotal,
                     'tax' => $request->tax,
-                    'discount' => 0,
                     'total' => $request->total,
                     'notes' => 'Draft Order - Open Bill',
                 ]);

@@ -265,7 +265,7 @@ class OrderController extends Controller
             abort(403);
         }
 
-        $order->load(['orderItems.menuItem.variants', 'table']);
+        $order->load(['orderItems.menuItem.variants', 'orderItems.menuItem.dealItems', 'table']);
         $restaurant = auth()->user()->restaurant;
 
         return view('print.receipt', [
@@ -280,7 +280,7 @@ class OrderController extends Controller
             abort(403);
         }
 
-        $order->load(['orderItems.menuItem.variants', 'table']);
+        $order->load(['orderItems.menuItem.variants', 'orderItems.menuItem.dealItems', 'table']);
         $restaurant = auth()->user()->restaurant;
         $kotStations = $this->buildKotStations($order, $restaurant);
 
@@ -297,7 +297,7 @@ class OrderController extends Controller
             abort(403);
         }
 
-        $order->load(['orderItems.menuItem.variants', 'table']);
+        $order->load(['orderItems.menuItem.variants', 'orderItems.menuItem.dealItems', 'table']);
         $restaurant = auth()->user()->restaurant;
         $kotStations = $this->buildKotStations($order, $restaurant);
 

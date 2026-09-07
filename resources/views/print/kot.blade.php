@@ -121,6 +121,16 @@
                                 ✦ Variant: {{ $varName }}
                             </div>
                         @endif
+                        @if(!empty($item->menuItem->is_deal) && $item->menuItem->dealItems && $item->menuItem->dealItems->count() > 0)
+                            <div style="font-size: 12px; font-weight: 700; color: #000; margin-top: 2px; padding-left: 8px; border-left: 2px solid #000;">
+                                @foreach($item->menuItem->dealItems as $dItem)
+                                    @php
+                                        $subQty = ($dItem->pivot->quantity ?? 1) * $item->quantity;
+                                    @endphp
+                                    <div>• {{ $subQty }}x {{ $dItem->name }}</div>
+                                @endforeach
+                            </div>
+                        @endif
                     </td>
                 </tr>
                 @endforeach

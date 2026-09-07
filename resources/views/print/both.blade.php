@@ -181,7 +181,17 @@ if (!function_exists('getBarcodeSVG')) {
                             $varName = $item->variant_name;
                         @endphp
                         @if(!empty($varName) && strtolower(trim($varName)) !== strtolower(trim($item->menuItem->name ?? '')))
-                            <br><span style="font-size: 10px; font-weight: 600; color: #333; font-style: italic;">({{ $varName }})</span>
+                            <br><span style="font-size: 11px; font-weight: 800; color: #000;">({{ $varName }})</span>
+                        @endif
+                        @if(!empty($item->menuItem->is_deal) && $item->menuItem->dealItems && $item->menuItem->dealItems->count() > 0)
+                            <div style="font-size: 10px; color: #222; margin-top: 2px; padding-left: 6px; border-left: 2px solid #666;">
+                                @foreach($item->menuItem->dealItems as $dItem)
+                                    @php
+                                        $subQty = ($dItem->pivot->quantity ?? 1) * $item->quantity;
+                                    @endphp
+                                    <div>- {{ $subQty }}x {{ $dItem->name }}</div>
+                                @endforeach
+                            </div>
                         @endif
                     </td>
                     <td class="qty">{{ $item->quantity }}</td>
@@ -206,6 +216,18 @@ if (!function_exists('getBarcodeSVG')) {
             <tr>
                 <td>Delivery Fee</td>
                 <td>{{ $restaurant->currency_symbol }}{{ number_format($order->delivery_fee, 2) }}</td>
+            </tr>
+            @endif
+            @if($order->extra_charges > 0)
+            <tr>
+                <td>Extra Charges</td>
+                <td>{{ $restaurant->currency_symbol }}{{ number_format($order->extra_charges, 2) }}</td>
+            </tr>
+            @endif
+            @if(($order->discount_amount ?? $order->discount) > 0)
+            <tr>
+                <td>Discount</td>
+                <td>-{{ $restaurant->currency_symbol }}{{ number_format($order->discount_amount ?? $order->discount, 2) }}</td>
             </tr>
             @endif
         </table>
@@ -287,6 +309,16 @@ if (!function_exists('getBarcodeSVG')) {
                         @if(!empty($varName) && strtolower(trim($varName)) !== strtolower(trim($item->menuItem->name ?? '')))
                             <div style="font-size: 12px; font-weight: 800; color: #000; margin-top: 1px;">
                                 ✦ Variant: {{ $varName }}
+                            </div>
+                        @endif
+                        @if(!empty($item->menuItem->is_deal) && $item->menuItem->dealItems && $item->menuItem->dealItems->count() > 0)
+                            <div style="font-size: 12px; font-weight: 700; color: #000; margin-top: 2px; padding-left: 8px; border-left: 2px solid #000;">
+                                @foreach($item->menuItem->dealItems as $dItem)
+                                    @php
+                                        $subQty = ($dItem->pivot->quantity ?? 1) * $item->quantity;
+                                    @endphp
+                                    <div>• {{ $subQty }}x {{ $dItem->name }}</div>
+                                @endforeach
                             </div>
                         @endif
                     </td>

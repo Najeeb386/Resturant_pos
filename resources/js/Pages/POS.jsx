@@ -213,6 +213,10 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                 setCustomerPhone('');
                 setDeliveryAddress('');
                 setDeliveryFee('');
+                setExtraCharges('');
+                setDiscountValue('');
+                setDiscountType('fixed');
+                setRiderName('');
                 setCashReceived('');
                 setOrderType('takeaway');
                 setCurrentOrderId(null);
@@ -246,10 +250,46 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                 setCustomerPhone('');
                 setDeliveryAddress('');
                 setDeliveryFee('');
+                setExtraCharges('');
+                setDiscountValue('');
+                setDiscountType('fixed');
+                setRiderName('');
                 setOrderType('takeaway');
                 setCurrentOrderId(null);
                 reset();
                 SwalToast('Draft saved successfully');
+            },
+            onError: (errors) => {
+                console.error("Draft Validation Errors:", errors);
+                SwalAlert({ title: 'Validation Failed', text: Object.values(errors).join(', '), icon: 'error' });
+            }
+        });
+    };
+
+    const handleSaveDraftAndPrintKOT = () => {
+        post('/pos/draft', {
+            preserveScroll: true,
+            preserveState: true,
+            only: ['openBills', 'allDrafts', 'tables', 'flash', 'menuItems'],
+            onSuccess: (page) => {
+                const savedOrderId = page.props?.flash?.order_id || page.props?.order_id || currentOrderId;
+                setCart([]);
+                setSelectedTable('');
+                setCustomerName('');
+                setCustomerPhone('');
+                setDeliveryAddress('');
+                setDeliveryFee('');
+                setExtraCharges('');
+                setDiscountValue('');
+                setDiscountType('fixed');
+                setRiderName('');
+                setOrderType('takeaway');
+                setCurrentOrderId(null);
+                reset();
+                SwalToast('Draft saved & KOT printing...');
+                if (savedOrderId) {
+                    printKOT(savedOrderId);
+                }
             },
             onError: (errors) => {
                 console.error("Draft Validation Errors:", errors);
@@ -286,6 +326,10 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
         setCustomerPhone(draft.customer_phone || '');
         setDeliveryAddress(draft.delivery_address || '');
         setDeliveryFee(draft.delivery_fee > 0 ? draft.delivery_fee.toString() : '');
+        setExtraCharges(draft.extra_charges > 0 ? draft.extra_charges.toString() : '');
+        setDiscountType(draft.discount_type || 'fixed');
+        setDiscountValue(draft.discount_amount > 0 ? draft.discount_amount.toString() : '');
+        setRiderName(draft.rider_name || '');
         setCurrentOrderId(draft.id);
 
         const loadedCart = draft.items.map((item, idx) => ({
@@ -331,8 +375,12 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
         if (param && (typeof param === 'number' || typeof param === 'string') && param !== 'N/A') {
             return param;
         }
-        if (param && typeof param === 'object' && param.id) {
-            return param.id;
+        if (param && typeof param === 'object') {
+            if (param.order_id) return param.order_id;
+            if (param.id) return param.id;
+        }
+        if (currentOrderId) {
+            return currentOrderId;
         }
         if (lastOrder && lastOrder.order_id && lastOrder.order_id !== 'N/A') {
             return lastOrder.order_id;
@@ -605,7 +653,7 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                     {selectedTable && openBills[selectedTable] && (
                                         <button
                                             type="button"
-                                            onClick={() => printKOT(openBills[selectedTable].id)}
+                                            onClick={() => printKOT(openBills[selectedTable].order_id || openBills[selectedTable].id)}
                                             className="bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold px-2 py-1.5 rounded-lg transition-colors flex items-center gap-1 shadow-2xs cursor-pointer"
                                         >
                                             <Printer className="w-3.5 h-3.5" />
@@ -659,7 +707,8 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                 <div>
                                     <label className="text-[11px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Delivery Fee ({currency})</label>
                                     <input
-                                        type="number"
+                                        type="text"
+                                        inputMode="decimal"
                                         value={deliveryFee}
                                         onChange={(e) => setDeliveryFee(e.target.value)}
                                         placeholder="0.00"
@@ -708,9 +757,8 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                             <div>
                                 <label className="text-[10px] font-bold text-gray-500 uppercase tracking-wider block mb-1">Extra Charges ({currency})</label>
                                 <input
-                                    type="number"
-                                    step="any"
-                                    min="0"
+                                    type="text"
+                                    inputMode="decimal"
                                     value={extraCharges}
                                     onChange={(e) => setExtraCharges(e.target.value)}
                                     placeholder="0.00"
@@ -739,9 +787,8 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                     </div>
                                 </div>
                                 <input
-                                    type="number"
-                                    step="any"
-                                    min="0"
+                                    type="text"
+                                    inputMode="decimal"
                                     value={discountValue}
                                     onChange={(e) => setDiscountValue(e.target.value)}
                                     placeholder={discountType === 'percentage' ? 'e.g. 10' : '0.00'}
@@ -784,18 +831,29 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                         </div>
 
                         {(orderType === 'dine_in' || isWaiter) && (
-                            <button
-                                type="button"
-                                className={`w-full mb-4 py-2.5 rounded-xl font-semibold transition-all text-sm ${
-                                    isWaiter 
-                                    ? 'bg-amber-100 text-amber-700 hover:bg-amber-200 border-2 border-amber-200 shadow-sm' 
-                                    : 'border-2 border-dashed border-gray-300 text-gray-500 hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50'
-                                }`}
-                                onClick={handleSaveDraft}
-                                disabled={cart.length === 0 || processing}
-                            >
-                                {isWaiter ? 'Send to Kitchen (Save Draft)' : 'Save as Draft (Open Bill)'}
-                            </button>
+                            <div className="flex gap-2 mb-4">
+                                <button
+                                    type="button"
+                                    className={`flex-1 py-2.5 px-2 rounded-xl font-semibold transition-all text-xs sm:text-sm ${
+                                        isWaiter 
+                                        ? 'bg-amber-100 text-amber-700 hover:bg-amber-200 border-2 border-amber-200 shadow-sm' 
+                                        : 'border-2 border-dashed border-gray-300 text-gray-700 hover:border-amber-400 hover:text-amber-600 hover:bg-amber-50'
+                                    }`}
+                                    onClick={handleSaveDraft}
+                                    disabled={cart.length === 0 || processing}
+                                >
+                                    {isWaiter ? 'Send to Kitchen' : 'Save as Draft (Open Bill)'}
+                                </button>
+                                <button
+                                    type="button"
+                                    className="flex-1 py-2.5 px-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold transition-all text-xs sm:text-sm shadow-md shadow-purple-600/20 flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                                    onClick={handleSaveDraftAndPrintKOT}
+                                    disabled={cart.length === 0 || processing}
+                                >
+                                    <Printer className="w-4 h-4" />
+                                    <span>Save Draft & Print KOT</span>
+                                </button>
+                            </div>
                         )}
 
                         {!isWaiter && (
@@ -844,9 +902,8 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
                                                 {currency}
                                             </span>
                                             <input
-                                                type="number"
-                                                step="any"
-                                                min="0"
+                                                type="text"
+                                                inputMode="decimal"
                                                 value={cashReceived}
                                                 onChange={(e) => setCashReceived(e.target.value)}
                                                 placeholder={`Amount paid (e.g. ${total.toFixed(2)})`}

@@ -167,7 +167,17 @@ if (!function_exists('getBarcodeSVG')) {
                             $varName = $item->variant_name;
                         @endphp
                         @if(!empty($varName) && strtolower(trim($varName)) !== strtolower(trim($item->menuItem->name ?? '')))
-                            <br><span style="font-size: 10px; font-weight: 600; color: #333; font-style: italic;">({{ $varName }})</span>
+                            <br><span style="font-size: 11px; font-weight: 800; color: #000;">({{ $varName }})</span>
+                        @endif
+                        @if(!empty($item->menuItem->is_deal) && $item->menuItem->dealItems && $item->menuItem->dealItems->count() > 0)
+                            <div style="font-size: 10px; color: #222; margin-top: 2px; padding-left: 6px; border-left: 2px solid #666;">
+                                @foreach($item->menuItem->dealItems as $dItem)
+                                    @php
+                                        $subQty = ($dItem->pivot->quantity ?? 1) * $item->quantity;
+                                    @endphp
+                                    <div>- {{ $subQty }}x {{ $dItem->name }}</div>
+                                @endforeach
+                            </div>
                         @endif
                     </td>
                     <td class="qty">{{ $item->quantity }}</td>
