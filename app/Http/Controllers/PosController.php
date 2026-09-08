@@ -78,7 +78,7 @@ class PosController extends Controller
                     'subtotal' => (float) $order->subtotal,
                     'tax' => (float) $order->tax,
                     'total' => (float) $order->total,
-                    'created_at' => $order->created_at->format('Y-m-d h:i A'),
+                    'created_at' => $order->created_at ? $order->created_at->copy()->timezone(env('APP_TIMEZONE', 'Asia/Karachi'))->format('Y-m-d h:i A') : '',
                 ];
             });
 

@@ -15,16 +15,75 @@ class OrderController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index()
+    public function index(Request $request)
     {
         $restaurantId = auth()->user()->restaurant_id;
+        $tz = env('APP_TIMEZONE', 'Asia/Karachi');
 
-        $orders = Order::with(['orderItems.menuItem', 'table'])
+        $query = Order::with(['orderItems.menuItem', 'table'])
             ->where('restaurant_id', $restaurantId)
-            ->where('status', '!=', 'draft')
-            ->orderBy('created_at', 'desc')
-            ->paginate(50)
-            ->through(function ($order) {
+            ->where('status', '!=', 'draft');
+
+        // Status Filter
+        $statusFilter = $request->get('status', 'all');
+        if ($statusFilter === 'pending_cod') {
+            $query->where('order_type', 'delivery')
+                  ->where('payment_status', 'unpaid')
+                  ->where('status', '!=', 'cancelled');
+        } elseif ($statusFilter === 'completed') {
+            $query->where('status', 'completed');
+        } elseif ($statusFilter === 'cancelled') {
+            $query->where('status', 'cancelled');
+        }
+
+        // Order Type Filter (Takeaway, Dine In, Delivery)
+        $orderTypeFilter = $request->get('order_type', 'all');
+        if (in_array($orderTypeFilter, ['takeaway', 'dine_in', 'delivery'], true)) {
+            $query->where('order_type', $orderTypeFilter);
+        }
+
+        // Date Period Filter (Today, This Week, This Month)
+        $datePeriod = $request->get('date_period', 'all');
+        $nowInTz = \Illuminate\Support\Carbon::now()->setTimezone($tz);
+
+        if ($datePeriod === 'today') {
+            $start = $nowInTz->copy()->startOfDay()->setTimezone('UTC');
+            $end = $nowInTz->copy()->endOfDay()->setTimezone('UTC');
+            $query->whereBetween('created_at', [$start, $end]);
+        } elseif ($datePeriod === 'this_week') {
+            $start = $nowInTz->copy()->startOfWeek()->setTimezone('UTC');
+            $end = $nowInTz->copy()->endOfWeek()->setTimezone('UTC');
+            $query->whereBetween('created_at', [$start, $end]);
+        } elseif ($datePeriod === 'this_month') {
+            $start = $nowInTz->copy()->startOfMonth()->setTimezone('UTC');
+            $end = $nowInTz->copy()->endOfMonth()->setTimezone('UTC');
+            $query->whereBetween('created_at', [$start, $end]);
+        }
+
+        // Search Filter
+        if ($request->filled('search')) {
+            $search = trim($request->search);
+            $cleanId = ltrim($search, '#');
+            $query->where(function ($q) use ($search, $cleanId) {
+                if (is_numeric($cleanId)) {
+                    $q->orWhere('id', (int)$cleanId);
+                }
+                $q->orWhere('customer_name', 'like', "%{$search}%")
+                  ->orWhere('customer_phone', 'like', "%{$search}%")
+                  ->orWhere('rider_name', 'like', "%{$search}%");
+            });
+        }
+
+        // Per Page & Pagination
+        $perPage = (int) $request->get('per_page', 25);
+        if (!in_array($perPage, [10, 25, 50, 100], true)) {
+            $perPage = 25;
+        }
+
+        $orders = $query->orderBy('created_at', 'desc')
+            ->paginate($perPage)
+            ->withQueryString()
+            ->through(function ($order) use ($tz) {
                 return [
                     'id' => $order->id,
                     'table_number' => $order->table ? $order->table->table_number : null,
@@ -41,7 +100,7 @@ class OrderController extends Controller
                     'delivery_fee' => (float) $order->delivery_fee,
                     'total' => (float) $order->total,
                     'notes' => $order->notes,
-                    'created_at' => $order->created_at->format('M d, Y h:i A'),
+                    'created_at' => $order->created_at->setTimezone($tz)->format('M d, Y h:i A'),
                     'items' => $order->orderItems->map(fn($item) => [
                         'menu_item_id' => $item->menu_item_id,
                         'name' => $item->menuItem?->name ?? 'Item',
@@ -60,6 +119,13 @@ class OrderController extends Controller
 
         return Inertia::render('Orders', [
             'orders' => $orders,
+            'filters' => [
+                'status' => $statusFilter,
+                'order_type' => $orderTypeFilter,
+                'date_period' => $datePeriod,
+                'per_page' => $perPage,
+                'search' => $request->get('search', ''),
+            ],
             'menu_items' => $menuItems,
             'tax_percentage' => (float) ($restaurant->tax_percentage ?? 0),
             'kitchen_bypass' => (bool) ($restaurant->kitchen_bypass ?? false),

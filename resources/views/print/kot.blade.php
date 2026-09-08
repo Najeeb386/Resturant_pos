@@ -78,9 +78,11 @@
             <h2>Ticket #{{ $order->id }}</h2>
         </div>
 
-        <!-- Order Details -->
+        @php
+            $appTz = env('APP_TIMEZONE', 'Asia/Karachi');
+        @endphp
         <div class="details mb-2">
-            <p>Date: {{ $order->created_at->format('d/m/Y, h:i A') }}</p>
+            <p>Date: {{ $order->created_at ? $order->created_at->copy()->timezone($appTz)->format('d/m/Y, h:i A') : '' }}</p>
             <p>Type: <span class="highlight">{{ strtoupper(str_replace('_', ' ', $order->order_type)) }}</span></p>
             @if($order->customer_name)
                 <p>Customer: <span class="highlight">{{ $order->customer_name }}</span></p>

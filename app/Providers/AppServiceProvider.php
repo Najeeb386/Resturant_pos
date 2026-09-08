@@ -19,6 +19,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $appTz = env('APP_TIMEZONE', 'Asia/Karachi');
+        date_default_timezone_set($appTz);
+        config(['app.timezone' => $appTz]);
+
         \Inertia\Inertia::share([
             'auth' => function () {
                 $user = auth()->user();

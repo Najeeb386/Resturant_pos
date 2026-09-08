@@ -141,8 +141,11 @@ if (!function_exists('getBarcodeSVG')) {
 
         <div class="text-center title">RETAIL INVOICE</div>
 
+        @php
+            $appTz = env('APP_TIMEZONE', 'Asia/Karachi');
+        @endphp
         <div class="details mb-2">
-            <p>Date : {{ $order->created_at->format('d/m/Y, h:i A') }}</p>
+            <p>Date : {{ $order->created_at ? $order->created_at->copy()->timezone($appTz)->format('d/m/Y, h:i A') : '' }}</p>
             <p class="font-bold" style="font-size: 13px; text-transform: uppercase;">Bill No: #{{ $order->id }}</p>
             <p>Type: {{ ucfirst(str_replace('_', ' ', $order->order_type)) }}</p>
             <p class="font-bold">Payment Method: {{ str_replace('Payment via ', '', $order->notes ?? 'Cash') }}</p>
@@ -271,7 +274,7 @@ if (!function_exists('getBarcodeSVG')) {
         </div>
 
         <div class="kot-details mb-2">
-            <p>Date: {{ $order->created_at->format('d/m/Y, h:i A') }}</p>
+            <p>Date: {{ $order->created_at ? $order->created_at->copy()->timezone($appTz)->format('d/m/Y, h:i A') : '' }}</p>
             <p>Type: <span class="kot-highlight">{{ strtoupper(str_replace('_', ' ', $order->order_type)) }}</span></p>
             @if($order->customer_name)
                 <p>Customer: <span class="kot-highlight">{{ $order->customer_name }}</span></p>
