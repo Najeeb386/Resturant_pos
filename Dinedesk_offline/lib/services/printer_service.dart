@@ -12,11 +12,22 @@ enum PrintOption { receiptOnly, kotOnly, both }
 
 class PrinterService {
   static String _formatTime(String createdAt) {
+    if (createdAt.trim().isEmpty) return '';
     try {
-      DateTime dt = DateTime.parse(createdAt);
-      String hh = dt.hour.toString().padLeft(2, '0');
+      String formatted = createdAt.trim();
+      if (!formatted.contains('T') && formatted.contains(' ')) {
+        formatted = formatted.replaceFirst(' ', 'T');
+      }
+      if (!formatted.endsWith('Z') && !RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(formatted)) {
+        formatted = '${formatted}Z';
+      }
+      DateTime dt = DateTime.parse(formatted).toLocal();
+      int hour12 = dt.hour % 12;
+      if (hour12 == 0) hour12 = 12;
+      String hh = hour12.toString().padLeft(2, '0');
       String mm = dt.minute.toString().padLeft(2, '0');
-      return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} $hh:$mm';
+      String ampm = dt.hour >= 12 ? 'PM' : 'AM';
+      return '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')} $hh:$mm $ampm';
     } catch (_) {
       return createdAt;
     }

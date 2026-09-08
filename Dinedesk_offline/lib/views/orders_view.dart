@@ -20,8 +20,16 @@ class _OrdersViewState extends State<OrdersView> {
   int _currentPage = 1;
 
   String _formatDateTime(String createdAt) {
+    if (createdAt.trim().isEmpty) return '';
     try {
-      DateTime dt = DateTime.parse(createdAt);
+      String formatted = createdAt.trim();
+      if (!formatted.contains('T') && formatted.contains(' ')) {
+        formatted = formatted.replaceFirst(' ', 'T');
+      }
+      if (!formatted.endsWith('Z') && !RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(formatted)) {
+        formatted = '${formatted}Z';
+      }
+      DateTime dt = DateTime.parse(formatted).toLocal();
       const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
       String monthStr = months[dt.month - 1];
       String dayStr = dt.day.toString().padLeft(2, '0');
@@ -65,16 +73,14 @@ class _OrdersViewState extends State<OrdersView> {
 
       // 3. Period
       if (_period != 'all') {
-        DateTime? dt = DateTime.tryParse(o.createdAt);
-        if (dt != null) {
-          DateTime now = DateTime.now();
-          if (_period == 'today') {
-            if (dt.year != now.year || dt.month != now.month || dt.day != now.day) return false;
-          } else if (_period == 'week') {
-            if (now.difference(dt).inDays > 7) return false;
-          } else if (_period == 'month') {
-            if (now.difference(dt).inDays > 30) return false;
-          }
+        DateTime dt = o.createdAtLocal;
+        DateTime now = DateTime.now();
+        if (_period == 'today') {
+          if (dt.year != now.year || dt.month != now.month || dt.day != now.day) return false;
+        } else if (_period == 'week') {
+          if (now.difference(dt).inDays > 7) return false;
+        } else if (_period == 'month') {
+          if (now.difference(dt).inDays > 30) return false;
         }
       }
 

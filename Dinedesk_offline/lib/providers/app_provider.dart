@@ -772,7 +772,7 @@ class AppProvider extends ChangeNotifier {
       status: 'pending', // Marked pending so KDS picks up the active running ticket!
       isUpdated: isExisting,
       synced: false,
-      createdAt: DateTime.now().toIso8601String(),
+      createdAt: DateTime.now().toUtc().toIso8601String(),
       items: List.from(_cart),
     );
 
@@ -1018,7 +1018,7 @@ class AppProvider extends ChangeNotifier {
       status: _bypassKitchen ? 'completed' : 'pending',
       synced: false,
       isUpdated: false,
-      createdAt: DateTime.now().toIso8601String(),
+      createdAt: DateTime.now().toUtc().toIso8601String(),
       items: List.from(_cart),
     );
 

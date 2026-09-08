@@ -268,6 +268,12 @@ class _MainViewState extends State<MainView> {
       ),
       drawer: NavigationDrawer(
         selectedIndex: activeIndex,
+        backgroundColor: Colors.white,
+        indicatorColor: Colors.white,
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: const BorderSide(color: Color(0xFFFF5722), width: 1.5),
+        ),
         onDestinationSelected: (idx) {
           String key = _featureKeys[idx];
           if (key != 'dashboard' && key != 'settings' && !provider.isFeatureAllowed(key)) {
@@ -281,9 +287,9 @@ class _MainViewState extends State<MainView> {
         },
         children: [
           DrawerHeader(
+            margin: EdgeInsets.zero,
             decoration: const BoxDecoration(
-              color: Colors.white,
-              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
+              color: Color(0xFFFF5722),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -292,28 +298,33 @@ class _MainViewState extends State<MainView> {
                 Image.asset(
                   'assets/images/logo.png',
                   height: 44,
+                  color: Colors.white,
                   errorBuilder: (context, error, stackTrace) => Text(
                     '🍽️ ${provider.restaurantName}',
-                    style: const TextStyle(color: Colors.deepOrange, fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text('${provider.restaurantName} Terminal', style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.w600)),
+                Text(
+                  '${provider.restaurantName} Terminal',
+                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                ),
               ],
             ),
           ),
-          _buildDrawerDestination(0, Icons.dashboard, 'Dashboard', 'dashboard', provider),
-          _buildDrawerDestination(1, Icons.point_of_sale, 'POS Billing', 'pos_billing', provider),
-          _buildDrawerDestination(2, Icons.receipt_long, 'Orders', 'orders', provider),
-          _buildDrawerDestination(3, Icons.table_restaurant, 'Tables', 'tables', provider),
-          _buildDrawerDestination(4, Icons.soup_kitchen, 'Kitchen', 'kitchen', provider),
-          _buildDrawerDestination(5, Icons.inventory, 'Inventory & Stock', 'inventory', provider),
-          _buildDrawerDestination(6, Icons.restaurant_menu, 'Menu', 'menu', provider),
-          _buildDrawerDestination(7, Icons.auto_awesome, 'AI 3D Menu Studio', '3d_studio', provider),
-          _buildDrawerDestination(8, Icons.account_balance_wallet, 'Expenses', 'expenses', provider),
-          _buildDrawerDestination(9, Icons.bar_chart, 'Reports', 'reports', provider),
-          _buildDrawerDestination(10, Icons.people, 'Staff', 'staff', provider),
-          _buildDrawerDestination(11, Icons.settings, 'Settings', 'settings', provider),
+          const SizedBox(height: 8),
+          _buildDrawerDestination(0, Icons.dashboard, 'Dashboard', 'dashboard', provider, activeIndex),
+          _buildDrawerDestination(1, Icons.point_of_sale, 'POS Billing', 'pos_billing', provider, activeIndex),
+          _buildDrawerDestination(2, Icons.receipt_long, 'Orders', 'orders', provider, activeIndex),
+          _buildDrawerDestination(3, Icons.table_restaurant, 'Tables', 'tables', provider, activeIndex),
+          _buildDrawerDestination(4, Icons.soup_kitchen, 'Kitchen', 'kitchen', provider, activeIndex),
+          _buildDrawerDestination(5, Icons.inventory, 'Inventory & Stock', 'inventory', provider, activeIndex),
+          _buildDrawerDestination(6, Icons.restaurant_menu, 'Menu', 'menu', provider, activeIndex),
+          _buildDrawerDestination(7, Icons.auto_awesome, 'AI 3D Menu Studio', '3d_studio', provider, activeIndex),
+          _buildDrawerDestination(8, Icons.account_balance_wallet, 'Expenses', 'expenses', provider, activeIndex),
+          _buildDrawerDestination(9, Icons.bar_chart, 'Reports', 'reports', provider, activeIndex),
+          _buildDrawerDestination(10, Icons.people, 'Staff', 'staff', provider, activeIndex),
+          _buildDrawerDestination(11, Icons.settings, 'Settings', 'settings', provider, activeIndex),
           
           const Divider(),
           ListTile(
@@ -330,15 +341,44 @@ class _MainViewState extends State<MainView> {
     );
   }
 
-  NavigationDrawerDestination _buildDrawerDestination(int index, IconData icon, String label, String featureKey, AppProvider provider) {
+  NavigationDrawerDestination _buildDrawerDestination(
+    int index,
+    IconData icon,
+    String label,
+    String featureKey,
+    AppProvider provider,
+    int activeIndex,
+  ) {
     bool isAllowed = featureKey == 'dashboard' || featureKey == 'settings' || provider.isFeatureAllowed(featureKey);
+    bool isActive = index == activeIndex;
+
+    Color iconColor;
+    Color textColor;
+
+    if (!isAllowed) {
+      iconColor = Colors.grey;
+      textColor = Colors.grey;
+    } else if (isActive) {
+      iconColor = const Color(0xFFFF5722);
+      textColor = const Color(0xFFFF5722);
+    } else {
+      iconColor = const Color(0xFF475569);
+      textColor = const Color(0xFF334155);
+    }
 
     return NavigationDrawerDestination(
-      icon: Icon(icon, color: isAllowed ? null : Colors.grey),
+      icon: Icon(icon, color: iconColor),
       label: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Text(label, style: TextStyle(color: isAllowed ? null : Colors.grey)),
+          Text(
+            label,
+            style: TextStyle(
+              color: textColor,
+              fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+              fontSize: 14,
+            ),
+          ),
           if (!isAllowed)
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),

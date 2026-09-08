@@ -326,6 +326,39 @@ class OrderModel {
     'items': items.map((i) => i.toJson()).toList(),
   };
 
+  DateTime get createdAtLocal {
+    if (createdAt.trim().isEmpty) return DateTime.now();
+    try {
+      String formatted = createdAt.trim();
+      if (!formatted.contains('T') && formatted.contains(' ')) {
+        formatted = formatted.replaceFirst(' ', 'T');
+      }
+      if (!formatted.endsWith('Z') && !RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(formatted)) {
+        if (serverId != null) {
+          formatted = '${formatted}Z';
+        }
+      }
+      DateTime parsed = DateTime.parse(formatted);
+      return parsed.toLocal();
+    } catch (_) {
+      return DateTime.now();
+    }
+  }
+
+  String get formattedCreatedAt {
+    DateTime dt = createdAtLocal;
+    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    String monthStr = months[dt.month - 1];
+    String dayStr = dt.day.toString().padLeft(2, '0');
+    int hour = dt.hour;
+    String ampm = hour >= 12 ? 'PM' : 'AM';
+    int hour12 = hour % 12;
+    if (hour12 == 0) hour12 = 12;
+    String hourStr = hour12.toString().padLeft(2, '0');
+    String minuteStr = dt.minute.toString().padLeft(2, '0');
+    return '$monthStr $dayStr, ${dt.year} $hourStr:$minuteStr $ampm';
+  }
+
   String get displayOrderNum {
     if (serverId != null && serverId! > 0) {
       return '$serverId';

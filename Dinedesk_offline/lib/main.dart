@@ -36,6 +36,20 @@ class DineDeskApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.deepOrange,
           primary: Colors.deepOrange,
+          surface: Colors.white,
+          surfaceTint: Colors.white,
+        ),
+        dialogTheme: const DialogThemeData(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
+        ),
+        cardTheme: const CardThemeData(
+          color: Colors.white,
+          surfaceTintColor: Colors.white,
+        ),
+        drawerTheme: const DrawerThemeData(
+          backgroundColor: Colors.white,
+          surfaceTintColor: Colors.white,
         ),
         textTheme: GoogleFonts.interTextTheme(Theme.of(context).textTheme),
       ),
