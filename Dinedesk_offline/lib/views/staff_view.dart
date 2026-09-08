@@ -46,7 +46,7 @@ class _StaffViewState extends State<StaffView> {
                 ),
                 Chip(
                   label: Text('${_staffList.length} Active Staff', style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold, fontSize: 11)),
-                  backgroundColor: Colors.deepOrange.shade50,
+                  backgroundColor: Colors.grey.shade100,
                 ),
               ],
             ),
@@ -59,6 +59,8 @@ class _StaffViewState extends State<StaffView> {
               itemBuilder: (context, index) {
                 final staff = _staffList[index];
                 return Card(
+                  color: Colors.white,
+                  surfaceTintColor: Colors.white,
                   margin: const EdgeInsets.only(bottom: 10),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -66,14 +68,14 @@ class _StaffViewState extends State<StaffView> {
                   ),
                   child: ListTile(
                     leading: CircleAvatar(
-                      backgroundColor: Colors.deepOrange.shade50,
+                      backgroundColor: Colors.grey.shade100,
                       child: const Icon(Icons.person, color: Colors.deepOrange),
                     ),
                     title: Text(staff['name']!, style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text('${staff['email']!} • ${staff['phone']}'),
                     trailing: Chip(
                       label: Text(staff['role']!, style: TextStyle(color: Colors.deepOrange.shade800, fontWeight: FontWeight.bold, fontSize: 11)),
-                      backgroundColor: Colors.orange.shade50,
+                      backgroundColor: Colors.grey.shade100,
                     ),
                   ),
                 );

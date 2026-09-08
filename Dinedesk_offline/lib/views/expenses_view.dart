@@ -24,9 +24,14 @@ class ExpensesView extends StatelessWidget {
                     side: BorderSide(color: Colors.grey.shade200),
                   ),
                   child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.orange.shade50,
-                      child: const Icon(Icons.receipt, color: Colors.deepOrange),
+                    leading: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: const Icon(Icons.receipt, color: Colors.deepOrange, size: 20),
                     ),
                     title: Text(exp.category, style: const TextStyle(fontWeight: FontWeight.bold)),
                     subtitle: Text(exp.notes ?? exp.date),

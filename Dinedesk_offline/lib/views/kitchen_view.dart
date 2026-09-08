@@ -167,10 +167,10 @@ class _KitchenViewState extends State<KitchenView> {
                       child: Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                         decoration: BoxDecoration(
-                          color: _soundEnabled ? const Color(0xFFFFF7ED) : const Color(0xFFF1F5F9),
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(20),
                           border: Border.all(
-                            color: _soundEnabled ? const Color(0xFFFFD8A8) : const Color(0xFFE2E8F0),
+                            color: _soundEnabled ? Colors.deepOrange : const Color(0xFFE2E8F0),
                           ),
                         ),
                         child: Row(
@@ -410,12 +410,15 @@ class _KitchenTicketCardState extends State<_KitchenTicketCard> {
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                           decoration: BoxDecoration(
-                            color: isUpdated
-                                ? const Color(0xFFFFEDD5)
-                                : widget.isPreparing
-                                    ? Colors.amber.shade50
-                                    : const Color(0xFFFFF1F2),
+                            color: Colors.white,
                             borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: isUpdated
+                                  ? const Color(0xFFC2410C)
+                                  : widget.isPreparing
+                                      ? Colors.amber.shade700
+                                      : const Color(0xFFBE123C),
+                            ),
                           ),
                           child: Text(
                             statusText,

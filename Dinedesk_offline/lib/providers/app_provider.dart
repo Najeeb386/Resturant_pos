@@ -307,7 +307,8 @@ class AppProvider extends ChangeNotifier {
       if (searchKey == 'inventory' && featLower.contains('inventory')) return true;
       if (searchKey == 'expenses' && featLower.contains('expense')) return true;
       if (searchKey == 'reports' && (featLower.contains('report') || featLower.contains('analytics'))) return true;
-      if (searchKey == 'staff' && featLower.contains('staff')) return true;
+      if ((searchKey == 'qr' || searchKey == 'qr_code' || searchKey == 'qr_ordering') &&
+          (featLower.contains('qr') || featLower.contains('qr_code') || featLower.contains('qr_ordering'))) return true;
       return false;
     });
   }

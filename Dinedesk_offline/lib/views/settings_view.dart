@@ -257,7 +257,8 @@ class _SettingsViewState extends State<SettingsView> {
                   children: _paymentMethods.map((pm) {
                     return Chip(
                       label: Text(pm, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                      backgroundColor: Colors.orange.shade50,
+                      backgroundColor: Colors.white,
+                      side: BorderSide(color: Colors.grey.shade300),
                       deleteIcon: const Icon(Icons.cancel, size: 16, color: Colors.red),
                       onDeleted: () {
                         setState(() {
@@ -316,19 +317,19 @@ class _SettingsViewState extends State<SettingsView> {
                     margin: const EdgeInsets.only(bottom: 12),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFFFF7ED),
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(12),
-                      border: Border.all(color: const Color(0xFFFFEDD5)),
+                      border: Border.all(color: Colors.grey.shade300),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF97316).withOpacity(0.15),
+                            color: Colors.grey.shade100,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(Icons.flash_on, color: Color(0xFFEA580C), size: 20),
+                          child: const Icon(Icons.flash_on, color: Colors.deepOrange, size: 20),
                         ),
                         const SizedBox(width: 10),
                         const Expanded(
@@ -337,12 +338,12 @@ class _SettingsViewState extends State<SettingsView> {
                             children: [
                               Text(
                                 '⚡ Bypass Kitchen Module Active (Synced from Web)',
-                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF9A3412)),
+                                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Colors.black87),
                               ),
                               SizedBox(height: 2),
                               Text(
                                 'Orders bypass the KDS screen and can be managed directly from POS & Orders screen.',
-                                style: TextStyle(fontSize: 11, color: Color(0xFFC2410C)),
+                                style: TextStyle(fontSize: 11, color: Colors.grey),
                               ),
                             ],
                           ),

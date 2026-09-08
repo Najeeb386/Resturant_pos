@@ -66,7 +66,7 @@ class _SplashViewState extends State<SplashView> {
               errorBuilder: (context, error, stackTrace) => Container(
                 padding: const EdgeInsets.all(20),
                 decoration: BoxDecoration(
-                  color: Colors.deepOrange.shade50,
+                  color: Colors.grey.shade100,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.restaurant_menu, size: 64, color: Colors.deepOrange),

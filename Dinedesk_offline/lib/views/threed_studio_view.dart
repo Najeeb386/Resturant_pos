@@ -192,16 +192,16 @@ class _ThreeDStudioViewState extends State<ThreeDStudioView> {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: _creationOption == 0 ? Colors.amber.shade50 : Colors.grey.shade50,
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _creationOption == 0 ? Colors.amber.shade600 : Colors.grey.shade300, width: _creationOption == 0 ? 2 : 1),
+                      border: Border.all(color: _creationOption == 0 ? Colors.deepOrange : Colors.grey.shade300, width: _creationOption == 0 ? 2 : 1),
                     ),
                     child: Row(
                       children: [
                         Container(
                           padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(color: Colors.amber.shade100, shape: BoxShape.circle),
-                          child: const Icon(Icons.camera_alt, color: Colors.amber, size: 20),
+                          decoration: BoxDecoration(color: Colors.grey.shade100, shape: BoxShape.circle),
+                          child: const Icon(Icons.camera_alt, color: Colors.deepOrange, size: 20),
                         ),
                         const SizedBox(width: 10),
                         Expanded(
@@ -225,9 +225,9 @@ class _ThreeDStudioViewState extends State<ThreeDStudioView> {
                   child: Container(
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
-                      color: _creationOption == 1 ? Colors.amber.shade50 : Colors.grey.shade50,
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: _creationOption == 1 ? Colors.amber.shade600 : Colors.grey.shade300, width: _creationOption == 1 ? 2 : 1),
+                      border: Border.all(color: _creationOption == 1 ? Colors.deepOrange : Colors.grey.shade300, width: _creationOption == 1 ? 2 : 1),
                     ),
                     child: Row(
                       children: [
@@ -337,14 +337,14 @@ class _ThreeDStudioViewState extends State<ThreeDStudioView> {
             children: [
               Row(
                 children: const [
-                  Icon(Icons.view_in_ar, color: Colors.amber, size: 20),
+                  Icon(Icons.view_in_ar, color: Colors.deepOrange, size: 20),
                   SizedBox(width: 6),
                   Text('Active 3D Dish Preview', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
                 ],
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(color: Colors.green.shade50, borderRadius: BorderRadius.circular(10)),
+                decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(10), border: Border.all(color: Colors.green.shade300)),
                 child: Text('3D Mesh Ready', style: TextStyle(color: Colors.green.shade800, fontSize: 10, fontWeight: FontWeight.bold)),
               ),
             ],
@@ -365,7 +365,7 @@ class _ThreeDStudioViewState extends State<ThreeDStudioView> {
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    const Icon(Icons.threed_rotation, color: Colors.amber, size: 56),
+                    const Icon(Icons.threed_rotation, color: Colors.deepOrange, size: 56),
                     const SizedBox(height: 8),
                     Text(item?.name ?? 'No Dish Selected', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 14)),
                   ],
@@ -380,9 +380,9 @@ class _ThreeDStudioViewState extends State<ThreeDStudioView> {
                     ),
                     child: Row(
                       children: const [
-                        Icon(Icons.refresh, color: Colors.amber, size: 12),
+                        Icon(Icons.refresh, color: Colors.deepOrange, size: 12),
                         SizedBox(width: 4),
-                        Text('Click for Full 360° Stage', style: TextStyle(color: Colors.amber, fontSize: 10, fontWeight: FontWeight.bold)),
+                        Text('Click for Full 360° Stage', style: TextStyle(color: Colors.deepOrange, fontSize: 10, fontWeight: FontWeight.bold)),
                       ],
                     ),
                   ),
@@ -410,7 +410,7 @@ class _ThreeDStudioViewState extends State<ThreeDStudioView> {
       children: [
         CircleAvatar(
           radius: 12,
-          backgroundColor: Colors.amber,
+          backgroundColor: Colors.deepOrange,
           child: Text(num, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11)),
         ),
         const SizedBox(width: 8),

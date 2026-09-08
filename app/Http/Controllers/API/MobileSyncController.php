@@ -50,7 +50,7 @@ class MobileSyncController extends Controller
         $restaurantId = $user->restaurant_id;
 
         $categories = MenuCategory::where('restaurant_id', $restaurantId)->get();
-        $menuItems = MenuItem::with(['category', 'ingredients', 'variants'])
+        $menuItems = MenuItem::with(['category', 'ingredients', 'variants', 'dealItems'])
             ->where('restaurant_id', $restaurantId)
             ->get();
         $tables = Table::where('restaurant_id', $restaurantId)->get();

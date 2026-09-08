@@ -50,7 +50,11 @@ class MenuView extends StatelessWidget {
                       child: Container(
                         width: 44,
                         height: 44,
-                        color: Colors.deepOrange.shade50,
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
                         child: item.image != null && item.image!.isNotEmpty
                             ? Image.network(
                                 ApiService.getImageUrl(item.image),
@@ -200,7 +204,11 @@ class MenuView extends StatelessWidget {
                           child: Container(
                             width: 60,
                             height: 60,
-                            color: const Color(0xFFFFF7ED),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(10),
+                              border: Border.all(color: Colors.grey.shade300),
+                            ),
                             child: imageCtrl.text.isNotEmpty
                                 ? Image.network(
                                     ApiService.getImageUrl(imageCtrl.text.trim()),
@@ -217,7 +225,7 @@ class MenuView extends StatelessWidget {
                             children: [
                               ElevatedButton.icon(
                                 style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFF97316),
+                                  backgroundColor: Colors.deepOrange,
                                   foregroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -275,7 +283,7 @@ class MenuView extends StatelessWidget {
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
-              backgroundColor: const Color(0xFFF97316),
+              backgroundColor: Colors.deepOrange,
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: () async {

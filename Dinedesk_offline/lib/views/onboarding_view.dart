@@ -96,8 +96,9 @@ class _OnboardingViewState extends State<OnboardingView> {
                       Container(
                         padding: const EdgeInsets.all(6),
                         decoration: BoxDecoration(
-                          color: Colors.deepOrange.shade50,
+                          color: Colors.white,
                           borderRadius: BorderRadius.circular(10),
+                          border: Border.all(color: Colors.grey.shade300),
                         ),
                         child: const Icon(Icons.restaurant_menu, color: Colors.deepOrange, size: 20),
                       ),
@@ -147,7 +148,7 @@ class _OnboardingViewState extends State<OnboardingView> {
                             shape: BoxShape.circle,
                             boxShadow: [
                               BoxShadow(
-                                color: item.accentColor.withValues(alpha: 0.3),
+                                color: item.accentColor.withOpacity(0.3),
                                 blurRadius: 30,
                                 offset: const Offset(0, 10),
                               ),

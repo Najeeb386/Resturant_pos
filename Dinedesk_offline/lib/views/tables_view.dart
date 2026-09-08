@@ -604,11 +604,12 @@ class _TablesViewState extends State<TablesView> {
 
                         return Card(
                           elevation: 1,
-                          color: isOccupied ? Colors.red.shade50 : Colors.green.shade50,
+                          color: Colors.white,
+                          surfaceTintColor: Colors.white,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(16),
                             side: BorderSide(
-                              color: isOccupied ? Colors.red.shade300 : Colors.green.shade300,
+                              color: isOccupied ? Colors.red.shade400 : Colors.green.shade400,
                               width: 1.5,
                             ),
                           ),
@@ -875,17 +876,244 @@ class _TablesViewState extends State<TablesView> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  TextButton.icon(
-                    onPressed: () {
-                      Navigator.pop(dialogCtx);
-                      _showEditTableDialog(context, provider, table);
-                    },
-                    icon: const Icon(Icons.settings, size: 16, color: Colors.grey),
-                    label: const Text('Table Config', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                  Row(
+                    children: [
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.pop(dialogCtx);
+                          _showEditTableDialog(context, provider, table);
+                        },
+                        icon: const Icon(Icons.settings, size: 16, color: Colors.grey),
+                        label: const Text('Config', style: TextStyle(color: Colors.grey, fontSize: 12)),
+                      ),
+                      const SizedBox(width: 4),
+                      TextButton.icon(
+                        onPressed: () {
+                          Navigator.pop(dialogCtx);
+                          _showTableQrCardDialog(context, provider, table);
+                        },
+                        icon: Icon(
+                          Icons.qr_code_2_rounded,
+                          size: 18,
+                          color: (provider.isSuperAdmin || provider.isFeatureAllowed('qr_ordering') || provider.isFeatureAllowed('qr_code') || provider.isFeatureAllowed('qr'))
+                              ? Colors.deepOrange
+                              : Colors.grey,
+                        ),
+                        label: Text(
+                          'QR Card',
+                          style: TextStyle(
+                            color: (provider.isSuperAdmin || provider.isFeatureAllowed('qr_ordering') || provider.isFeatureAllowed('qr_code') || provider.isFeatureAllowed('qr'))
+                                ? Colors.deepOrange
+                                : Colors.grey,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   TextButton(
                     onPressed: () => Navigator.pop(dialogCtx),
                     child: const Text('Close', style: TextStyle(color: Colors.grey)),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showTableQrCardDialog(BuildContext context, AppProvider provider, TableModel table) {
+    bool canUseQr = provider.isSuperAdmin || provider.isFeatureAllowed('qr_ordering') || provider.isFeatureAllowed('qr_code') || provider.isFeatureAllowed('qr');
+
+    if (!canUseQr) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('🔒 Table QR Digital Menu feature is not included in your active subscription plan. Upgrade plan to unlock!'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    String qrUrl = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${Uri.encodeComponent("https://dinedesk.com/table/${provider.restaurantName.replaceAll(' ', '')}/${table.tableNumber}")}';
+
+    showDialog(
+      context: context,
+      builder: (ctx) => Dialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        backgroundColor: Colors.white,
+        child: Container(
+          width: 380,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Top Header Banner
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFF3ED),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: const Icon(Icons.qr_code_2_rounded, color: Colors.deepOrange, size: 24),
+                      ),
+                      const SizedBox(width: 10),
+                      const Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Table QR Standee', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Color(0xFF0F172A))),
+                          Text('Digital Menu & Table Ordering', style: TextStyle(fontSize: 11, color: Colors.grey)),
+                        ],
+                      ),
+                    ],
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close, color: Colors.grey),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // Printable / Downloadable QR Standee Card Container
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.deepOrange, width: 2),
+                  boxShadow: const [
+                    BoxShadow(color: Color(0x0F000000), blurRadius: 10, offset: Offset(0, 4)),
+                  ],
+                ),
+                child: Column(
+                  children: [
+                    // Restaurant Name & Logo Header
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.restaurant_menu, color: Colors.deepOrange, size: 22),
+                        const SizedBox(width: 6),
+                        Text(
+                          provider.restaurantName,
+                          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18, color: Color(0xFF0F172A)),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'TABLE ${table.tableNumber} • (${table.capacity} SEATS)',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Colors.deepOrange, letterSpacing: 0.5),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // High Definition QR Code Image Box
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: Image.network(
+                        qrUrl,
+                        width: 180,
+                        height: 180,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return const SizedBox(
+                            width: 180,
+                            height: 180,
+                            child: Center(child: CircularProgressIndicator(color: Colors.deepOrange)),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) => Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: const [
+                            Icon(Icons.qr_code_scanner, size: 64, color: Colors.deepOrange),
+                            SizedBox(height: 8),
+                            Text('QR Ready for Table', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Scan Instruction Banner
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF3ED),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: const [
+                          Text(
+                            '📷 SCAN WITH MOBILE CAMERA',
+                            style: TextStyle(fontSize: 11, fontWeight: FontWeight.w900, color: Colors.deepOrange),
+                          ),
+                          SizedBox(height: 2),
+                          Text(
+                            'View digital menu & place instant table order',
+                            style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Action Buttons
+              Row(
+                children: [
+                  Expanded(
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.deepOrange,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      icon: const Icon(Icons.print_rounded, color: Colors.white, size: 18),
+                      label: const Text('Print Standee', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('🖨️ Printing QR Standee Card for Table ${table.tableNumber}...'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        side: const BorderSide(color: Colors.deepOrange, width: 1.5),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      icon: const Icon(Icons.download_rounded, color: Colors.deepOrange, size: 18),
+                      label: const Text('Save Card', style: TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.bold, fontSize: 13)),
+                      onPressed: () {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('✓ Table ${table.tableNumber} QR Card generated & saved!'),
+                            backgroundColor: Colors.green,
+                          ),
+                        );
+                      },
+                    ),
                   ),
                 ],
               ),

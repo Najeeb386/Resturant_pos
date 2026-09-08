@@ -300,6 +300,11 @@ class PrinterService {
 
     // Items Rows
     for (var item in order.items) {
+      MenuItem? menuItem;
+      try {
+        menuItem = provider.menuItems.firstWhere((m) => m.id == item.menuItemId);
+      } catch (_) {}
+
       widgets.add(
         pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 2),
@@ -313,7 +318,13 @@ class PrinterService {
                   children: [
                     pw.Text(item.name, style: pw.TextStyle(fontSize: 9, fontWeight: pw.FontWeight.bold)),
                     if (item.variantName != null && item.variantName!.isNotEmpty && item.variantName != item.name)
-                      pw.Text('(${item.variantName})', style: pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic, color: PdfColors.grey800)),
+                      pw.Text('(${item.variantName})', style: pw.TextStyle(fontSize: 8, fontStyle: pw.FontStyle.italic, fontWeight: pw.FontWeight.bold, color: PdfColors.black)),
+                    if (menuItem != null && menuItem.isDeal && menuItem.dealItems.isNotEmpty)
+                      for (var dItem in menuItem.dealItems)
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.only(left: 4, top: 1),
+                          child: pw.Text('- ${dItem.quantity * item.qty}x ${dItem.name}', style: const pw.TextStyle(fontSize: 7.5, color: PdfColors.black)),
+                        ),
                   ],
                 ),
               ),
@@ -557,6 +568,11 @@ class PrinterService {
 
     // Items Rows
     for (var item in stationItems) {
+      MenuItem? menuItem;
+      try {
+        menuItem = provider.menuItems.firstWhere((m) => m.id == item.menuItemId);
+      } catch (_) {}
+
       widgets.add(
         pw.Padding(
           padding: const pw.EdgeInsets.symmetric(vertical: 3),
@@ -577,6 +593,12 @@ class PrinterService {
                         padding: const pw.EdgeInsets.only(top: 1),
                         child: pw.Text('✦ Variant: ${item.variantName}', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
                       ),
+                    if (menuItem != null && menuItem.isDeal && menuItem.dealItems.isNotEmpty)
+                      for (var dItem in menuItem.dealItems)
+                        pw.Padding(
+                          padding: const pw.EdgeInsets.only(top: 1, left: 4),
+                          child: pw.Text('• ${dItem.quantity * item.qty}x ${dItem.name}', style: pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold)),
+                        ),
                   ],
                 ),
               ),
@@ -957,26 +979,40 @@ class PrinterService {
                 ),
               ),
               for (var item in order.items)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 3.0),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        flex: 3,
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
-                            if (item.variantName != null && item.variantName!.isNotEmpty && item.variantName != item.name)
-                              Text('(${item.variantName})', style: const TextStyle(fontSize: 10, fontStyle: FontStyle.italic, color: Colors.black87)),
-                          ],
-                        ),
+                Builder(
+                  builder: (context) {
+                    MenuItem? menuItem;
+                    try {
+                      menuItem = provider.menuItems.firstWhere((m) => m.id == item.menuItemId);
+                    } catch (_) {}
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3.0),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            flex: 3,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(item.name, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+                                if (item.variantName != null && item.variantName!.isNotEmpty && item.variantName != item.name)
+                                  Text('(${item.variantName})', style: const TextStyle(fontSize: 10, fontStyle: FontStyle.italic, fontWeight: FontWeight.bold, color: Colors.black)),
+                                if (menuItem != null && menuItem.isDeal && menuItem.dealItems.isNotEmpty)
+                                  for (var dItem in menuItem.dealItems)
+                                    Padding(
+                                      padding: const EdgeInsets.only(left: 6, top: 1),
+                                      child: Text('- ${dItem.quantity * item.qty}x ${dItem.name}', style: const TextStyle(fontSize: 9.5, color: Colors.black87)),
+                                    ),
+                              ],
+                            ),
+                          ),
+                          Expanded(flex: 1, child: Text('${item.qty}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                          Expanded(flex: 2, child: Text('$currency${(item.price * item.qty).toStringAsFixed(2)}', textAlign: TextAlign.right, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
+                        ],
                       ),
-                      Expanded(flex: 1, child: Text('${item.qty}', textAlign: TextAlign.center, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-                      Expanded(flex: 2, child: Text('$currency${(item.price * item.qty).toStringAsFixed(2)}', textAlign: TextAlign.right, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold))),
-                    ],
-                  ),
+                    );
+                  },
                 ),
               const Divider(height: 16, thickness: 1),
               Row(
@@ -1062,7 +1098,8 @@ class PrinterService {
                 ),
               ),
               const SizedBox(height: 10),
-                if (option == PrintOption.kotOnly || option == PrintOption.both) ...[
+            ],
+            if (option == PrintOption.kotOnly || option == PrintOption.both) ...[
                   for (var st in buildKotStations(order, provider)) ...[
                     if (option == PrintOption.both || st != buildKotStations(order, provider).first)
                       const Divider(height: 24, thickness: 2, color: Colors.grey),
@@ -1111,30 +1148,44 @@ class PrinterService {
                       ),
                     ),
                     for (var item in st['items'] as List<CartItem>)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 3.0),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 45,
-                              child: Text('${item.qty} x', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                      Builder(
+                        builder: (context) {
+                          MenuItem? menuItem;
+                          try {
+                            menuItem = provider.menuItems.firstWhere((m) => m.id == item.menuItemId);
+                          } catch (_) {}
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3.0),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 45,
+                                  child: Text('${item.qty} x', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                ),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                                      if (item.variantName != null && item.variantName!.isNotEmpty && item.variantName != item.name)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 1),
+                                          child: Text('✦ Variant: ${item.variantName}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                        ),
+                                      if (menuItem != null && menuItem.isDeal && menuItem.dealItems.isNotEmpty)
+                                        for (var dItem in menuItem.dealItems)
+                                          Padding(
+                                            padding: const EdgeInsets.only(top: 1, left: 6),
+                                            child: Text('• ${dItem.quantity * item.qty}x ${dItem.name}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
+                                          ),
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
-                                  if (item.variantName != null && item.variantName!.isNotEmpty && item.variantName != item.name)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 1),
-                                      child: Text('✦ Variant: ${item.variantName}', style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
-                                    ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
+                          );
+                        },
                       ),
                     const Divider(height: 16, thickness: 1),
                     Container(

@@ -54,6 +54,28 @@ class MenuItemVariant {
   };
 }
 
+class DealSubItem {
+  final int id;
+  final String name;
+  final int quantity;
+
+  DealSubItem({required this.id, required this.name, required this.quantity});
+
+  factory DealSubItem.fromJson(Map<String, dynamic> json) {
+    return DealSubItem(
+      id: json['id'] ?? 0,
+      name: json['name'] ?? '',
+      quantity: int.tryParse(json['pivot']?['quantity']?.toString() ?? json['quantity']?.toString() ?? '1') ?? 1,
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'quantity': quantity,
+  };
+}
+
 class MenuItem {
   final int id;
   final int categoryId;
@@ -65,6 +87,7 @@ class MenuItem {
   final String? image;
   final bool isDeal;
   final List<MenuItemVariant> variants;
+  final List<DealSubItem> dealItems;
 
   MenuItem({
     required this.id,
@@ -77,11 +100,15 @@ class MenuItem {
     this.image,
     this.isDeal = false,
     this.variants = const [],
+    this.dealItems = const [],
   });
 
   factory MenuItem.fromJson(Map<String, dynamic> json) {
     var rawVars = json['variants'] as List? ?? [];
     List<MenuItemVariant> parsedVars = rawVars.map((v) => MenuItemVariant.fromJson(v)).toList();
+
+    var rawDeals = json['deal_items'] as List? ?? json['dealItems'] as List? ?? [];
+    List<DealSubItem> parsedDeals = rawDeals.map((d) => DealSubItem.fromJson(d)).toList();
 
     return MenuItem(
       id: json['id'],
@@ -94,6 +121,7 @@ class MenuItem {
       image: json['image'],
       isDeal: json['is_deal'] == 1 || json['is_deal'] == true,
       variants: parsedVars,
+      dealItems: parsedDeals,
     );
   }
 
@@ -108,6 +136,7 @@ class MenuItem {
     'image': image,
     'is_deal': isDeal ? 1 : 0,
     'variants': variants.map((v) => v.toJson()).toList(),
+    'deal_items': dealItems.map((d) => d.toJson()).toList(),
   };
 }
 

@@ -213,7 +213,7 @@ class PosView extends StatelessWidget {
                                   : Container(
                                       padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
                                       decoration: BoxDecoration(
-                                        color: isLowStock ? Colors.amber.shade100 : Colors.green.shade50,
+                                        color: Colors.white,
                                         borderRadius: BorderRadius.circular(6),
                                         border: Border.all(color: isLowStock ? Colors.amber.shade300 : Colors.green.shade200),
                                       ),
@@ -1060,10 +1060,10 @@ class PosView extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: selectedTable != null ? Colors.deepOrange.shade50 : Colors.white,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
-                color: selectedTable != null ? Colors.deepOrange : Colors.deepOrange.shade200,
+                color: selectedTable != null ? Colors.deepOrange : Colors.grey.shade300,
                 width: selectedTable != null ? 1.5 : 1.0,
               ),
             ),
@@ -1083,7 +1083,7 @@ class PosView extends StatelessWidget {
                         style: TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 13,
-                          color: selectedTable != null ? Colors.deepOrange.shade900 : Colors.grey.shade700,
+                          color: selectedTable != null ? Colors.deepOrange : Colors.grey.shade800,
                         ),
                       ),
                       Text(
@@ -1131,7 +1131,7 @@ class PosView extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             decoration: BoxDecoration(
-              color: selectedTable != null ? Colors.purple.shade50 : Colors.white,
+              color: Colors.white,
               borderRadius: BorderRadius.circular(12),
               border: Border.all(
                 color: selectedTable != null ? Colors.purple : Colors.deepOrange.shade200,
@@ -1203,7 +1203,7 @@ class PosView extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(8),
                             decoration: BoxDecoration(
-                              color: Colors.deepOrange.shade50,
+                              color: Colors.grey.shade100,
                               borderRadius: BorderRadius.circular(10),
                             ),
                             child: const Icon(Icons.table_restaurant, color: Colors.deepOrange, size: 22),
@@ -1299,13 +1299,14 @@ class PosView extends StatelessWidget {
                                 statusColor = Colors.blue;
                                 bgStatusColor = Colors.blue.shade50;
                               } else if (table.status == 'cleaning') {
-                                statusColor = Colors.amber;
-                                bgStatusColor = Colors.amber.shade50;
+                                statusColor = Colors.amber.shade800;
+                                bgStatusColor = Colors.white;
                               }
 
                               return Card(
                                 elevation: isSelected ? 3 : 0.5,
-                                color: isSelected ? Colors.deepOrange.shade50 : Colors.white,
+                                color: Colors.white,
+                                surfaceTintColor: Colors.white,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                   side: BorderSide(
@@ -1547,7 +1548,7 @@ class PosView extends StatelessWidget {
                                       width: isSelected ? 1.5 : 1.0,
                                     ),
                                   ),
-                                  tileColor: isSelected ? Colors.deepOrange.shade50 : Colors.white,
+                                  tileColor: Colors.white,
                                   leading: CircleAvatar(
                                     backgroundColor: isSelected ? Colors.deepOrange : Colors.grey.shade100,
                                     child: Icon(

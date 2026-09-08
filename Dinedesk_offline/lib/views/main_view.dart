@@ -282,11 +282,8 @@ class _MainViewState extends State<MainView> {
         children: [
           DrawerHeader(
             decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                colors: [Color(0xFFF97316), Color(0xFFEA580C)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
+              color: Colors.white,
+              border: Border(bottom: BorderSide(color: Color(0xFFE2E8F0))),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -297,11 +294,11 @@ class _MainViewState extends State<MainView> {
                   height: 44,
                   errorBuilder: (context, error, stackTrace) => Text(
                     '🍽️ ${provider.restaurantName}',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                    style: const TextStyle(color: Colors.deepOrange, fontSize: 18, fontWeight: FontWeight.bold),
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text('${provider.restaurantName} Terminal', style: const TextStyle(color: Colors.white70, fontSize: 11)),
+                Text('${provider.restaurantName} Terminal', style: const TextStyle(color: Color(0xFF64748B), fontSize: 11, fontWeight: FontWeight.w600)),
               ],
             ),
           ),

@@ -40,8 +40,9 @@ class _LoginViewState extends State<LoginView> {
                     errorBuilder: (context, error, stackTrace) => Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.deepOrange.shade50,
+                        color: Colors.white,
                         shape: BoxShape.circle,
+                        border: Border.all(color: Colors.grey.shade300),
                       ),
                       child: const Icon(Icons.restaurant_menu, size: 48, color: Colors.deepOrange),
                     ),
