@@ -56,22 +56,36 @@ class MenuItemVariant {
 
 class DealSubItem {
   final int id;
+  final int? variantId;
   final String name;
+  final String? variantName;
   final int quantity;
 
-  DealSubItem({required this.id, required this.name, required this.quantity});
+  DealSubItem({
+    required this.id,
+    this.variantId,
+    required this.name,
+    this.variantName,
+    required this.quantity,
+  });
 
   factory DealSubItem.fromJson(Map<String, dynamic> json) {
     return DealSubItem(
       id: json['id'] ?? 0,
+      variantId: json['variant_id'] != null
+          ? int.tryParse(json['variant_id'].toString())
+          : (json['pivot']?['variant_id'] != null ? int.tryParse(json['pivot']['variant_id'].toString()) : null),
       name: json['name'] ?? '',
+      variantName: json['variant_name'] ?? json['pivot']?['variant_name'],
       quantity: int.tryParse(json['pivot']?['quantity']?.toString() ?? json['quantity']?.toString() ?? '1') ?? 1,
     );
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    if (variantId != null) 'variant_id': variantId,
     'name': name,
+    if (variantName != null) 'variant_name': variantName,
     'quantity': quantity,
   };
 }
@@ -153,6 +167,8 @@ class TableModel {
     required this.status,
   });
 
+  String get cleanNumber => tableNumber.replaceAll(RegExp(r'^table\s*', caseSensitive: false), '').trim();
+
   factory TableModel.fromJson(Map<String, dynamic> json) {
     return TableModel(
       id: json['id'],
@@ -179,6 +195,8 @@ class CartItem {
   final double price;
   int qty;
   final bool isNew;
+  final bool isDeal;
+  final List<DealSubItem> dealItems;
 
   CartItem({
     required this.menuItemId,
@@ -189,6 +207,8 @@ class CartItem {
     required this.price,
     required this.qty,
     this.isNew = false,
+    this.isDeal = false,
+    this.dealItems = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -200,12 +220,15 @@ class CartItem {
     'price': price,
     'qty': qty,
     'is_new': isNew ? 1 : 0,
+    'is_deal': isDeal ? 1 : 0,
+    'deal_items': dealItems.map((d) => d.toJson()).toList(),
   };
 }
 
 class OrderModel {
   final String localId;
   final int? serverId;
+  final int? orderNumber;
   final int? tableId;
   final String orderType; // takeaway | dine_in | delivery
   final String customerName;
@@ -230,6 +253,7 @@ class OrderModel {
   OrderModel({
     required this.localId,
     this.serverId,
+    this.orderNumber,
     this.tableId,
     required this.orderType,
     required this.customerName,
@@ -266,6 +290,7 @@ class OrderModel {
     return OrderModel(
       localId: finalLocalId,
       serverId: json['id'],
+      orderNumber: json['order_number'] != null ? int.tryParse(json['order_number'].toString()) : null,
       tableId: json['table_id'],
       orderType: json['order_type'] ?? 'takeaway',
       customerName: json['customer_name'] ?? 'Walk-in',
@@ -285,24 +310,35 @@ class OrderModel {
       synced: json['synced'] == 1 || json['synced'] == true || json['id'] != null,
       isUpdated: json['is_updated'] == 1 || json['is_updated'] == true,
       createdAt: json['created_at'] ?? DateTime.now().toIso8601String(),
-      items: (json['items'] as List? ?? json['order_items'] as List? ?? json['orderItems'] as List? ?? []).map((i) => CartItem(
-        menuItemId: i['menu_item_id'] ?? i['id'] ?? 0,
-        variantId: i['variant_id'],
-        variantName: i['variant_name'] ?? (i['variant'] != null ? i['variant']['name'] : null),
-        cartKey: i['cart_key'] ?? '${i['menu_item_id'] ?? i['id']}',
-        name: i['menu_item'] != null && i['menu_item']['name'] != null 
-            ? i['menu_item']['name'] 
-            : (i['name'] ?? i['notes'] ?? 'Item'),
-        price: double.tryParse(i['price']?.toString() ?? '0') ?? 0.0,
-        qty: i['quantity'] ?? i['qty'] ?? 1,
-        isNew: i['is_new'] == 1 || i['is_new'] == true,
-      )).toList(),
+      items: (json['items'] as List? ?? json['order_items'] as List? ?? json['orderItems'] as List? ?? []).map((i) {
+        var rawDeals = i['deal_items'] as List? ?? i['dealItems'] as List? ?? [];
+        if (rawDeals.isEmpty && i['menu_item'] != null) {
+          rawDeals = i['menu_item']['deal_items'] as List? ?? i['menu_item']['dealItems'] as List? ?? [];
+        }
+        List<DealSubItem> parsedDeals = rawDeals.map((d) => DealSubItem.fromJson(Map<String, dynamic>.from(d))).toList();
+        bool isDeal = i['is_deal'] == 1 || i['is_deal'] == true || (i['menu_item'] != null && (i['menu_item']['is_deal'] == 1 || i['menu_item']['is_deal'] == true)) || parsedDeals.isNotEmpty;
+        return CartItem(
+          menuItemId: i['menu_item_id'] ?? i['id'] ?? 0,
+          variantId: i['variant_id'],
+          variantName: i['variant_name'] ?? (i['variant'] != null ? i['variant']['name'] : null),
+          cartKey: i['cart_key'] ?? '${i['menu_item_id'] ?? i['id']}',
+          name: i['menu_item'] != null && i['menu_item']['name'] != null 
+              ? i['menu_item']['name'] 
+              : (i['name'] ?? i['notes'] ?? 'Item'),
+          price: double.tryParse(i['price']?.toString() ?? '0') ?? 0.0,
+          qty: i['quantity'] ?? i['qty'] ?? 1,
+          isNew: i['is_new'] == 1 || i['is_new'] == true,
+          isDeal: isDeal,
+          dealItems: parsedDeals,
+        );
+      }).toList(),
     );
   }
 
   Map<String, dynamic> toJson() => {
     'local_id': localId,
     'server_id': serverId,
+    'order_number': orderNumber,
     'table_id': tableId,
     'order_type': orderType,
     'customer_name': customerName,
@@ -360,8 +396,8 @@ class OrderModel {
   }
 
   String get displayOrderNum {
-    if (serverId != null && serverId! > 0) {
-      return '$serverId';
+    if (orderNumber != null && orderNumber! > 0) {
+      return '$orderNumber';
     }
     if (localId.startsWith('OFF-')) {
       return localId.replaceFirst('OFF-', '');
@@ -416,6 +452,7 @@ class InventoryModel {
 
 class ExpenseModel {
   final int id;
+  final String title;
   final double amount;
   final String category;
   final String date;
@@ -423,6 +460,7 @@ class ExpenseModel {
 
   ExpenseModel({
     required this.id,
+    required this.title,
     required this.amount,
     required this.category,
     required this.date,
@@ -432,21 +470,62 @@ class ExpenseModel {
   factory ExpenseModel.fromJson(Map<String, dynamic> json) {
     return ExpenseModel(
       id: json['id'] ?? 0,
+      title: json['title'] ?? json['description'] ?? json['notes'] ?? 'Expense',
       amount: double.tryParse(json['amount'].toString()) ?? 0.0,
       category: json['category'] ?? 'Other',
-      date: json['date'] ?? '',
+      date: json['date'] ?? DateTime.now().toIso8601String().substring(0, 10),
       notes: json['notes'],
     );
   }
 
   Map<String, dynamic> toJson() => {
     'id': id,
+    'title': title,
     'amount': amount,
     'category': category,
     'date': date,
     'notes': notes,
   };
 }
+
+class StaffModel {
+  final int id;
+  final String name;
+  final String role;
+  final String phone;
+  final String shift;
+  final String status;
+
+  StaffModel({
+    required this.id,
+    required this.name,
+    required this.role,
+    required this.phone,
+    this.shift = 'Morning',
+    this.status = 'Active',
+  });
+
+  factory StaffModel.fromJson(Map<String, dynamic> json) {
+    return StaffModel(
+      id: json['id'] ?? 0,
+      name: json['name'] ?? '',
+      role: json['role'] ?? 'Staff',
+      phone: json['phone'] ?? '',
+      shift: json['shift'] ?? 'Morning',
+      status: json['status'] ?? 'Active',
+    );
+  }
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'name': name,
+    'role': role,
+    'phone': phone,
+    'shift': shift,
+    'status': status,
+  };
+}
+
 
 class DayClosingModel {
   final int? id;

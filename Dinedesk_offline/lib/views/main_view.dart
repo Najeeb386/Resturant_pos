@@ -14,6 +14,7 @@ import 'expenses_view.dart';
 import 'staff_view.dart';
 import 'reports_view.dart';
 import 'settings_view.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'threed_studio_view.dart';
 import 'login_view.dart';
 
@@ -26,6 +27,7 @@ class MainView extends StatefulWidget {
 
 class _MainViewState extends State<MainView> {
   int _currentIndex = 1; // Default to POS Billing
+  bool _isSidebarCollapsed = false;
 
   final List<Widget> _views = const [
     DashboardView(),
@@ -95,10 +97,201 @@ class _MainViewState extends State<MainView> {
     }
   }
 
+  Widget _buildDesktopSidebar(BuildContext context, AppProvider provider, int activeIndex) {
+    final double width = _isSidebarCollapsed ? 70 : 240;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      width: width,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border(right: BorderSide(color: Colors.grey.shade200)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.03),
+            blurRadius: 10,
+            offset: const Offset(2, 0),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // Header / Logo & Collapse Toggle
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+            decoration: const BoxDecoration(
+              color: Color(0xFFFF5722),
+            ),
+            child: Row(
+              children: [
+                if (!_isSidebarCollapsed) ...[
+                  Expanded(
+                    child: Row(
+                      children: [
+                        const Icon(Icons.restaurant_menu, color: Colors.white, size: 26),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            provider.restaurantName,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 15,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ] else ...[
+                  const Expanded(
+                    child: Center(
+                      child: Icon(Icons.restaurant_menu, color: Colors.white, size: 26),
+                    ),
+                  ),
+                ],
+                IconButton(
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  icon: Icon(
+                    _isSidebarCollapsed ? Icons.chevron_right : Icons.chevron_left,
+                    color: Colors.white,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      _isSidebarCollapsed = !_isSidebarCollapsed;
+                    });
+                  },
+                ),
+              ],
+            ),
+          ),
+          
+          // Navigation Items List
+          Expanded(
+            child: ListView.builder(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              itemCount: _views.length,
+              itemBuilder: (context, idx) {
+                return _buildSidebarNavItem(idx, provider, activeIndex);
+              },
+            ),
+          ),
+
+          // Logout Button at Bottom
+          const Divider(height: 1),
+          Tooltip(
+            message: _isSidebarCollapsed ? 'Logout Terminal' : '',
+            child: ListTile(
+              contentPadding: EdgeInsets.symmetric(horizontal: _isSidebarCollapsed ? 12 : 16, vertical: 4),
+              leading: const Icon(Icons.logout, color: Colors.redAccent),
+              title: _isSidebarCollapsed
+                  ? null
+                  : const Text('Logout', style: TextStyle(color: Colors.redAccent, fontWeight: FontWeight.bold, fontSize: 13)),
+              onTap: () => _handleLogout(context),
+            ),
+          ),
+
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSidebarNavItem(int idx, AppProvider provider, int activeIndex) {
+    final navIcons = const [
+      Icons.dashboard,
+      Icons.point_of_sale,
+      Icons.receipt_long,
+      Icons.table_restaurant,
+      Icons.soup_kitchen,
+      Icons.inventory,
+      Icons.restaurant_menu,
+      Icons.auto_awesome,
+      Icons.account_balance_wallet,
+      Icons.bar_chart,
+      Icons.people,
+      Icons.settings,
+    ];
+
+    final labels = const [
+      'Dashboard',
+      'POS Billing',
+      'Orders',
+      'Tables',
+      'Kitchen',
+      'Inventory',
+      'Menu',
+      'AI 3D Studio',
+      'Expenses',
+      'Reports',
+      'Staff',
+      'Settings',
+    ];
+
+    String key = _featureKeys[idx];
+    bool isAllowed = key == 'dashboard' || key == 'settings' || provider.isFeatureAllowed(key);
+    bool isActive = idx == activeIndex;
+
+    Color color = !isAllowed
+        ? Colors.grey.shade400
+        : (isActive ? const Color(0xFFFF5722) : const Color(0xFF475569));
+
+    Widget tile = InkWell(
+      onTap: () {
+        if (!isAllowed) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('⚠️ Feature not included in your current subscription plan.')),
+          );
+          return;
+        }
+        provider.setNavIndex(idx);
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: isActive ? const Color(0xFFFFF0EB) : Colors.transparent,
+          borderRadius: BorderRadius.circular(10),
+          border: isActive ? Border.all(color: const Color(0xFFFF5722).withOpacity(0.3)) : null,
+        ),
+        child: Row(
+          children: [
+            Icon(navIcons[idx], color: color, size: 20),
+            if (!_isSidebarCollapsed) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  labels[idx],
+                  style: TextStyle(
+                    color: !isAllowed ? Colors.grey : (isActive ? const Color(0xFFFF5722) : const Color(0xFF334155)),
+                    fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                    fontSize: 13,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              if (!isAllowed)
+                const Icon(Icons.lock, size: 12, color: Colors.grey),
+            ],
+          ],
+        ),
+      ),
+    );
+
+    if (_isSidebarCollapsed) {
+      return Tooltip(
+        message: labels[idx] + (!isAllowed ? ' (Locked)' : ''),
+        child: tile,
+      );
+    }
+    return tile;
+  }
+
   @override
   Widget build(BuildContext context) {
     final provider = Provider.of<AppProvider>(context);
     int activeIndex = provider.currentNavIndex;
+    bool isDesktop = MediaQuery.of(context).size.width >= 900;
 
     // 1. Check 7-Day Offline Lockout Rule
     if (provider.isOfflineLocked) {
@@ -213,7 +406,7 @@ class _MainViewState extends State<MainView> {
     }
 
     // 3. Normal App Shell
-    return Scaffold(
+    Widget mainContent = Scaffold(
       appBar: AppBar(
         title: Text(_titles[activeIndex], style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
         backgroundColor: Colors.white,
@@ -254,6 +447,12 @@ class _MainViewState extends State<MainView> {
               ],
             ),
           ),
+          if (provider.isAppUpdateAvailable)
+            IconButton(
+              icon: const Icon(Icons.system_update, color: Color(0xFF6366F1)),
+              tooltip: 'App Update Available (v${provider.latestAppVersion})',
+              onPressed: () => _showUpdateDialog(context, provider),
+            ),
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Sync Data',
@@ -266,80 +465,101 @@ class _MainViewState extends State<MainView> {
           ),
         ],
       ),
-      drawer: NavigationDrawer(
-        selectedIndex: activeIndex,
-        backgroundColor: Colors.white,
-        indicatorColor: Colors.white,
-        indicatorShape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-          side: const BorderSide(color: Color(0xFFFF5722), width: 1.5),
-        ),
-        onDestinationSelected: (idx) {
-          String key = _featureKeys[idx];
-          if (key != 'dashboard' && key != 'settings' && !provider.isFeatureAllowed(key)) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('⚠️ Feature not included in your current subscription plan.')),
-            );
-            return;
-          }
-          provider.setNavIndex(idx);
-          Navigator.pop(context);
-        },
-        children: [
-          DrawerHeader(
-            margin: EdgeInsets.zero,
-            decoration: const BoxDecoration(
-              color: Color(0xFFFF5722),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
+      drawer: isDesktop
+          ? null
+          : NavigationDrawer(
+              selectedIndex: activeIndex,
+              backgroundColor: Colors.white,
+              indicatorColor: Colors.white,
+              indicatorShape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: const BorderSide(color: Color(0xFFFF5722), width: 1.5),
+              ),
+              onDestinationSelected: (idx) {
+                String key = _featureKeys[idx];
+                if (key != 'dashboard' && key != 'settings' && !provider.isFeatureAllowed(key)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('⚠️ Feature not included in your current subscription plan.')),
+                  );
+                  return;
+                }
+                provider.setNavIndex(idx);
+                Navigator.pop(context);
+              },
               children: [
-                Image.asset(
-                  'assets/images/logo.png',
-                  height: 44,
-                  color: Colors.white,
-                  errorBuilder: (context, error, stackTrace) => Text(
-                    '🍽️ ${provider.restaurantName}',
-                    style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                DrawerHeader(
+                  margin: EdgeInsets.zero,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFFF5722),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Image.asset(
+                        'assets/images/logo.png',
+                        height: 44,
+                        color: Colors.white,
+                        errorBuilder: (context, error, stackTrace) => Text(
+                          '🍽️ ${provider.restaurantName}',
+                          style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${provider.restaurantName} Terminal',
+                        style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
-                  '${provider.restaurantName} Terminal',
-                  style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w600),
+                _buildDrawerDestination(0, Icons.dashboard, 'Dashboard', 'dashboard', provider, activeIndex),
+                _buildDrawerDestination(1, Icons.point_of_sale, 'POS Billing', 'pos_billing', provider, activeIndex),
+                _buildDrawerDestination(2, Icons.receipt_long, 'Orders', 'orders', provider, activeIndex),
+                _buildDrawerDestination(3, Icons.table_restaurant, 'Tables', 'tables', provider, activeIndex),
+                _buildDrawerDestination(4, Icons.soup_kitchen, 'Kitchen', 'kitchen', provider, activeIndex),
+                _buildDrawerDestination(5, Icons.inventory, 'Inventory & Stock', 'inventory', provider, activeIndex),
+                _buildDrawerDestination(6, Icons.restaurant_menu, 'Menu', 'menu', provider, activeIndex),
+                _buildDrawerDestination(7, Icons.auto_awesome, 'AI 3D Menu Studio', '3d_studio', provider, activeIndex),
+                _buildDrawerDestination(8, Icons.account_balance_wallet, 'Expenses', 'expenses', provider, activeIndex),
+                _buildDrawerDestination(9, Icons.bar_chart, 'Reports', 'reports', provider, activeIndex),
+                _buildDrawerDestination(10, Icons.people, 'Staff', 'staff', provider, activeIndex),
+                _buildDrawerDestination(11, Icons.settings, 'Settings', 'settings', provider, activeIndex),
+                
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.logout, color: Colors.red),
+                  title: const Text('Logout Terminal', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _handleLogout(context);
+                  },
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 8),
-          _buildDrawerDestination(0, Icons.dashboard, 'Dashboard', 'dashboard', provider, activeIndex),
-          _buildDrawerDestination(1, Icons.point_of_sale, 'POS Billing', 'pos_billing', provider, activeIndex),
-          _buildDrawerDestination(2, Icons.receipt_long, 'Orders', 'orders', provider, activeIndex),
-          _buildDrawerDestination(3, Icons.table_restaurant, 'Tables', 'tables', provider, activeIndex),
-          _buildDrawerDestination(4, Icons.soup_kitchen, 'Kitchen', 'kitchen', provider, activeIndex),
-          _buildDrawerDestination(5, Icons.inventory, 'Inventory & Stock', 'inventory', provider, activeIndex),
-          _buildDrawerDestination(6, Icons.restaurant_menu, 'Menu', 'menu', provider, activeIndex),
-          _buildDrawerDestination(7, Icons.auto_awesome, 'AI 3D Menu Studio', '3d_studio', provider, activeIndex),
-          _buildDrawerDestination(8, Icons.account_balance_wallet, 'Expenses', 'expenses', provider, activeIndex),
-          _buildDrawerDestination(9, Icons.bar_chart, 'Reports', 'reports', provider, activeIndex),
-          _buildDrawerDestination(10, Icons.people, 'Staff', 'staff', provider, activeIndex),
-          _buildDrawerDestination(11, Icons.settings, 'Settings', 'settings', provider, activeIndex),
-          
-          const Divider(),
-          ListTile(
-            leading: const Icon(Icons.logout, color: Colors.red),
-            title: const Text('Logout Terminal', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
-            onTap: () {
-              Navigator.pop(context);
-              _handleLogout(context);
-            },
-          ),
+      body: Column(
+        children: [
+          if (provider.isAppUpdateAvailable) _buildUpdateBanner(context, provider),
+          Expanded(child: _views[activeIndex]),
         ],
       ),
-      body: _views[activeIndex],
     );
+
+    if (isDesktop) {
+      return Scaffold(
+        body: Row(
+          children: [
+            _buildDesktopSidebar(context, provider, activeIndex),
+            Expanded(child: mainContent),
+          ],
+        ),
+      );
+    }
+
+    return mainContent;
   }
+
 
   NavigationDrawerDestination _buildDrawerDestination(
     int index,
@@ -391,6 +611,114 @@ class _MainViewState extends State<MainView> {
                 ],
               ),
             ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUpdateBanner(BuildContext context, AppProvider provider) {
+    return Container(
+      width: double.infinity,
+      color: const Color(0xFF6366F1),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          const Icon(Icons.system_update_alt, color: Colors.white, size: 22),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  '🚀 DineDesk POS Update Available (v${provider.latestAppVersion})',
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                ),
+                Text(
+                  provider.appReleaseNotes.isNotEmpty
+                      ? provider.appReleaseNotes
+                      : 'A new version of DineDesk offline terminal is available on the server.',
+                  style: const TextStyle(color: Colors.white70, fontSize: 11),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF4F46E5),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+            ),
+            icon: const Icon(Icons.download, size: 16),
+            label: const Text('Update Application', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+            onPressed: () => _showUpdateDialog(context, provider),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showUpdateDialog(BuildContext context, AppProvider provider) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Row(
+          children: [
+            const Icon(Icons.system_update, color: Color(0xFF6366F1)),
+            const SizedBox(width: 8),
+            Text('Update Available: v${provider.latestAppVersion}'),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Current Installed Version: v${provider.currentAppVersion}', style: const TextStyle(fontWeight: FontWeight.bold)),
+            Text('Latest Server Version: v${provider.latestAppVersion}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 12),
+            const Text('What\'s New:'),
+            const SizedBox(height: 4),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                provider.appReleaseNotes.isNotEmpty ? provider.appReleaseNotes : 'Bug fixes and performance improvements.',
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Later'),
+          ),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1)),
+            icon: const Icon(Icons.download, color: Colors.white),
+            label: const Text('Download & Update Now', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+            onPressed: () async {
+              Navigator.pop(ctx);
+              final Uri url = Uri.parse(provider.appDownloadUrl);
+              if (await canLaunchUrl(url)) {
+                await launchUrl(url, mode: LaunchMode.externalApplication);
+              } else {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Download link: ${provider.appDownloadUrl}')),
+                  );
+                }
+              }
+            },
+          ),
         ],
       ),
     );

@@ -539,9 +539,7 @@ class DashboardView extends StatelessWidget {
                   separatorBuilder: (_, __) => const Divider(height: 20, color: Color(0xFFF1F5F9)),
                   itemBuilder: (context, index) {
                     final order = kitchenFeedOrders[index];
-                    String ticketNum = order.serverId != null
-                        ? order.serverId.toString()
-                        : (order.localId.length >= 3 ? order.localId.substring(order.localId.length - 3) : order.localId);
+                    String ticketNum = order.displayOrderNum;
 
                     String orderTypeStr = order.orderType == 'dine_in'
                         ? 'Dine-In'

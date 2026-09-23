@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+import '../models/models.dart';
 
 class ApiService {
   static String get defaultBaseUrl {
@@ -49,6 +50,19 @@ class ApiService {
     await prefs.setString('api_token', token);
   }
 
+  static Future<Map<String, dynamic>?> fetchAppVersion() async {
+    try {
+      await initUrl();
+      final response = await http.get(Uri.parse('$baseUrl/app-version'));
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+    } catch (e) {
+      if (kDebugMode) print('fetchAppVersion API error: $e');
+    }
+    return null;
+  }
+
   static Future<void> saveBaseUrl(String url) async {
     String cleanUrl = url.trim();
     while (cleanUrl.endsWith('/')) {
@@ -84,21 +98,31 @@ class ApiService {
 
   static Future<Map<String, dynamic>> login(String email, String password) async {
     await initUrl();
-    final response = await http.post(
-      Uri.parse('$baseUrl/login'),
-      headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-      body: jsonEncode({'email': email, 'password': password}),
-    );
+    try {
+      final response = await http.post(
+        Uri.parse('$baseUrl/login'),
+        headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
+        body: jsonEncode({'email': email, 'password': password}),
+      );
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      if (data['token'] != null) {
-        await saveToken(data['token']);
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        if (data['token'] != null) {
+          await saveToken(data['token']);
+        }
+        return data;
+      } else {
+        try {
+          final err = jsonDecode(response.body);
+          throw Exception(err['message'] ?? 'Login failed (${response.statusCode})');
+        } catch (e) {
+          if (e.toString().contains('Exception:')) rethrow;
+          throw Exception('Login failed with status code ${response.statusCode}');
+        }
       }
-      return data;
-    } else {
-      final err = jsonDecode(response.body);
-      throw Exception(err['message'] ?? 'Login failed');
+    } catch (e) {
+      if (e.toString().contains('Exception:')) rethrow;
+      throw Exception('Server Connection Error ($baseUrl): ${e.toString().replaceAll('ClientException: ', '')}');
     }
   }
 
@@ -112,6 +136,9 @@ class ApiService {
 
     if (response.statusCode == 200) {
       return jsonDecode(response.body);
+    } else if (response.statusCode == 401) {
+      await logout();
+      throw Exception('UNAUTHORIZED_401');
     } else {
       throw Exception('Failed to fetch bootstrap data: ${response.statusCode}');
     }
@@ -262,9 +289,13 @@ class ApiService {
     required String name,
     required int categoryId,
     required double price,
+    double costPrice = 0.0,
     int stockQuantity = 50,
     String? description,
     String? imageUrl,
+    bool isDeal = false,
+    List<MenuItemVariant>? variants,
+    List<DealSubItem>? dealItems,
   }) async {
     try {
       await initUrl();
@@ -274,9 +305,13 @@ class ApiService {
         'name': name,
         'category_id': categoryId,
         'price': price,
+        'cost_price': costPrice,
         'stock_quantity': stockQuantity,
         'description': description ?? '',
         'image_url': imageUrl ?? '',
+        'is_deal': isDeal ? 1 : 0,
+        if (variants != null) 'variants': variants.map((v) => v.toJson()).toList(),
+        if (dealItems != null) 'dealItems': dealItems.map((d) => d.toJson()).toList(),
       };
 
       final response = await http.post(
@@ -292,6 +327,61 @@ class ApiService {
     } catch (e) {
       if (kDebugMode) print('Save menu item error: $e');
       return null;
+    }
+  }
+
+  static Future<bool> deleteMenuItem(int id) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final response = await http.delete(
+        Uri.parse('$baseUrl/menu/items/$id'),
+        headers: headers,
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      if (kDebugMode) print('Delete menu item error: $e');
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> saveCategory({int? id, required String name}) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final body = <String, dynamic>{
+        if (id != null && id > 0 && id < 2000000000) 'id': id,
+        'name': name,
+      };
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/categories/save'),
+        headers: headers,
+        body: jsonEncode(body),
+      );
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+      return null;
+    } catch (e) {
+      if (kDebugMode) print('Save category error: $e');
+      return null;
+    }
+  }
+
+  static Future<bool> deleteCategory(int id) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final response = await http.delete(
+        Uri.parse('$baseUrl/categories/$id'),
+        headers: headers,
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      if (kDebugMode) print('Delete category error: $e');
+      return false;
     }
   }
 
@@ -374,4 +464,99 @@ class ApiService {
     );
     return jsonDecode(response.body);
   }
+
+  static Future<Map<String, dynamic>?> saveExpense({
+    int? id,
+    required double amount,
+    required String category,
+    required String date,
+    String? notes,
+    String? title,
+  }) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final response = await http.post(
+        Uri.parse('$baseUrl/expenses/save'),
+        headers: headers,
+        body: jsonEncode({
+          if (id != null && id > 0 && id < 100000000) 'id': id,
+          'amount': amount,
+          'category': category,
+          'date': date,
+          'notes': notes ?? title,
+          'title': title,
+        }),
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+    } catch (e) {
+      if (kDebugMode) print('saveExpense API error: $e');
+    }
+    return null;
+  }
+
+  static Future<bool> deleteExpense(int id) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final response = await http.delete(
+        Uri.parse('$baseUrl/expenses/$id'),
+        headers: headers,
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      if (kDebugMode) print('deleteExpense API error: $e');
+      return false;
+    }
+  }
+
+  static Future<Map<String, dynamic>?> saveInventoryItem({
+    int? id,
+    required String name,
+    required String unit,
+    required double quantity,
+    required double minQuantity,
+    String? expiryDate,
+  }) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final response = await http.post(
+        Uri.parse('$baseUrl/inventory/save'),
+        headers: headers,
+        body: jsonEncode({
+          if (id != null && id > 0 && id < 100000000) 'id': id,
+          'name': name,
+          'unit': unit,
+          'quantity': quantity,
+          'min_quantity': minQuantity,
+          if (expiryDate != null) 'expiry_date': expiryDate,
+        }),
+      );
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      }
+    } catch (e) {
+      if (kDebugMode) print('saveInventoryItem API error: $e');
+    }
+    return null;
+  }
+
+  static Future<bool> deleteInventoryItem(int id) async {
+    try {
+      await initUrl();
+      final headers = await getHeaders();
+      final response = await http.delete(
+        Uri.parse('$baseUrl/inventory/$id'),
+        headers: headers,
+      );
+      return response.statusCode == 200;
+    } catch (e) {
+      if (kDebugMode) print('deleteInventoryItem API error: $e');
+      return false;
+    }
+  }
 }
+

@@ -151,10 +151,10 @@ export default function POS({ categories = [], menuItems = [], tables = [], rest
 
     const rawPaymentMethods = restaurant?.payment_methods || 'Cash,Card';
     const configuredMethods = rawPaymentMethods.split(',').map(m => m.trim()).filter(Boolean);
-    const availablePaymentMethods = [
+    const availablePaymentMethods = Array.from(new Set([
         ...(configuredMethods.length > 0 ? configuredMethods : ['Cash', 'Card']),
-        ...(orderType === 'delivery' && !configuredMethods.includes('Cash on Delivery') ? ['Cash on Delivery'] : [])
-    ];
+        'COD'
+    ]));
 
     const cashReceivedNum = parseFloat(cashReceived) || 0;
     const changeReturnAmount = cashReceivedNum >= total && total > 0 ? (cashReceivedNum - total) : 0;

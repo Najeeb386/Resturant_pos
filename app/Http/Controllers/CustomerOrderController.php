@@ -120,7 +120,11 @@ class CustomerOrderController extends Controller
         } else {
             $taxAmount = round(($addedSubtotal * $taxPercentage) / 100, 2);
             $totalAmount = $addedSubtotal + $taxAmount;
-            $orderNumber = 'QR-' . strtoupper(Str::random(6));
+            $maxOrderNum = Order::where('restaurant_id', $restaurant->id)->max('order_number');
+            if (!$maxOrderNum) {
+                $maxOrderNum = Order::where('restaurant_id', $restaurant->id)->count();
+            }
+            $nextOrderNum = $maxOrderNum + 1;
 
             $staffUserId = auth()->id() ?? User::where('restaurant_id', $restaurant->id)->value('id');
 
@@ -129,7 +133,7 @@ class CustomerOrderController extends Controller
                 'table_id' => $table->id,
                 'user_id' => $staffUserId,
                 'order_type' => 'dine_in',
-                'order_number' => $orderNumber,
+                'order_number' => $nextOrderNum,
                 'customer_name' => $request->customer_name ?: ('Table ' . $table->table_number . ' Guest'),
                 'customer_phone' => $request->customer_phone,
                 'subtotal' => $addedSubtotal,

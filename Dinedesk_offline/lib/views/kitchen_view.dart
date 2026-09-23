@@ -231,9 +231,7 @@ class _KitchenViewState extends State<KitchenView> {
                       itemCount: filteredOrders.length,
                       itemBuilder: (context, index) {
                         final order = filteredOrders[index];
-                        String ticketIdStr = order.serverId != null
-                            ? order.serverId.toString()
-                            : (order.localId.length >= 3 ? order.localId.substring(order.localId.length - 3) : order.localId);
+                        String ticketIdStr = order.displayOrderNum;
                         bool isPreparing = order.status == 'preparing';
 
                         return _KitchenTicketCard(

@@ -521,6 +521,23 @@ class _OrdersViewState extends State<OrdersView> {
                                   ),
                                   const SizedBox(width: 6),
 
+                                  // Mark as Paid Button
+                                  if (!isPaid && !isCancelled) ...[
+                                    _actionIconButton(
+                                      icon: Icons.payments_outlined,
+                                      color: Colors.green.shade800,
+                                      bgColor: Colors.green.shade50,
+                                      tooltip: 'Mark Order as Paid',
+                                      onTap: () {
+                                        provider.updateOrderPaymentStatus(order.localId, 'paid');
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(content: Text('Order marked as Paid!'), backgroundColor: Colors.green),
+                                        );
+                                      },
+                                    ),
+                                    const SizedBox(width: 6),
+                                  ],
+
                                   // Edit Button
                                   _actionIconButton(
                                     icon: Icons.edit_outlined,
@@ -1070,6 +1087,27 @@ class _OrdersViewState extends State<OrdersView> {
             const SizedBox(height: 4),
             Text('${order.customerName.isEmpty ? "Walk-in" : order.customerName} • ${provider.currencySymbol}${order.total.toStringAsFixed(2)}', textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF475569), fontWeight: FontWeight.bold, fontSize: 13)),
             const SizedBox(height: 20),
+
+            // Option 0: Mark as Paid
+            if (order.paymentStatus != 'paid' && order.status != 'cancelled') ...[
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  provider.updateOrderPaymentStatus(order.localId, 'paid');
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(content: Text('Order marked as Paid!'), backgroundColor: Colors.green),
+                  );
+                },
+                icon: const Icon(Icons.payments, color: Colors.white),
+                label: const Text('Mark as Paid', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(height: 10),
+            ],
 
             // Option 1: Edit Order Items & Customer Info
             ElevatedButton.icon(

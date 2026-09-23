@@ -22,6 +22,7 @@ class AppProvider extends ChangeNotifier {
   List<OrderModel> _orders = [];
   List<InventoryModel> _inventory = [];
   List<ExpenseModel> _expenses = [];
+  List<StaffModel> _staff = [];
 
   // Active POS state
   String _selectedCategory = 'All';
@@ -38,6 +39,7 @@ class AppProvider extends ChangeNotifier {
   String _riderName = '';
   String _paymentMethod = 'Cash';
   double _cashReceived = 0.0;
+  int _cartResetVersion = 0;
 
   List<CartItem> _cart = [];
   List<OrderModel> _drafts = [];
@@ -47,6 +49,7 @@ class AppProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   SyncStatus get syncStatus => _syncService.status;
   int get pendingSyncCount => _syncService.pendingCount;
+  int get cartResetVersion => _cartResetVersion;
 
   List<MenuCategory> get categories => _categories;
   List<MenuItem> get menuItems => _menuItems;
@@ -54,7 +57,9 @@ class AppProvider extends ChangeNotifier {
   List<OrderModel> get orders => _orders;
   List<InventoryModel> get inventory => _inventory;
   List<ExpenseModel> get expenses => _expenses;
+  List<StaffModel> get staff => _staff;
   List<OrderModel> get drafts => _drafts;
+
 
   String get selectedCategory => _selectedCategory;
   String get searchQuery => _searchQuery;
@@ -85,7 +90,7 @@ class AppProvider extends ChangeNotifier {
   String _currencySymbol = 'Rs';
   double _taxPercentage = 0.0;
   String _themeColor = '#f97316';
-  List<String> _availablePaymentMethods = ['Cash', 'Card', 'EasyPaisa', 'JazzCash', 'Online'];
+  List<String> _availablePaymentMethods = ['Cash', 'Card', 'COD', 'EasyPaisa', 'JazzCash', 'Online'];
   bool _bypassKitchen = false;
   String _receiptHeaderMessage = 'Welcome to our Restaurant!';
   String _receiptFooterMessage = 'Thank you for dining with us!';
@@ -208,6 +213,7 @@ class AppProvider extends ChangeNotifier {
     if (closingTime != null) _closingTime = closingTime;
     if (openingCash != null) _openingCash = openingCash;
     if (kotSettings != null) _kotSettings = kotSettings;
+    await _saveStateToPrefs();
     notifyListeners();
 
     await ApiService.updateRestaurantSettings(
@@ -238,18 +244,76 @@ class AppProvider extends ChangeNotifier {
     }
   }
 
+  Future<void> addCategory(String name) async {
+    int newId = DateTime.now().millisecondsSinceEpoch;
+    MenuCategory cat = MenuCategory(id: newId, name: name);
+    _categories.add(cat);
+    await _dbService.saveCategories(_categories);
+    notifyListeners();
+
+    try {
+      var res = await ApiService.saveCategory(name: name);
+      if (res != null && res['category'] != null) {
+        MenuCategory serverCat = MenuCategory.fromJson(res['category']);
+        int idx = _categories.indexWhere((c) => c.id == newId);
+        if (idx > -1) {
+          _categories[idx] = serverCat;
+          await _dbService.saveCategories(_categories);
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('API save category error: $e');
+    }
+  }
+
+  Future<void> updateCategory(int id, String name) async {
+    int idx = _categories.indexWhere((c) => c.id == id);
+    if (idx > -1) {
+      _categories[idx] = MenuCategory(id: id, name: name);
+      await _dbService.saveCategories(_categories);
+      notifyListeners();
+      await ApiService.saveCategory(id: id, name: name);
+    }
+  }
+
+  Future<void> deleteCategory(int id) async {
+    _categories.removeWhere((c) => c.id == id);
+    await _dbService.saveCategories(_categories);
+    notifyListeners();
+    await ApiService.deleteCategory(id);
+  }
+
   Future<void> addMenuItem(MenuItem item) async {
     _menuItems.add(item);
     await _dbService.saveMenuItems(_menuItems);
     notifyListeners();
-    ApiService.saveMenuItem(
-      name: item.name,
-      categoryId: item.categoryId,
-      price: item.price,
-      stockQuantity: item.stockQuantity,
-      description: item.description,
-      imageUrl: item.image,
-    );
+
+    try {
+      var res = await ApiService.saveMenuItem(
+        name: item.name,
+        categoryId: item.categoryId,
+        price: item.price,
+        costPrice: item.costPrice,
+        stockQuantity: item.stockQuantity,
+        description: item.description,
+        imageUrl: item.image,
+        isDeal: item.isDeal,
+        variants: item.variants,
+        dealItems: item.dealItems,
+      );
+      if (res != null && res['item'] != null) {
+        MenuItem serverItem = MenuItem.fromJson(res['item']);
+        int idx = _menuItems.indexWhere((m) => m.id == item.id);
+        if (idx > -1) {
+          _menuItems[idx] = serverItem;
+          await _dbService.saveMenuItems(_menuItems);
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('API save menu item error: $e');
+    }
   }
 
   Future<void> updateMenuItem(MenuItem item) async {
@@ -258,28 +322,54 @@ class AppProvider extends ChangeNotifier {
       _menuItems[idx] = item;
       await _dbService.saveMenuItems(_menuItems);
       notifyListeners();
-      ApiService.saveMenuItem(
+      await ApiService.saveMenuItem(
         id: item.id,
         name: item.name,
         categoryId: item.categoryId,
         price: item.price,
+        costPrice: item.costPrice,
         stockQuantity: item.stockQuantity,
         description: item.description,
         imageUrl: item.image,
+        isDeal: item.isDeal,
+        variants: item.variants,
+        dealItems: item.dealItems,
       );
     }
   }
 
-  // Subscription & 7-Day Offline Lockout State
+  Future<void> deleteMenuItem(int id) async {
+    _menuItems.removeWhere((m) => m.id == id);
+    await _dbService.saveMenuItems(_menuItems);
+    notifyListeners();
+    await ApiService.deleteMenuItem(id);
+  }
+
+  // Subscription, 7-Day Offline Lockout & Version Check State
   DateTime? _lastOnlineSyncDate;
   String _subscriptionStatus = 'active';
   bool _isSuperAdmin = false;
   List<String> _allowedFeatures = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio', 'ai_3d_scanner'];
 
+  String _currentAppVersion = '1.0.0';
+  String _latestAppVersion = '1.0.0';
+  String _appDownloadUrl = '';
+  String _appReleaseNotes = '';
+
   DateTime? get lastOnlineSyncDate => _lastOnlineSyncDate;
   String get subscriptionStatus => _subscriptionStatus;
   bool get isSuperAdmin => _isSuperAdmin;
   List<String> get allowedFeatures => _allowedFeatures;
+
+  String get currentAppVersion => _currentAppVersion;
+  String get latestAppVersion => _latestAppVersion;
+  String get appDownloadUrl => _appDownloadUrl;
+  String get appReleaseNotes => _appReleaseNotes;
+
+  bool get isAppUpdateAvailable {
+    if (_latestAppVersion.trim().isEmpty) return false;
+    return _latestAppVersion.trim() != _currentAppVersion.trim();
+  }
 
   int get offlineDaysCount {
     if (_lastOnlineSyncDate == null) return 0;
@@ -329,6 +419,13 @@ class AppProvider extends ChangeNotifier {
     if (savedFeatures != null && savedFeatures.isNotEmpty) {
       _allowedFeatures = savedFeatures;
     }
+
+    String? savedKotStr = prefs.getString('kot_settings');
+    if (savedKotStr != null && savedKotStr.isNotEmpty) {
+      try {
+        _kotSettings = jsonDecode(savedKotStr);
+      } catch (_) {}
+    }
   }
 
   Future<void> _saveStateToPrefs() async {
@@ -339,6 +436,9 @@ class AppProvider extends ChangeNotifier {
     await prefs.setString('subscription_status', _subscriptionStatus);
     await prefs.setBool('is_super_admin', _isSuperAdmin);
     await prefs.setStringList('allowed_features', _allowedFeatures);
+    if (_kotSettings != null) {
+      await prefs.setString('kot_settings', jsonEncode(_kotSettings));
+    }
   }
 
   AppProvider() {
@@ -351,7 +451,7 @@ class AppProvider extends ChangeNotifier {
 
   void _startSilentPolling() {
     _pollingTimer?.cancel();
-    _pollingTimer = Timer.periodic(const Duration(milliseconds: 1500), (_) {
+    _pollingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
       refreshFromApi(silent: true);
     });
   }
@@ -382,6 +482,27 @@ class AppProvider extends ChangeNotifier {
     _inventory.add(item);
     await _dbService.saveInventoryItem(item);
     notifyListeners();
+
+    try {
+      var res = await ApiService.saveInventoryItem(
+        name: name,
+        unit: unit,
+        quantity: quantity,
+        minQuantity: minQuantity,
+        expiryDate: expiryDate,
+      );
+      if (res != null && res['inventory'] != null) {
+        InventoryModel serverItem = InventoryModel.fromJson(res['inventory']);
+        int idx = _inventory.indexWhere((i) => i.id == newId);
+        if (idx > -1) {
+          _inventory[idx] = serverItem;
+          await _dbService.saveInventoryItem(serverItem);
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('API save inventory item error: $e');
+    }
   }
 
   Future<void> updateInventoryItem(
@@ -405,6 +526,15 @@ class AppProvider extends ChangeNotifier {
       _inventory[idx] = updated;
       await _dbService.saveInventoryItem(updated);
       notifyListeners();
+
+      await ApiService.saveInventoryItem(
+        id: id,
+        name: name,
+        unit: unit,
+        quantity: quantity,
+        minQuantity: minQuantity,
+        expiryDate: expiryDate,
+      );
     }
   }
 
@@ -412,7 +542,9 @@ class AppProvider extends ChangeNotifier {
     _inventory.removeWhere((i) => i.id == id);
     await _dbService.deleteInventoryItem(id);
     notifyListeners();
+    await ApiService.deleteInventoryItem(id);
   }
+
 
   void setSelectedCategory(String cat) {
     _selectedCategory = cat;
@@ -551,8 +683,14 @@ class AppProvider extends ChangeNotifier {
     _customerPhone = '';
     _deliveryAddress = '';
     _deliveryFee = 0.0;
+    _extraCharges = 0.0;
+    _discountType = 'fixed';
+    _discountValue = 0.0;
+    _riderName = '';
+    _paymentMethod = 'Cash';
     _selectedTableId = null;
     _cashReceived = 0.0;
+    _cartResetVersion++;
     notifyListeners();
   }
 
@@ -602,6 +740,9 @@ class AppProvider extends ChangeNotifier {
     _tables = await _dbService.getTables();
     List<OrderModel> rawOrders = await _dbService.getOrders();
     _orders = _deduplicateOrders(rawOrders);
+    _inventory = await _dbService.getInventory();
+    _expenses = await _dbService.getExpenses();
+    _staff = await _dbService.getStaff();
     _dayClosings = await _dbService.getDayClosings();
 
     // Populate persistent draft bills strictly for active unpaid orders
@@ -612,7 +753,127 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  // --- Expenses Management ---
+  Future<void> addExpense({
+    required String title,
+    required double amount,
+    required String category,
+    required String date,
+    String? notes,
+  }) async {
+    ExpenseModel exp = ExpenseModel(
+      id: 0,
+      title: title,
+      amount: amount,
+      category: category,
+      date: date,
+      notes: notes,
+    );
+    int savedId = await _dbService.saveExpense(exp);
+    ExpenseModel saved = ExpenseModel(
+      id: savedId,
+      title: title,
+      amount: amount,
+      category: category,
+      date: date,
+      notes: notes,
+    );
+    _expenses.insert(0, saved);
+    notifyListeners();
+
+    try {
+      var res = await ApiService.saveExpense(
+        amount: amount,
+        category: category,
+        date: date,
+        notes: notes,
+        title: title,
+      );
+      if (res != null && res['expense'] != null) {
+        ExpenseModel serverExp = ExpenseModel.fromJson(res['expense']);
+        int idx = _expenses.indexWhere((e) => e.id == savedId || e.id == 0);
+        if (idx > -1) {
+          _expenses[idx] = serverExp;
+          await _dbService.saveExpense(serverExp);
+          notifyListeners();
+        }
+      }
+    } catch (e) {
+      if (kDebugMode) print('API save expense error: $e');
+    }
+  }
+
+  Future<void> deleteExpense(int id) async {
+    _expenses.removeWhere((e) => e.id == id);
+    await _dbService.deleteExpense(id);
+    notifyListeners();
+    await ApiService.deleteExpense(id);
+  }
+
+
+  // --- Staff Management ---
+  Future<void> addStaffMember({
+    required String name,
+    required String role,
+    required String phone,
+    String shift = 'Morning',
+    String status = 'Active',
+  }) async {
+    StaffModel member = StaffModel(
+      id: 0,
+      name: name,
+      role: role,
+      phone: phone,
+      shift: shift,
+      status: status,
+    );
+    int savedId = await _dbService.saveStaffMember(member);
+    StaffModel saved = StaffModel(
+      id: savedId,
+      name: name,
+      role: role,
+      phone: phone,
+      shift: shift,
+      status: status,
+    );
+    _staff.add(saved);
+    notifyListeners();
+  }
+
+  Future<void> updateStaffStatus(int id, String status) async {
+    int idx = _staff.indexWhere((s) => s.id == id);
+    if (idx > -1) {
+      StaffModel old = _staff[idx];
+      StaffModel updated = StaffModel(
+        id: old.id,
+        name: old.name,
+        role: old.role,
+        phone: old.phone,
+        shift: old.shift,
+        status: status,
+      );
+      _staff[idx] = updated;
+      await _dbService.saveStaffMember(updated);
+      notifyListeners();
+    }
+  }
+
+  Future<void> deleteStaffMember(int id) async {
+    _staff.removeWhere((s) => s.id == id);
+    await _dbService.deleteStaffMember(id);
+    notifyListeners();
+  }
+
   Future<void> refreshFromApi({bool silent = false}) async {
+    if (!await ApiService.isLoggedIn()) {
+      if (!silent) {
+        _isLoading = false;
+        await loadLocalData();
+        notifyListeners();
+      }
+      return;
+    }
+
     if (!silent) {
       _isLoading = true;
       _errorMessage = null;
@@ -660,6 +921,13 @@ class AppProvider extends ChangeNotifier {
         }
       }
 
+      if (data['app_version'] != null) {
+        var ver = data['app_version'];
+        _latestAppVersion = ver['latest_version'] ?? _latestAppVersion;
+        _appDownloadUrl = ver['download_url'] ?? _appDownloadUrl;
+        _appReleaseNotes = ver['release_notes'] ?? _appReleaseNotes;
+      }
+
       _lastOnlineSyncDate = DateTime.now();
       await _saveStateToPrefs();
 
@@ -675,6 +943,49 @@ class AppProvider extends ChangeNotifier {
         _tables = (data['tables'] as List).map((t) => TableModel.fromJson(t)).toList();
         await _dbService.saveTables(_tables);
       }
+      if (data['inventory'] != null) {
+        List<InventoryModel> apiInv = (data['inventory'] as List).map((i) => InventoryModel.fromJson(i)).toList();
+        Map<int, InventoryModel> mergedMap = {};
+        for (var item in apiInv) {
+          mergedMap[item.id] = item;
+        }
+        for (var item in _inventory) {
+          if (!mergedMap.containsKey(item.id)) {
+            mergedMap[item.id] = item;
+          }
+        }
+        _inventory = mergedMap.values.toList();
+        await _dbService.saveInventoryItems(_inventory);
+      }
+      if (data['expenses'] != null) {
+        List<ExpenseModel> apiExp = (data['expenses'] as List).map((e) => ExpenseModel.fromJson(e)).toList();
+        Map<int, ExpenseModel> mergedMap = {};
+        for (var item in apiExp) {
+          mergedMap[item.id] = item;
+        }
+        for (var item in _expenses) {
+          if (!mergedMap.containsKey(item.id)) {
+            mergedMap[item.id] = item;
+          }
+        }
+        _expenses = mergedMap.values.toList();
+        await _dbService.saveExpenses(_expenses);
+      }
+      if (data['staff'] != null) {
+        List<StaffModel> apiStaff = (data['staff'] as List).map((s) => StaffModel.fromJson(s)).toList();
+        Map<int, StaffModel> mergedMap = {};
+        for (var item in apiStaff) {
+          mergedMap[item.id] = item;
+        }
+        for (var item in _staff) {
+          if (!mergedMap.containsKey(item.id)) {
+            mergedMap[item.id] = item;
+          }
+        }
+        _staff = mergedMap.values.toList();
+        await _dbService.saveStaff(_staff);
+      }
+
       if (data['orders'] != null) {
         List<OrderModel> apiOrders = (data['orders'] as List).map((o) => OrderModel.fromJson(o)).toList();
         _orders = _deduplicateOrders([...apiOrders, ..._orders]);
@@ -699,6 +1010,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   int _currentNavIndex = 1; // Default to POS Billing
+
   int get currentNavIndex => _currentNavIndex;
 
   void setNavIndex(int index) {
@@ -723,9 +1035,25 @@ class AppProvider extends ChangeNotifier {
 
   String? _editingDraftLocalId;
 
+  Future<String> getNextOrderNumber() async {
+    int maxNum = 0;
+    for (var o in _orders) {
+      if (o.orderNumber != null && o.orderNumber! > maxNum) {
+        maxNum = o.orderNumber!;
+      } else if (o.orderNumber == null) {
+        String cleanId = o.localId.replaceAll(RegExp(r'[^0-9]'), '');
+        int? parsed = int.tryParse(cleanId);
+        if (parsed != null && parsed > maxNum && parsed < 1000) {
+          maxNum = parsed;
+        }
+      }
+    }
+    return (maxNum + 1).toString();
+  }
+
   // --- Draft Bills Actions ---
-  Future<void> saveAsDraft() async {
-    if (_cart.isEmpty) return;
+  Future<OrderModel> saveAsDraft() async {
+    if (_cart.isEmpty) throw Exception('Cart is empty');
 
     int? tableIdToMarkOccupied = _selectedTableId;
     OrderModel? existingOrder;
@@ -745,13 +1073,14 @@ class AppProvider extends ChangeNotifier {
       }
     }
 
-    String localId = existingOrder?.localId ?? _editingDraftLocalId ?? await _dbService.getNextLocalOrderNumber();
+    String localId = existingOrder?.localId ?? _editingDraftLocalId ?? await getNextOrderNumber();
     int? existingServerId = existingOrder?.serverId;
     bool isExisting = existingOrder != null;
 
     OrderModel draft = OrderModel(
       localId: localId,
       serverId: existingServerId,
+      orderNumber: existingOrder?.orderNumber ?? int.tryParse(localId),
       tableId: _selectedTableId,
       orderType: _orderType,
       customerName: _customerName.isEmpty 
@@ -790,7 +1119,7 @@ class AppProvider extends ChangeNotifier {
       _orders.insert(0, draft);
     }
 
-    _dbService.saveOrder(draft);
+    await _dbService.saveOrder(draft);
     if (tableIdToMarkOccupied != null) {
       updateTableStatusLocal(tableIdToMarkOccupied, 'occupied');
     }
@@ -802,6 +1131,7 @@ class AppProvider extends ChangeNotifier {
     });
 
     notifyListeners();
+    return draft;
   }
 
   void loadDraft(OrderModel draft) {
@@ -818,6 +1148,7 @@ class AppProvider extends ChangeNotifier {
     _discountType = draft.discountType;
     _discountValue = draft.discountAmount;
     _currentNavIndex = 1; // Switch view to POS Billing terminal!
+    _cartResetVersion++;
 
     notifyListeners();
   }
@@ -835,6 +1166,7 @@ class AppProvider extends ChangeNotifier {
     OrderModel completedOrder = OrderModel(
       localId: draft.localId,
       serverId: draft.serverId,
+      orderNumber: draft.orderNumber ?? int.tryParse(draft.localId),
       tableId: draft.tableId,
       orderType: draft.orderType,
       customerName: draft.customerName,
@@ -939,6 +1271,54 @@ class AppProvider extends ChangeNotifier {
     updateOrderStatus(localId, 'cancelled');
   }
 
+  Future<void> updateOrderPaymentStatus(String localId, String newPaymentStatus) async {
+    int idx = _orders.indexWhere((o) => o.localId == localId || (o.serverId != null && o.serverId.toString() == localId));
+    if (idx > -1) {
+      OrderModel old = _orders[idx];
+      OrderModel updated = OrderModel(
+        localId: old.localId,
+        serverId: old.serverId,
+        orderNumber: old.orderNumber,
+        tableId: old.tableId,
+        orderType: old.orderType,
+        customerName: old.customerName,
+        customerPhone: old.customerPhone,
+        deliveryAddress: old.deliveryAddress,
+        riderName: old.riderName,
+        subtotal: old.subtotal,
+        tax: old.tax,
+        deliveryFee: old.deliveryFee,
+        extraCharges: old.extraCharges,
+        discountType: old.discountType,
+        discountAmount: old.discountAmount,
+        total: old.total,
+        paymentMethod: old.paymentMethod,
+        paymentStatus: newPaymentStatus,
+        status: old.status,
+        synced: false,
+        isUpdated: old.isUpdated,
+        createdAt: old.createdAt,
+        items: old.items,
+      );
+
+      _orders[idx] = updated;
+      _orders = _deduplicateOrders(_orders);
+      _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled').toList();
+      _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      await _dbService.saveOrder(updated);
+
+      if (old.serverId != null) {
+        await ApiService.updateOrderStatus(
+          old.serverId!, 
+          old.status, 
+          paymentStatus: newPaymentStatus,
+        );
+      }
+      await _syncService.autoSyncPendingOrders();
+      notifyListeners();
+    }
+  }
+
   Future<void> confirmOrderUpdate(String localId) async {
     int idx = _orders.indexWhere((o) => o.localId == localId);
     if (idx > -1) {
@@ -956,6 +1336,7 @@ class AppProvider extends ChangeNotifier {
       OrderModel updated = OrderModel(
         localId: old.localId,
         serverId: old.serverId,
+        orderNumber: old.orderNumber,
         tableId: old.tableId,
         orderType: old.orderType,
         customerName: old.customerName,
@@ -989,15 +1370,19 @@ class AppProvider extends ChangeNotifier {
     if (_cart.isEmpty) throw Exception('Cart is empty');
 
     int? tableIdToMarkAvailable = _selectedTableId;
-    String localId = _editingDraftLocalId ?? await _dbService.getNextLocalOrderNumber();
+    String localId = _editingDraftLocalId ?? await getNextOrderNumber();
     int? existingServerId;
+    int? existingOrderNumber;
     try {
-      existingServerId = _orders.firstWhere((o) => o.localId == localId).serverId;
+      var existing = _orders.firstWhere((o) => o.localId == localId);
+      existingServerId = existing.serverId;
+      existingOrderNumber = existing.orderNumber;
     } catch (_) {}
 
     OrderModel order = OrderModel(
       localId: localId,
       serverId: existingServerId,
+      orderNumber: existingOrderNumber ?? int.tryParse(localId),
       tableId: _selectedTableId,
       orderType: _orderType,
       customerName: _customerName.isEmpty 
@@ -1014,7 +1399,7 @@ class AppProvider extends ChangeNotifier {
       discountAmount: discountAmount,
       total: total,
       paymentMethod: _paymentMethod,
-      paymentStatus: 'paid',
+      paymentStatus: (['cod', 'cash on delivery'].contains(_paymentMethod.toLowerCase().trim())) ? 'unpaid' : 'paid',
       status: _bypassKitchen ? 'completed' : 'pending',
       synced: false,
       isUpdated: false,

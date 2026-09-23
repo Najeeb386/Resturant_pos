@@ -5,7 +5,8 @@ import {
     Menu, X, LogOut, LayoutDashboard, ShoppingBag, Utensils, Table, 
     ChefHat, Package, BookOpen, Receipt, BarChart3, Users, Settings, 
     Lock, AlertTriangle, ArrowRight, Mail, Box, ChevronLeft, ChevronRight,
-    Landmark, MessageSquare, Upload, CheckCircle2, Clock, DollarSign, Image as ImageIcon, CreditCard
+    Landmark, MessageSquare, Upload, CheckCircle2, Clock, DollarSign, Image as ImageIcon, CreditCard,
+    Monitor, Smartphone, Download
 } from 'lucide-react';
 
 export default function AdminLayout({ children }) {
@@ -276,6 +277,32 @@ export default function AdminLayout({ children }) {
                     </div>
 
                     <div className="flex items-center gap-3">
+                        {/* Download Offline App Buttons on DineDesk Web Header */}
+                        <div className="hidden md:flex items-center gap-2 mr-2">
+                            <a
+                                href="/downloads/dinedesk-setup.exe"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                download
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-orange-50 text-slate-700 hover:text-orange-600 rounded-xl text-xs font-bold border border-slate-200 transition-colors shadow-2xs"
+                                title="Download DineDesk Offline App for Windows PC (.exe)"
+                            >
+                                <Monitor className="w-3.5 h-3.5 text-orange-500" />
+                                <span>Desktop App (.exe)</span>
+                            </a>
+                            <a
+                                href="/downloads/dinedesk-app.apk"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                download
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-600 rounded-xl text-xs font-bold border border-slate-200 transition-colors shadow-2xs"
+                                title="Download DineDesk Offline App for Android (.apk)"
+                            >
+                                <Smartphone className="w-3.5 h-3.5 text-emerald-500" />
+                                <span>Android (.apk)</span>
+                            </a>
+                        </div>
+
                         <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm sm:text-base shadow-2xs">
                             {user.name ? user.name.charAt(0).toUpperCase() : 'A'}
                         </div>

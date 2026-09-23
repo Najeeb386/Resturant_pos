@@ -25,7 +25,7 @@ class LocalDbService {
     String path = join(await getDatabasesPath(), 'dinedesk_pos.db');
     return await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
@@ -56,6 +56,27 @@ class LocalDbService {
         ''');
       } catch (e) {
         if (kDebugMode) print('Upgrade to v3 error: $e');
+      }
+    }
+    if (oldVersion < 4) {
+      try {
+        await db.execute('''
+          CREATE TABLE IF NOT EXISTS staff(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT,
+            role TEXT,
+            phone TEXT,
+            shift TEXT,
+            status TEXT
+          )
+        ''');
+        List<Map<String, dynamic>> expCols = await db.rawQuery("PRAGMA table_info(expenses)");
+        Set<String> expColNames = expCols.map((c) => c['name'].toString()).toSet();
+        if (!expColNames.contains('title')) {
+          await db.execute("ALTER TABLE expenses ADD COLUMN title TEXT");
+        }
+      } catch (e) {
+        if (kDebugMode) print('Upgrade to v4 error: $e');
       }
     }
   }
@@ -181,13 +202,26 @@ class LocalDbService {
     await db.execute('''
       CREATE TABLE expenses(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT,
         amount REAL,
         category TEXT,
         date TEXT,
         notes TEXT
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE staff(
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT,
+        role TEXT,
+        phone TEXT,
+        shift TEXT,
+        status TEXT
+      )
+    ''');
   }
+
 
   // --- Categories ---
   Future<void> saveCategories(List<MenuCategory> categories) async {
@@ -391,6 +425,22 @@ class LocalDbService {
   }
 
   // --- Inventory ---
+  Future<void> saveInventoryItems(List<InventoryModel> items) async {
+    if (kIsWeb) {
+      _webInventory.clear();
+      _webInventory.addAll(items);
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+    Batch batch = db.batch();
+    batch.delete('inventory');
+    for (var item in items) {
+      batch.insert('inventory', item.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
   Future<void> saveInventoryItem(InventoryModel item) async {
     if (kIsWeb) {
       int idx = _webInventory.indexWhere((i) => i.id == item.id);
@@ -406,6 +456,18 @@ class LocalDbService {
     await db.insert('inventory', item.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
+  Future<List<InventoryModel>> getInventory() async {
+    if (kIsWeb) return List.from(_webInventory);
+    final db = await database;
+    if (db == null) return [];
+    try {
+      final List<Map<String, dynamic>> maps = await db.query('inventory');
+      return maps.map((m) => InventoryModel.fromJson(m)).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
   Future<void> deleteInventoryItem(int id) async {
     if (kIsWeb) {
       _webInventory.removeWhere((i) => i.id == id);
@@ -416,14 +478,149 @@ class LocalDbService {
     await db.delete('inventory', where: 'id = ?', whereArgs: [id]);
   }
 
+  // --- Expenses ---
+  static final List<ExpenseModel> _webExpenses = [];
+
+  Future<void> saveExpenses(List<ExpenseModel> expenses) async {
+    if (kIsWeb) {
+      _webExpenses.clear();
+      _webExpenses.addAll(expenses);
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+    Batch batch = db.batch();
+    batch.delete('expenses');
+    for (var exp in expenses) {
+      batch.insert('expenses', exp.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<int> saveExpense(ExpenseModel expense) async {
+    if (kIsWeb) {
+      int id = expense.id > 0 ? expense.id : DateTime.now().millisecondsSinceEpoch;
+      ExpenseModel saved = ExpenseModel(
+        id: id,
+        title: expense.title,
+        amount: expense.amount,
+        category: expense.category,
+        date: expense.date,
+        notes: expense.notes,
+      );
+      int idx = _webExpenses.indexWhere((e) => e.id == id);
+      if (idx > -1) {
+        _webExpenses[idx] = saved;
+      } else {
+        _webExpenses.insert(0, saved);
+      }
+      return id;
+    }
+    final db = await database;
+    if (db == null) return 0;
+    Map<String, dynamic> row = expense.toJson();
+    if (expense.id == 0) row.remove('id');
+    return await db.insert('expenses', row, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<ExpenseModel>> getExpenses() async {
+    if (kIsWeb) return List.from(_webExpenses);
+    final db = await database;
+    if (db == null) return [];
+    try {
+      final List<Map<String, dynamic>> maps = await db.query('expenses', orderBy: 'id DESC');
+      return maps.map((m) => ExpenseModel.fromJson(m)).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<void> deleteExpense(int id) async {
+    if (kIsWeb) {
+      _webExpenses.removeWhere((e) => e.id == id);
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+    await db.delete('expenses', where: 'id = ?', whereArgs: [id]);
+  }
+
+  // --- Staff ---
+  static final List<StaffModel> _webStaff = [];
+
+  Future<void> saveStaff(List<StaffModel> staff) async {
+    if (kIsWeb) {
+      _webStaff.clear();
+      _webStaff.addAll(staff);
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+    Batch batch = db.batch();
+    batch.delete('staff');
+    for (var s in staff) {
+      batch.insert('staff', s.toJson(), conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    await batch.commit(noResult: true);
+  }
+
+  Future<int> saveStaffMember(StaffModel member) async {
+    if (kIsWeb) {
+      int id = member.id > 0 ? member.id : DateTime.now().millisecondsSinceEpoch;
+      StaffModel saved = StaffModel(
+        id: id,
+        name: member.name,
+        role: member.role,
+        phone: member.phone,
+        shift: member.shift,
+        status: member.status,
+      );
+      int idx = _webStaff.indexWhere((s) => s.id == id);
+      if (idx > -1) {
+        _webStaff[idx] = saved;
+      } else {
+        _webStaff.add(saved);
+      }
+      return id;
+    }
+    final db = await database;
+    if (db == null) return 0;
+    Map<String, dynamic> row = member.toJson();
+    if (member.id == 0) row.remove('id');
+    return await db.insert('staff', row, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<StaffModel>> getStaff() async {
+    if (kIsWeb) return List.from(_webStaff);
+    final db = await database;
+    if (db == null) return [];
+    try {
+      final List<Map<String, dynamic>> maps = await db.query('staff');
+      return maps.map((m) => StaffModel.fromJson(m)).toList();
+    } catch (e) {
+      return [];
+    }
+  }
+
+  Future<void> deleteStaffMember(int id) async {
+    if (kIsWeb) {
+      _webStaff.removeWhere((s) => s.id == id);
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+    await db.delete('staff', where: 'id = ?', whereArgs: [id]);
+  }
+
   // --- Sequential Order Numbering ---
   Future<String> getNextLocalOrderNumber() async {
-    int maxNum = 100;
+    int maxNum = 0;
     if (kIsWeb) {
       for (var o in _webOrders) {
         int? serverId = o.serverId;
         if (serverId != null && serverId > maxNum && serverId < 1000000) maxNum = serverId;
-        int? parsed = int.tryParse(o.localId);
+        String cleanId = o.localId.replaceAll(RegExp(r'[^0-9]'), '');
+        int? parsed = int.tryParse(cleanId);
         if (parsed != null && parsed > maxNum && parsed < 1000000) maxNum = parsed;
       }
       return (maxNum + 1).toString();
@@ -440,10 +637,15 @@ class LocalDbService {
         if (maxServer > maxNum && maxServer < 1000000) maxNum = maxServer;
       }
 
-      final List<Map<String, dynamic>> localOrders = await db.query('orders', columns: ['local_id']);
+      final List<Map<String, dynamic>> localOrders = await db.query('orders', columns: ['local_id', 'server_id']);
       for (var row in localOrders) {
+        if (row['server_id'] != null) {
+          int? sId = int.tryParse(row['server_id'].toString());
+          if (sId != null && sId > maxNum && sId < 1000000) maxNum = sId;
+        }
         String lid = row['local_id']?.toString() ?? '';
-        int? parsed = int.tryParse(lid);
+        String cleanId = lid.replaceAll(RegExp(r'[^0-9]'), '');
+        int? parsed = int.tryParse(cleanId);
         if (parsed != null && parsed > maxNum && parsed < 1000000) {
           maxNum = parsed;
         }
@@ -481,3 +683,4 @@ class LocalDbService {
     }
   }
 }
+

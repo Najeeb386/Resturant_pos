@@ -129,25 +129,105 @@ class _LoginViewState extends State<LoginView> {
                 ),
                 const SizedBox(height: 16),
 
-                Center(
-                  child: TextButton.icon(
-                    onPressed: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const OnboardingView()),
-                      );
-                    },
-                    icon: const Icon(Icons.info_outline, size: 16, color: Colors.grey),
-                    label: const Text(
-                      'Explore DineDesk Features & Tour',
-                      style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w600),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    TextButton.icon(
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const OnboardingView()),
+                        );
+                      },
+                      icon: const Icon(Icons.info_outline, size: 16, color: Colors.grey),
+                      label: const Text(
+                        'Explore Tour',
+                        style: TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
                     ),
-                  ),
+                    const Text(' • ', style: TextStyle(color: Colors.grey)),
+                    TextButton.icon(
+                      onPressed: () => _showServerConfigDialog(context),
+                      icon: const Icon(Icons.dns, size: 16, color: Colors.deepOrange),
+                      label: const Text(
+                        'Server URL Settings',
+                        style: TextStyle(color: Colors.deepOrange, fontSize: 12, fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  void _showServerConfigDialog(BuildContext context) {
+    final urlCtrl = TextEditingController(text: ApiService.baseUrl);
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Row(
+          children: [
+            Icon(Icons.dns, color: Colors.deepOrange),
+            SizedBox(width: 8),
+            Text('Server API Settings', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+          ],
+        ),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Configure the target API endpoint URL for your DineDesk SaaS server.',
+              style: TextStyle(fontSize: 12, color: Colors.grey),
+            ),
+            const SizedBox(height: 14),
+            TextField(
+              controller: urlCtrl,
+              decoration: InputDecoration(
+                labelText: 'Server API Base URL',
+                hintText: 'https://dinedesk.thezerobug.com/api/v1',
+                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await ApiService.saveBaseUrl(ApiService.defaultBaseUrl);
+              if (ctx.mounted) {
+                Navigator.pop(ctx);
+                setState(() {});
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Server URL reset to default!')),
+                );
+              }
+            },
+            child: const Text('Reset Default', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: Colors.deepOrange),
+            onPressed: () async {
+              String input = urlCtrl.text.trim();
+              if (input.isNotEmpty) {
+                await ApiService.saveBaseUrl(input);
+                if (ctx.mounted) {
+                  Navigator.pop(ctx);
+                  setState(() {});
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text('Server URL updated to ${ApiService.baseUrl}')),
+                  );
+                }
+              }
+            },
+            child: const Text('Save Server URL', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
   }

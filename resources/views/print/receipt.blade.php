@@ -34,7 +34,7 @@ if (!function_exists('getBarcodeSVG')) {
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Receipt - {{ $order->id }}</title>
+    <title>Receipt - {{ $order->order_number ?? $order->id }}</title>
     <style>
         @page {
             size: 80mm auto;
@@ -130,7 +130,7 @@ if (!function_exists('getBarcodeSVG')) {
         @endphp
         <div class="details mb-2">
             <p>Date : {{ $order->created_at ? $order->created_at->copy()->timezone($appTz)->format('d/m/Y, h:i A') : '' }}</p>
-            <p class="font-bold" style="font-size: 13px; text-transform: uppercase;">Bill No: #{{ $order->id }}</p>
+            <p class="font-bold" style="font-size: 13px; text-transform: uppercase;">Bill No: #{{ $order->order_number ?? $order->id }}</p>
             <p>Type: {{ ucfirst(str_replace('_', ' ', $order->order_type)) }}</p>
             <p class="font-bold">Payment Method: {{ str_replace('Payment via ', '', $order->notes ?? 'Cash') }}</p>
             <p>Payment Status: {{ ucfirst($order->payment_status) }}</p>
@@ -232,8 +232,8 @@ if (!function_exists('getBarcodeSVG')) {
 
         <!-- Barcode of Invoice/Order Number above Footer -->
         <div class="text-center mt-2 mb-2" style="margin-top: 15px; margin-bottom: 8px;">
-            {!! getBarcodeSVG($order->id) !!}
-            <p style="font-size: 10px; margin-top: 2px; font-weight: bold; letter-spacing: 1px;">#{{ sprintf('%06d', $order->id) }}</p>
+            {!! getBarcodeSVG($order->order_number ?? $order->id) !!}
+            <p style="font-size: 10px; margin-top: 2px; font-weight: bold; letter-spacing: 1px;">#{{ sprintf('%06d', $order->order_number ?? $order->id) }}</p>
         </div>
 
         <div class="header text-center mt-2">

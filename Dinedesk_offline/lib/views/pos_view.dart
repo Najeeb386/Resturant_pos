@@ -256,42 +256,58 @@ class PosView extends StatelessWidget {
 
   Widget _buildCartSection(BuildContext context, AppProvider provider) {
     return Container(
-      color: Colors.grey.shade50,
+      color: Colors.white,
       padding: const EdgeInsets.all(16.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Header Row
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Current Order', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              const Row(
+                children: [
+                  Icon(Icons.shopping_cart_outlined, color: Color(0xFFBA3C13), size: 22),
+                  SizedBox(width: 8),
+                  Text('Current Order', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Color(0xFF111827))),
+                ],
+              ),
               Row(
                 children: [
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: provider.drafts.isNotEmpty ? Colors.purple : Colors.purple.shade50,
-                      foregroundColor: provider.drafts.isNotEmpty ? Colors.white : Colors.purple.shade800,
-                      elevation: provider.drafts.isNotEmpty ? 1 : 0,
+                      backgroundColor: provider.drafts.isNotEmpty ? const Color(0xFF8B5CF6) : const Color(0xFFF3E8FF),
+                      foregroundColor: provider.drafts.isNotEmpty ? Colors.white : const Color(0xFF6B21A8),
+                      elevation: 0,
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10),
-                        side: BorderSide(color: Colors.purple.shade300),
+                        borderRadius: BorderRadius.circular(8),
+                        side: const BorderSide(color: Color(0xFFD8B4FE)),
                       ),
                     ),
                     onPressed: () => _showDraftsModal(context, provider),
-                    icon: const Icon(Icons.bookmark_outline, size: 16),
-                    label: Text('Drafts (${provider.drafts.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+                    icon: const Icon(Icons.bookmark_outline, size: 14),
+                    label: Text('Drafts (${provider.drafts.length})', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 11)),
                   ),
                   const SizedBox(width: 6),
-                  Chip(
-                    label: Text('${provider.cart.length} items', style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                    backgroundColor: Colors.deepOrange,
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFBA3C13),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${provider.cart.length} items',
+                      style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                    ),
                   ),
                 ],
               )
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
           // Scrollable area for order options, cart items, totals, payment methods, cash input
           Expanded(
@@ -300,38 +316,60 @@ class PosView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Order type selection (Takeaway, Dine In, Delivery)
-                  Row(
+                  // Customer Name (Optional) Field
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _orderTypeBtn(provider, 'takeaway', 'Takeaway'),
-                      const SizedBox(width: 6),
-                      _orderTypeBtn(provider, 'dine_in', 'Dine In'),
-                      const SizedBox(width: 6),
-                      _orderTypeBtn(provider, 'delivery', 'Delivery'),
+                      const Text(
+                        'CUSTOMER NAME (OPTIONAL)',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF6B7280), letterSpacing: 0.5),
+                      ),
+                      const SizedBox(height: 4),
+                      TextFormField(
+                        key: ValueKey('customer_name_${provider.cartResetVersion}'),
+                        initialValue: provider.customerName,
+                        decoration: InputDecoration(
+                          hintText: provider.orderType == 'dine_in' && provider.selectedTableId != null
+                              ? 'Table ${provider.selectedTableId} (Dine-In)'
+                              : 'Customer Name (Optional)',
+                          hintStyle: const TextStyle(fontSize: 12),
+                          isDense: true,
+                          prefixIcon: const Icon(Icons.person_outline, size: 18, color: Colors.grey),
+                          filled: true,
+                          fillColor: Colors.white,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+                          enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
+                        ),
+                        onChanged: (val) => provider.setCustomerInfo(name: val),
+                      ),
                     ],
                   ),
                   const SizedBox(height: 10),
 
-                  // Customer Name (Optional) Field
-                  Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    child: TextFormField(
-                      initialValue: provider.customerName,
-                      decoration: InputDecoration(
-                        hintText: 'Customer Name (Optional)',
-                        hintStyle: const TextStyle(fontSize: 12),
-                        isDense: true,
-                        prefixIcon: const Icon(Icons.person_outline, size: 18, color: Colors.grey),
-                        filled: true,
-                        fillColor: Colors.white,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                  // Order Type selection (Takeaway, Dine In, Delivery)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'ORDER TYPE',
+                        style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF6B7280), letterSpacing: 0.5),
                       ),
-                      onChanged: (val) => provider.setCustomerInfo(name: val),
-                    ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          _orderTypeBtn(provider, 'takeaway', 'Takeaway'),
+                          const SizedBox(width: 6),
+                          _orderTypeBtn(provider, 'dine_in', 'Dine In'),
+                          const SizedBox(width: 6),
+                          _orderTypeBtn(provider, 'delivery', 'Delivery'),
+                        ],
+                      ),
+                    ],
                   ),
+                  const SizedBox(height: 10),
 
-                  // Dine In Table Selector (Desktop Grid Modal vs Android Searchable Dropdown)
+                  // Dine In Table Sub-Bar (Desktop Grid Modal vs Android Searchable Dropdown)
                   if (provider.orderType == 'dine_in')
                     _buildTableSelectorWidget(context, provider, MediaQuery.of(context).size.width >= 768),
 
@@ -340,6 +378,7 @@ class PosView extends StatelessWidget {
                     Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: TextFormField(
+                        key: ValueKey('customer_phone_${provider.cartResetVersion}'),
                         initialValue: provider.customerPhone,
                         keyboardType: TextInputType.phone,
                         decoration: InputDecoration(
@@ -350,7 +389,7 @@ class PosView extends StatelessWidget {
                           filled: true,
                           fillColor: Colors.white,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
                         ),
                         onChanged: (val) => provider.setCustomerInfo(phone: val),
                       ),
@@ -358,6 +397,7 @@ class PosView extends StatelessWidget {
                     Container(
                       margin: const EdgeInsets.only(bottom: 8),
                       child: TextFormField(
+                        key: ValueKey('delivery_address_${provider.cartResetVersion}'),
                         initialValue: provider.deliveryAddress,
                         maxLines: 2,
                         decoration: InputDecoration(
@@ -368,7 +408,7 @@ class PosView extends StatelessWidget {
                           filled: true,
                           fillColor: Colors.white,
                           contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
                         ),
                         onChanged: (val) => provider.setCustomerInfo(address: val),
                       ),
@@ -379,6 +419,7 @@ class PosView extends StatelessWidget {
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             child: TextFormField(
+                              key: ValueKey('rider_name_${provider.cartResetVersion}'),
                               initialValue: provider.riderName,
                               decoration: InputDecoration(
                                 hintText: 'Rider Name',
@@ -388,7 +429,7 @@ class PosView extends StatelessWidget {
                                 filled: true,
                                 fillColor: Colors.white,
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
                               ),
                               onChanged: (val) => provider.setRiderName(val),
                             ),
@@ -399,6 +440,7 @@ class PosView extends StatelessWidget {
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             child: TextFormField(
+                              key: ValueKey('delivery_fee_${provider.cartResetVersion}'),
                               initialValue: provider.deliveryFee > 0 ? provider.deliveryFee.toString() : '',
                               keyboardType: const TextInputType.numberWithOptions(decimal: true),
                               decoration: InputDecoration(
@@ -410,7 +452,7 @@ class PosView extends StatelessWidget {
                                 filled: true,
                                 fillColor: Colors.white,
                                 contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
-                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide(color: Colors.grey.shade300)),
                               ),
                               onChanged: (val) => provider.setCustomerInfo(fee: double.tryParse(val) ?? 0.0),
                             ),
@@ -423,8 +465,8 @@ class PosView extends StatelessWidget {
                   // Cart Items List
                   provider.cart.isEmpty
                       ? const Padding(
-                          padding: EdgeInsets.symmetric(vertical: 16),
-                          child: Center(child: Text('No items in cart', style: TextStyle(color: Colors.grey))),
+                          padding: EdgeInsets.symmetric(vertical: 24),
+                          child: Center(child: Text('No items in cart', style: TextStyle(color: Colors.grey, fontSize: 13))),
                         )
                       : ListView.builder(
                           shrinkWrap: true,
@@ -434,10 +476,10 @@ class PosView extends StatelessWidget {
                             final item = provider.cart[index];
                             return Container(
                               margin: const EdgeInsets.only(bottom: 8),
-                              padding: const EdgeInsets.all(10),
+                              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                               decoration: BoxDecoration(
                                 color: Colors.white,
-                                borderRadius: BorderRadius.circular(12),
+                                borderRadius: BorderRadius.circular(10),
                                 border: Border.all(color: Colors.grey.shade200),
                               ),
                               child: Row(
@@ -446,20 +488,34 @@ class PosView extends StatelessWidget {
                                     child: Column(
                                       crossAxisAlignment: CrossAxisAlignment.start,
                                       children: [
-                                        Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                        Text('Rs ${(item.price * item.qty).toStringAsFixed(2)}', style: const TextStyle(color: Colors.deepOrange, fontWeight: FontWeight.w600, fontSize: 12)),
+                                        Text(item.name, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF111827))),
+                                        const SizedBox(height: 2),
+                                        Text('${provider.currencySymbol}${item.price.toStringAsFixed(2)}', style: const TextStyle(color: Color(0xFFBA3C13), fontWeight: FontWeight.w600, fontSize: 12)),
                                       ],
                                     ),
                                   ),
                                   Row(
                                     children: [
                                       IconButton(
-                                        icon: const Icon(Icons.remove_circle_outline, size: 22, color: Colors.grey),
+                                        constraints: const BoxConstraints(),
+                                        padding: const EdgeInsets.all(4),
+                                        icon: const Icon(Icons.delete_outline, size: 18, color: Colors.grey),
                                         onPressed: () => provider.updateCartQty(item.cartKey, -1),
                                       ),
-                                      Text('${item.qty}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.grey.shade100,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text('${item.qty}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                                      ),
+                                      const SizedBox(width: 6),
                                       IconButton(
-                                        icon: const Icon(Icons.add_circle_outline, size: 22, color: Colors.deepOrange),
+                                        constraints: const BoxConstraints(),
+                                        padding: const EdgeInsets.all(4),
+                                        icon: const Icon(Icons.add, size: 18, color: Color(0xFFBA3C13)),
                                         onPressed: () {
                                           bool success = provider.updateCartQty(item.cartKey, 1);
                                           if (!success) {
@@ -480,67 +536,88 @@ class PosView extends StatelessWidget {
                             );
                           },
                         ),
-                  const Divider(),
+                  const Divider(height: 24),
 
                   // Extra Charges & Discount Inputs Row
                   Container(
-                    padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                    margin: const EdgeInsets.only(bottom: 12),
                     child: Row(
                       children: [
+                        // Extra Charges Field
                         Expanded(
-                          child: TextField(
-                            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                            decoration: InputDecoration(
-                              hintText: 'Extra Charges',
-                              hintStyle: const TextStyle(fontSize: 10),
-                              isDense: true,
-                              prefixText: 'Rs ',
-                              filled: true,
-                              fillColor: Colors.white,
-                              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
-                            ),
-                            onChanged: (val) => provider.setExtraCharges(double.tryParse(val) ?? 0.0),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'EXTRA CHARGES (RS)',
+                                style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF6B7280), letterSpacing: 0.5),
+                              ),
+                              const SizedBox(height: 4),
+                              TextFormField(
+                                key: ValueKey('extra_charges_${provider.cartResetVersion}'),
+                                initialValue: provider.extraCharges > 0 ? provider.extraCharges.toString() : '',
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                decoration: InputDecoration(
+                                  hintText: '0.00',
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                ),
+                                onChanged: (val) => provider.setExtraCharges(double.tryParse(val) ?? 0.0),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 8),
+
+                        // Discount Field
                         Expanded(
-                          child: Row(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              InkWell(
-                                onTap: () => provider.setDiscount(provider.discountType == 'fixed' ? 'percentage' : 'fixed', provider.discountValue),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                                  decoration: BoxDecoration(
-                                    color: Colors.purple,
-                                    borderRadius: BorderRadius.circular(6),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  const Text(
+                                    'DISCOUNT',
+                                    style: TextStyle(fontSize: 9, fontWeight: FontWeight.bold, color: Color(0xFF6B7280), letterSpacing: 0.5),
                                   ),
-                                  child: Text(
-                                    provider.discountType == 'percentage' ? '%' : 'Rs',
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 11),
+                                  InkWell(
+                                    onTap: () => provider.setDiscount(provider.discountType == 'fixed' ? 'percentage' : 'fixed', provider.discountValue),
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF8B5CF6),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                      child: Text(
+                                        provider.discountType == 'percentage' ? '%' : 'Rs',
+                                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10),
+                                      ),
+                                    ),
                                   ),
-                                ),
+                                ],
                               ),
-                              const SizedBox(width: 4),
-                              Expanded(
-                                child: TextField(
-                                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                                  decoration: InputDecoration(
-                                    hintText: 'Discount',
-                                    hintStyle: const TextStyle(fontSize: 10),
-                                    isDense: true,
-                                    filled: true,
-                                    fillColor: Colors.white,
-                                    contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(6), borderSide: BorderSide(color: Colors.grey.shade300)),
-                                  ),
-                                  onChanged: (val) => provider.setDiscount(provider.discountType, double.tryParse(val) ?? 0.0),
+                              const SizedBox(height: 4),
+                              TextFormField(
+                                key: ValueKey('discount_${provider.cartResetVersion}'),
+                                initialValue: provider.discountValue > 0 ? provider.discountValue.toString() : '',
+                                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                                decoration: InputDecoration(
+                                  hintText: '0.00',
+                                  isDense: true,
+                                  filled: true,
+                                  fillColor: Colors.white,
+                                  contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
+                                  enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.grey.shade300)),
                                 ),
+                                onChanged: (val) => provider.setDiscount(provider.discountType, double.tryParse(val) ?? 0.0),
                               ),
                             ],
                           ),
@@ -549,20 +626,20 @@ class PosView extends StatelessWidget {
                     ),
                   ),
 
-                  // Totals
+                  // Totals Section
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Subtotal', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                      Text('Rs ${provider.subtotal.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      const Text('Subtotal', style: TextStyle(color: Color(0xFF6B7280), fontSize: 13)),
+                      Text('${provider.currencySymbol}${provider.subtotal.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     ],
                   ),
                   const SizedBox(height: 4),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Tax (10%)', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                      Text('Rs ${provider.tax.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text('Tax (${provider.taxPercentage.toStringAsFixed(2)}%)', style: const TextStyle(color: Color(0xFF6B7280), fontSize: 13)),
+                      Text('${provider.currencySymbol}${provider.tax.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                     ],
                   ),
                   if (provider.extraCharges > 0) ...[
@@ -570,8 +647,8 @@ class PosView extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        const Text('Extra Charges', style: TextStyle(color: Colors.grey, fontSize: 13)),
-                        Text('Rs ${provider.extraCharges.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600)),
+                        const Text('Extra Charges', style: TextStyle(color: Color(0xFF6B7280), fontSize: 13)),
+                        Text('${provider.currencySymbol}${provider.extraCharges.toStringAsFixed(2)}', style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
                       ],
                     ),
                   ],
@@ -581,7 +658,7 @@ class PosView extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text('Discount (${provider.discountType == 'percentage' ? '${provider.discountValue}%' : 'Fixed'})', style: const TextStyle(color: Colors.green, fontSize: 13, fontWeight: FontWeight.bold)),
-                        Text('-Rs ${provider.discountAmount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold)),
+                        Text('-${provider.currencySymbol}${provider.discountAmount.toStringAsFixed(2)}', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.bold, fontSize: 13)),
                       ],
                     ),
                   ],
@@ -589,19 +666,93 @@ class PosView extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      const Text('Total', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                      Text('Rs ${provider.total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.deepOrange)),
+                      const Text('Total', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: Color(0xFF111827))),
+                      Text('${provider.currencySymbol}${provider.total.toStringAsFixed(2)}', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Color(0xFF111827))),
                     ],
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 12),
+
+                  // Draft Action Buttons Row (Dine-In ONLY)
+                  if (provider.orderType == 'dine_in') ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: SizedBox(
+                            height: 40,
+                            child: OutlinedButton(
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: Colors.white,
+                                side: BorderSide(color: Colors.grey.shade300),
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              onPressed: provider.cart.isEmpty
+                                  ? null
+                                  : () async {
+                                      await provider.saveAsDraft();
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('✓ Open Bill saved as Draft!'),
+                                            backgroundColor: Colors.purple,
+                                          ),
+                                        );
+                                      }
+                                    },
+                              child: const Text(
+                                'Save as Draft (Open Bill)',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF374151)),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SizedBox(
+                            height: 40,
+                            child: ElevatedButton(
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFF8B5CF6),
+                                elevation: 0,
+                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                              ),
+                              onPressed: provider.cart.isEmpty
+                                  ? null
+                                  : () async {
+                                      OrderModel draftKotOrder = await provider.saveAsDraft();
+                                      if (context.mounted) {
+                                        ScaffoldMessenger.of(context).showSnackBar(
+                                          const SnackBar(
+                                            content: Text('✓ Draft saved & KOT printing...'),
+                                            backgroundColor: Colors.purple,
+                                          ),
+                                        );
+                                        PrinterService.showPrintPreview(context, draftKotOrder, provider);
+                                      }
+                                    },
+                              child: const Text(
+                                'Save Draft & Print KOT',
+                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
 
                   // Defined Payment Methods Selector
                   Container(
-                    margin: const EdgeInsets.only(bottom: 8),
+                    margin: const EdgeInsets.only(bottom: 10),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text('Payment Method', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.grey)),
+                        const Text(
+                          'PAYMENT METHOD',
+                          style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF6B7280), letterSpacing: 0.5),
+                        ),
                         const SizedBox(height: 6),
                         SingleChildScrollView(
                           scrollDirection: Axis.horizontal,
@@ -613,6 +764,8 @@ class PosView extends StatelessWidget {
                                 icon = Icons.payments_outlined;
                               } else if (method.toLowerCase().contains('card')) {
                                 icon = Icons.credit_card;
+                              } else if (method.toLowerCase().contains('online')) {
+                                icon = Icons.language;
                               } else {
                                 icon = Icons.account_balance_wallet_outlined;
                               }
@@ -622,20 +775,23 @@ class PosView extends StatelessWidget {
                                 child: ChoiceChip(
                                   selected: isSelected,
                                   showCheckmark: false,
-                                  avatar: Icon(icon, size: 14, color: isSelected ? Colors.white : Colors.deepOrange),
+                                  avatar: Icon(icon, size: 14, color: isSelected ? const Color(0xFF0284C7) : Colors.grey.shade600),
                                   label: Text(
                                     method,
                                     style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                                      color: isSelected ? Colors.white : Colors.black87,
+                                      color: isSelected ? const Color(0xFF0369A1) : const Color(0xFF374151),
                                     ),
                                   ),
-                                  selectedColor: Colors.deepOrange,
+                                  selectedColor: const Color(0xFFE0F2FE),
                                   backgroundColor: Colors.white,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(10),
-                                    side: BorderSide(color: isSelected ? Colors.deepOrange : Colors.grey.shade300),
+                                    borderRadius: BorderRadius.circular(8),
+                                    side: BorderSide(
+                                      color: isSelected ? const Color(0xFF0284C7) : Colors.grey.shade300,
+                                      width: isSelected ? 1.5 : 1.0,
+                                    ),
                                   ),
                                   onSelected: (_) => provider.setPaymentMethod(method),
                                 ),
@@ -647,14 +803,15 @@ class PosView extends StatelessWidget {
                     ),
                   ),
 
-                  // Cash Received & Change Return Option (For Cash Payments)
+                  // Cash Received & Return Change Container (With Quick Cash Chips)
                   if (provider.paymentMethod.toLowerCase().contains('cash'))
                     Container(
+                      margin: const EdgeInsets.only(bottom: 12),
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: Colors.teal.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.teal.shade200),
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFA7F3D0)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -662,7 +819,16 @@ class PosView extends StatelessWidget {
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
-                              const Text('Cash Received & Return Change', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.teal)),
+                              const Row(
+                                children: [
+                                  Icon(Icons.payments, size: 14, color: Color(0xFF047857)),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'CASH RECEIVED & CHANGE',
+                                    style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF047857), letterSpacing: 0.5),
+                                  ),
+                                ],
+                              ),
                               if (provider.cashReceived > 0)
                                 InkWell(
                                   onTap: () => provider.setCashReceived(0.0),
@@ -671,28 +837,51 @@ class PosView extends StatelessWidget {
                             ],
                           ),
                           const SizedBox(height: 6),
-                          TextField(
+                          TextFormField(
+                            key: ValueKey('cash_received_${provider.cartResetVersion}'),
+                            initialValue: provider.cashReceived > 0 ? provider.cashReceived.toStringAsFixed(0) : '',
                             keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
                             decoration: InputDecoration(
-                              hintText: 'Enter cash received (e.g. ${provider.total.toStringAsFixed(0)})',
-                              hintStyle: const TextStyle(fontSize: 11),
+                              hintText: 'Rs Amount paid (e.g. ${provider.total.toStringAsFixed(0)})',
+                              hintStyle: const TextStyle(fontSize: 11, color: Colors.grey),
                               isDense: true,
                               prefixText: 'Rs ',
                               filled: true,
                               fillColor: Colors.white,
                               contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: BorderSide(color: Colors.teal.shade300)),
+                              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFA7F3D0))),
+                              enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFFA7F3D0))),
+                              focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(8), borderSide: const BorderSide(color: Color(0xFF059669), width: 1.5)),
                             ),
                             onChanged: (val) {
                               provider.setCashReceived(double.tryParse(val) ?? 0.0);
                             },
                           ),
+                          const SizedBox(height: 8),
+
+                          // Quick Cash Chips (Exact, Rs500, Rs1000, Rs5000)
+                          SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _quickCashChip('Exact', provider.total, provider),
+                                const SizedBox(width: 6),
+                                _quickCashChip('Rs500', 500.0, provider),
+                                const SizedBox(width: 6),
+                                _quickCashChip('Rs1000', 1000.0, provider),
+                                const SizedBox(width: 6),
+                                _quickCashChip('Rs5000', 5000.0, provider),
+                              ],
+                            ),
+                          ),
+
                           if (provider.cashReceived > 0) ...[
-                            const SizedBox(height: 6),
+                            const SizedBox(height: 8),
                             Container(
-                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
                               decoration: BoxDecoration(
-                                color: provider.cashReceived >= provider.total ? Colors.teal.shade700 : Colors.amber.shade800,
+                                color: provider.cashReceived >= provider.total ? const Color(0xFF047857) : Colors.amber.shade900,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Row(
@@ -704,8 +893,8 @@ class PosView extends StatelessWidget {
                                   ),
                                   Text(
                                     provider.cashReceived >= provider.total
-                                        ? 'Rs ${(provider.cashReceived - provider.total).toStringAsFixed(2)}'
-                                        : 'Rs ${(provider.total - provider.cashReceived).toStringAsFixed(2)}',
+                                        ? '${provider.currencySymbol} ${(provider.cashReceived - provider.total).toStringAsFixed(2)}'
+                                        : '${provider.currencySymbol} ${(provider.total - provider.cashReceived).toStringAsFixed(2)}',
                                     style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                                   ),
                                 ],
@@ -719,108 +908,85 @@ class PosView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
 
-          // Actions Row (Hold Draft & Pay Now)
-          Builder(
-            builder: (context) {
-              bool isDineIn = provider.orderType == 'dine_in';
-              bool isTableSelected = provider.selectedTableId != null;
-              bool canHoldDraft = isDineIn && provider.cart.isNotEmpty && isTableSelected;
-
-              return Row(
-                children: [
-                  if (isDineIn) ...[
-                    Expanded(
-                      flex: 4,
-                      child: SizedBox(
-                        height: 46,
-                        child: ElevatedButton.icon(
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: canHoldDraft ? Colors.purple : Colors.grey.shade200,
-                            foregroundColor: canHoldDraft ? Colors.white : Colors.grey.shade600,
-                            elevation: canHoldDraft ? 1 : 0,
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                          onPressed: !canHoldDraft
-                              ? () {
-                                  if (provider.cart.isEmpty) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('⚠️ Cart is empty. Add items first.'), backgroundColor: Colors.amber),
-                                    );
-                                  } else if (!isTableSelected) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(content: Text('⚠️ Please select a Table for Dine-In draft bill'), backgroundColor: Colors.amber),
-                                    );
-                                  }
-                                }
-                              : () {
-                                  provider.saveAsDraft();
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('✓ Open Bill saved for Table ${provider.selectedTableId ?? ''} & Sent to KDS!'), backgroundColor: Colors.purple),
-                                  );
-                                },
-                          icon: Icon(Icons.bookmark, color: canHoldDraft ? Colors.white : Colors.grey.shade500, size: 18),
-                          label: Text(
-                            isTableSelected ? 'Hold Table ${provider.selectedTableId}' : 'Hold Draft',
-                            style: TextStyle(
-                              color: canHoldDraft ? Colors.white : Colors.grey.shade600,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 11,
+          // Big Orange Checkout Button (Matching Image 3)
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: ElevatedButton(
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFFF5722),
+                disabledBackgroundColor: Colors.grey.shade300,
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+              ),
+              onPressed: provider.cart.isEmpty
+                  ? null
+                  : () async {
+                      if (provider.orderType == 'dine_in' && provider.selectedTableId == null) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Please select a Table for Dine-In order'), backgroundColor: Colors.amber),
+                        );
+                        return;
+                      }
+                      try {
+                        var order = await provider.submitOrder();
+                        String orderIdShort = order.displayOrderNum;
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Order #$orderIdShort completed successfully!'),
+                              backgroundColor: Colors.green,
                             ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    flex: isDineIn ? 6 : 10,
-                    child: SizedBox(
-                      height: 46,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.deepOrange,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                        onPressed: provider.cart.isEmpty
-                            ? null
-                            : () async {
-                                if (provider.orderType == 'dine_in' && provider.selectedTableId == null) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text('Please select a Table for Dine-In order'), backgroundColor: Colors.amber),
-                                  );
-                                  return;
-                                }
-                                try {
-                                  var order = await provider.submitOrder();
-                                  String orderIdShort = order.displayOrderNum;
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(
-                                        content: Text('Order #$orderIdShort completed successfully!'),
-                                        backgroundColor: Colors.green,
-                                      ),
-                                    );
-                                    _showPrintOptionsDialog(context, order, provider);
-                                  }
-                                } catch (e) {
-                                  if (context.mounted) {
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      SnackBar(content: Text('Order failed: $e'), backgroundColor: Colors.red),
-                                    );
-                                  }
-                                }
-                              },
-                        child: const Text('Pay Now', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
-                      ),
-                    ),
+                          );
+                          _showPrintOptionsDialog(context, order, provider);
+                        }
+                      } catch (e) {
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('Order failed: $e'), backgroundColor: Colors.red),
+                          );
+                        }
+                      }
+                    },
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Pay Now', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: Colors.white)),
+                  Text(
+                    '${provider.currencySymbol} ${provider.total.toStringAsFixed(2)}',
+                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: Colors.white),
                   ),
                 ],
-              );
-            },
+              ),
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _quickCashChip(String label, double amount, AppProvider provider) {
+    bool isSelected = (provider.cashReceived - amount).abs() < 0.01;
+    return InkWell(
+      onTap: () => provider.setCashReceived(amount),
+      borderRadius: BorderRadius.circular(6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFF059669) : const Color(0xFFD1FAE5),
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: const Color(0xFFA7F3D0)),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.bold,
+            color: isSelected ? Colors.white : const Color(0xFF065F46),
+          ),
+        ),
       ),
     );
   }
@@ -829,24 +995,20 @@ class PosView extends StatelessWidget {
     bool isSelected = provider.orderType == type;
     return Expanded(
       child: Material(
-        color: isSelected ? Colors.deepOrange : Colors.white,
-        borderRadius: BorderRadius.circular(10),
+        color: isSelected ? const Color(0xFFBA3C13) : const Color(0xFFE5E7EB),
+        borderRadius: BorderRadius.circular(8),
         child: InkWell(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(8),
           onTap: () => provider.setOrderType(type),
           child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: isSelected ? Colors.deepOrange : Colors.grey.shade300),
-            ),
+            padding: const EdgeInsets.symmetric(vertical: 9),
             alignment: Alignment.center,
             child: Text(
               label,
               style: TextStyle(
-                fontSize: 11,
+                fontSize: 12,
                 fontWeight: FontWeight.bold,
-                color: isSelected ? Colors.white : Colors.grey.shade700,
+                color: isSelected ? Colors.white : const Color(0xFF374151),
               ),
             ),
           ),
@@ -1050,121 +1212,93 @@ class PosView extends StatelessWidget {
       } catch (_) {}
     }
 
-    if (isDesktop) {
-      // Desktop View: Trigger Table Modal with Table Cards Grid (Web Version style)
-      return Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => _showDesktopTableModal(context, provider),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selectedTable != null ? Colors.deepOrange : Colors.grey.shade300,
-                width: selectedTable != null ? 1.5 : 1.0,
-              ),
-            ),
-            child: Row(
+    bool isTableSelected = provider.selectedTableId != null;
+
+    String tableTitle = selectedTable != null 
+        ? 'Table ${selectedTable.cleanNumber}' 
+        : (isTableSelected ? 'Table ${provider.selectedTableId}' : 'Select Table');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF8F5),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFFED7AA), width: 1),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.table_restaurant,
-                  color: selectedTable != null ? Colors.deepOrange : Colors.grey.shade600,
+                const Text(
+                  'DINING TABLE',
+                  style: TextStyle(fontSize: 10, fontWeight: FontWeight.bold, color: Color(0xFF9A3412), letterSpacing: 0.5),
                 ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        selectedTable != null ? 'Table ${selectedTable.tableNumber}' : 'Select Dine-In Table',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: selectedTable != null ? Colors.deepOrange : Colors.grey.shade800,
-                        ),
-                      ),
-                      Text(
-                        selectedTable != null
-                            ? '${selectedTable.capacity} Seats • ${selectedTable.status.toUpperCase()}'
-                            : 'Click to open visual table grid layout',
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: selectedTable != null ? Colors.deepOrange.shade700 : Colors.grey.shade500,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.deepOrange,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.grid_view_rounded, color: Colors.white, size: 14),
-                      SizedBox(width: 4),
-                      Text(
-                        'Tables',
-                        style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 2),
+                Text(
+                  tableTitle,
+                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Color(0xFF431407)),
+                  overflow: TextOverflow.ellipsis,
                 ),
               ],
             ),
           ),
-        ),
-      );
-    } else {
-      // Mobile / Android View: Searchable Table Selector Dropdown
-      return Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(12),
-          onTap: () => _showMobileSearchableTableBottomSheet(context, provider),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: selectedTable != null ? Colors.purple : Colors.deepOrange.shade200,
-                width: selectedTable != null ? 1.5 : 1.0,
-              ),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.search,
-                  size: 18,
-                  color: selectedTable != null ? Colors.purple : Colors.deepOrange,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    selectedTable != null
-                        ? 'Table ${selectedTable.tableNumber} (${selectedTable.capacity} Seats)'
-                        : 'Search Table Number...',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: selectedTable != null ? FontWeight.bold : FontWeight.normal,
-                      color: selectedTable != null ? Colors.purple.shade900 : Colors.grey.shade600,
-                    ),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // Print KOT Button (Solid Purple) - Only visible when a table IS selected
+              if (isTableSelected) ...[
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF8B5CF6),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                   ),
+                  onPressed: provider.cart.isEmpty ? null : () async {
+                    OrderModel kotOrder = await provider.saveAsDraft();
+                    if (context.mounted) {
+                      PrinterService.showPrintPreview(context, kotOrder, provider);
+                    }
+                  },
+                  icon: const Icon(Icons.print, size: 14),
+                  label: const Text('Print KOT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
                 ),
-                Icon(Icons.arrow_drop_down, color: Colors.grey.shade700),
+                const SizedBox(width: 6),
               ],
-            ),
+
+              // Change Table / Select Table Button (Outlined)
+              OutlinedButton(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF374151),
+                  side: BorderSide(color: Colors.grey.shade300),
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                ),
+                onPressed: () {
+                  if (isDesktop) {
+                    _showDesktopTableModal(context, provider);
+                  } else {
+                    _showMobileSearchableTableBottomSheet(context, provider);
+                  }
+                },
+                child: Text(isTableSelected ? 'Change Table' : 'Select Table', style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold)),
+              ),
+            ],
           ),
-        ),
-      );
-    }
+        ],
+      ),
+    );
   }
 
   void _showDesktopTableModal(BuildContext context, AppProvider provider) {
@@ -1354,7 +1488,7 @@ class PosView extends StatelessWidget {
                                           ],
                                         ),
                                         Text(
-                                          'Table ${table.tableNumber}',
+                                          'Table ${table.cleanNumber}',
                                           style: TextStyle(
                                             fontWeight: FontWeight.bold,
                                             fontSize: 14,
@@ -1417,6 +1551,7 @@ class PosView extends StatelessWidget {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1426,7 +1561,8 @@ class PosView extends StatelessWidget {
             return searchQuery.isEmpty || t.tableNumber.toLowerCase().contains(searchQuery.toLowerCase());
           }).toList();
 
-          return Padding(
+          return Container(
+            color: Colors.white,
             padding: EdgeInsets.only(
               bottom: MediaQuery.of(bottomSheetCtx).viewInsets.bottom,
               top: 16,
@@ -1504,7 +1640,7 @@ class PosView extends StatelessWidget {
                         child: Container(
                           padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
                           decoration: BoxDecoration(
-                            color: Colors.red.shade50,
+                            color: const Color(0xFFFFF0F0),
                             borderRadius: BorderRadius.circular(10),
                           ),
                           child: const Row(
@@ -1558,7 +1694,7 @@ class PosView extends StatelessWidget {
                                     ),
                                   ),
                                   title: Text(
-                                    'Table ${table.tableNumber}',
+                                    'Table ${table.cleanNumber}',
                                     style: TextStyle(
                                       fontWeight: FontWeight.bold,
                                       color: isSelected ? Colors.deepOrange.shade900 : Colors.black87,

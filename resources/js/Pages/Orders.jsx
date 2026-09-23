@@ -419,7 +419,7 @@ export default function Orders({
                             ) : orders.data.map(order => (
                                 <tr key={order.id} className="hover:bg-gray-50/50 transition-colors">
                                     <td className="p-4 align-top">
-                                        <div className="font-bold text-gray-900">#{order.id}</div>
+                                        <div className="font-bold text-gray-900">#{order.order_number ?? order.id}</div>
                                         <div className="text-xs text-gray-500 mt-1">{order.created_at}</div>
                                     </td>
                                     <td className="p-4 align-top">
@@ -623,7 +623,7 @@ export default function Orders({
 
                         <div className="flex items-center justify-between mb-4 pb-3 border-b border-gray-100">
                             <div>
-                                <h2 className="text-xl font-bold text-gray-900">Order #{viewOrder.id}</h2>
+                                <h2 className="text-xl font-bold text-gray-900">Order #{viewOrder.order_number ?? viewOrder.id}</h2>
                                 <p className="text-xs text-gray-500">{viewOrder.created_at}</p>
                             </div>
                             <Badge variant="outline" className="capitalize text-xs">
@@ -745,7 +745,7 @@ export default function Orders({
                             <X className="w-5 h-5" />
                         </button>
 
-                        <h2 className="text-xl font-bold text-gray-900 mb-4">Edit Order #{editOrder.id}</h2>
+                        <h2 className="text-xl font-bold text-gray-900 mb-4">Edit Order #{editOrder.order_number ?? editOrder.id}</h2>
 
                         <form onSubmit={handleEditSubmit} className="space-y-4">
                             {/* Customer Details */}

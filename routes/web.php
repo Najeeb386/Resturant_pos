@@ -43,6 +43,48 @@ Route::get('/storage/{path}', function ($path) {
     ]);
 })->where('path', '.*');
 
+// App Download Route (Windows .exe and Android .apk)
+Route::get('/downloads/{filename}', function ($filename) {
+    // 1. Check in public_path('downloads/' . $filename)
+    $publicFile = public_path('downloads/' . $filename);
+    if (file_exists($publicFile) && !is_dir($publicFile)) {
+        return response()->download($publicFile);
+    }
+
+    // 2. Check in storage_path('app/public/downloads/' . $filename)
+    $storageFile = storage_path('app/public/downloads/' . $filename);
+    if (file_exists($storageFile) && !is_dir($storageFile)) {
+        return response()->download($storageFile);
+    }
+
+    // 3. Fallback: check platform_settings table URL
+    $settings = \DB::table('platform_settings')->first();
+    $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+
+    if (($ext === 'apk' || str_contains(strtolower($filename), 'apk')) && !empty($settings->offline_app_android_url)) {
+        return redirect($settings->offline_app_android_url);
+    }
+    if (($ext === 'exe' || str_contains(strtolower($filename), 'exe') || str_contains(strtolower($filename), 'setup')) && !empty($settings->offline_app_windows_url)) {
+        return redirect($settings->offline_app_windows_url);
+    }
+
+    // 4. Find latest matching file in public/downloads or storage/app/public/downloads
+    foreach ([public_path('downloads'), storage_path('app/public/downloads')] as $dir) {
+        if (file_exists($dir)) {
+            $pattern = $ext ? $dir . '/*.' . $ext : $dir . '/*';
+            $files = glob($pattern);
+            if (!empty($files)) {
+                usort($files, function ($a, $b) {
+                    return filemtime($b) - filemtime($a);
+                });
+                return response()->download($files[0]);
+            }
+        }
+    }
+
+    return response()->make("The requested installer file ($filename) has not been uploaded yet by the SaaS Admin. Please upload the .exe or .apk package from SaaS Admin Portal > Settings.", 404);
+});
+
 // One-click Storage Permission & Symlink Fixer Route
 Route::get('/fix-storage', function () {
     try {
@@ -433,6 +475,77 @@ Route::middleware('auth')->group(function () {
             } catch (\Throwable $e) {
                 return back()->with('error', 'SMTP Test Failed: ' . $e->getMessage());
             }
+        });
+
+        Route::post('/settings/app-release', function (\Illuminate\Http\Request $request) {
+            $request->validate([
+                'offline_app_version' => 'required|string|max:50',
+                'offline_app_release_notes' => 'nullable|string|max:5000',
+                'offline_app_windows_url' => 'nullable|string|max:500',
+                'offline_app_android_url' => 'nullable|string|max:500',
+                'exe_file' => 'nullable|file|max:204800',
+                'apk_file' => 'nullable|file|max:204800',
+            ]);
+
+            $publicDownloads = public_path('downloads');
+            $storageDownloads = storage_path('app/public/downloads');
+
+            if (!file_exists($publicDownloads)) {
+                @mkdir($publicDownloads, 0775, true);
+            }
+            if (!file_exists($storageDownloads)) {
+                @mkdir($storageDownloads, 0775, true);
+            }
+
+            $windowsUrl = $request->offline_app_windows_url;
+            if ($request->hasFile('exe_file')) {
+                $file = $request->file('exe_file');
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'exe');
+                $fileName = 'dinedesk-setup-' . time() . '.' . $ext;
+
+                $file->move($publicDownloads, $fileName);
+
+                // Copy to standard aliases in public and storage downloads
+                @copy($publicDownloads . '/' . $fileName, $publicDownloads . '/dinedesk-setup.exe');
+                @copy($publicDownloads . '/' . $fileName, $publicDownloads . '/DineDesk_Offline_Setup.exe');
+                @copy($publicDownloads . '/' . $fileName, $storageDownloads . '/dinedesk-setup.exe');
+                @copy($publicDownloads . '/' . $fileName, $storageDownloads . '/DineDesk_Offline_Setup.exe');
+                @copy($publicDownloads . '/' . $fileName, $storageDownloads . '/' . $fileName);
+
+                $windowsUrl = url('downloads/' . $fileName);
+            }
+
+            $androidUrl = $request->offline_app_android_url;
+            if ($request->hasFile('apk_file')) {
+                $file = $request->file('apk_file');
+                $ext = strtolower($file->getClientOriginalExtension() ?: 'apk');
+                $fileName = 'dinedesk-app-' . time() . '.' . $ext;
+
+                $file->move($publicDownloads, $fileName);
+
+                // Copy to standard aliases in public and storage downloads
+                @copy($publicDownloads . '/' . $fileName, $publicDownloads . '/dinedesk-app.apk');
+                @copy($publicDownloads . '/' . $fileName, $publicDownloads . '/DineDesk_POS.apk');
+                @copy($publicDownloads . '/' . $fileName, $storageDownloads . '/dinedesk-app.apk');
+                @copy($publicDownloads . '/' . $fileName, $storageDownloads . '/DineDesk_POS.apk');
+                @copy($publicDownloads . '/' . $fileName, $storageDownloads . '/' . $fileName);
+
+                $androidUrl = url('downloads/' . $fileName);
+            }
+
+            \DB::table('platform_settings')->updateOrInsert(
+                ['id' => 1],
+                [
+                    'offline_app_version' => trim($request->offline_app_version),
+                    'offline_app_release_notes' => $request->offline_app_release_notes,
+                    'offline_app_windows_url' => $windowsUrl,
+                    'offline_app_android_url' => $androidUrl,
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
+
+            return back()->with('success', 'DineDesk Offline App Version & Release files saved successfully!');
         });
     });
 

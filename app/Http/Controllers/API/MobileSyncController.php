@@ -78,6 +78,12 @@ class MobileSyncController extends Controller
             $features = ['pos_billing', 'tables', 'kitchen', 'orders', 'menu', 'inventory', 'expenses', 'reports', 'staff', '3d_studio', 'ai_3d_scanner', 'qr_ordering'];
         }
 
+        $platformSettings = DB::table('platform_settings')->first();
+        $latestVer = $platformSettings->offline_app_version ?? '1.2.0';
+        $winUrl = $platformSettings->offline_app_windows_url ?? url('/downloads/dinedesk-setup.exe');
+        $apkUrl = $platformSettings->offline_app_android_url ?? url('/downloads/dinedesk-app.apk');
+        $relNotes = $platformSettings->offline_app_release_notes ?? '⚡ Latest update v1.2.0: Multi-Station KOT split printing, card-based modular settings, 7-day offline grace period check, and automatic version updates!';
+
         return response()->json([
             'success' => true,
             'restaurant' => $restaurant,
@@ -85,6 +91,13 @@ class MobileSyncController extends Controller
                 'status' => $status,
                 'isSuperAdmin' => $isSuperAdmin,
                 'features' => $features,
+            ],
+            'app_version' => [
+                'latest_version' => $latestVer,
+                'min_version' => '1.0.0',
+                'download_url' => $winUrl,
+                'android_download_url' => $apkUrl,
+                'release_notes' => $relNotes,
             ],
             'categories' => $categories,
             'menu_items' => $menuItems,
@@ -205,8 +218,22 @@ class MobileSyncController extends Controller
 
                 $notes = trim(($offlineOrder['notes'] ?? '') . ($localId ? " [LOCAL_ID:{$localId}]" : ''));
 
+                $paymentMethod = $offlineOrder['payment_method'] ?? 'Cash';
+                $defaultPaymentStatus = in_array(strtolower($paymentMethod), ['cod', 'cash on delivery']) ? 'unpaid' : 'paid';
+                $paymentStatus = $offlineOrder['payment_status'] ?? $defaultPaymentStatus;
+
+                $nextOrderNum = $offlineOrder['order_number'] ?? null;
+                if (!$nextOrderNum) {
+                    $maxOrderNum = Order::where('restaurant_id', $restaurantId)->max('order_number');
+                    if (!$maxOrderNum) {
+                        $maxOrderNum = Order::where('restaurant_id', $restaurantId)->count();
+                    }
+                    $nextOrderNum = $maxOrderNum + 1;
+                }
+
                 $order = Order::create([
                     'restaurant_id' => $restaurantId,
+                    'order_number' => $nextOrderNum,
                     'user_id' => $user->id,
                     'table_id' => $offlineOrder['table_id'] ?? null,
                     'order_type' => $offlineOrder['order_type'] ?? 'takeaway',
@@ -222,8 +249,8 @@ class MobileSyncController extends Controller
                     'discount_type' => $offlineOrder['discount_type'] ?? 'fixed',
                     'discount_amount' => $offlineOrder['discount_amount'] ?? $offlineOrder['discount'] ?? 0,
                     'total' => $offlineOrder['total'] ?? 0,
-                    'payment_method' => $offlineOrder['payment_method'] ?? 'Cash',
-                    'payment_status' => $offlineOrder['payment_status'] ?? 'paid',
+                    'payment_method' => $paymentMethod,
+                    'payment_status' => $paymentStatus,
                     'status' => $offlineOrder['status'] ?? ($restaurant->kitchen_bypass ? 'completed' : 'pending'),
                     'notes' => $notes,
                 ]);
@@ -420,6 +447,63 @@ class MobileSyncController extends Controller
         ]);
     }
 
+    public function deleteMenuItem(Request $request, $id)
+    {
+        $user = $request->user();
+        $item = MenuItem::where('restaurant_id', $user->restaurant_id)->findOrFail($id);
+        $item->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Menu item deleted successfully.',
+        ]);
+    }
+
+    public function saveCategory(Request $request)
+    {
+        $user = $request->user();
+        $restaurantId = $user->restaurant_id;
+
+        $request->validate([
+            'id' => 'nullable',
+            'name' => 'required|string',
+        ]);
+
+        $category = null;
+        if ($request->filled('id')) {
+            $category = MenuCategory::where('restaurant_id', $restaurantId)->find($request->id);
+        }
+
+        $data = [
+            'restaurant_id' => $restaurantId,
+            'name' => $request->name,
+        ];
+
+        if ($category) {
+            $category->update($data);
+        } else {
+            $category = MenuCategory::create($data);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Category saved successfully.',
+            'category' => $category,
+        ]);
+    }
+
+    public function deleteCategory(Request $request, $id)
+    {
+        $user = $request->user();
+        $category = MenuCategory::where('restaurant_id', $user->restaurant_id)->findOrFail($id);
+        $category->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Category deleted successfully.',
+        ]);
+    }
+
     public function updateSettings(Request $request)
     {
         $user = $request->user();
@@ -465,6 +549,10 @@ class MobileSyncController extends Controller
         if ($request->has('opening_time')) $data['opening_time'] = $request->opening_time;
         if ($request->has('closing_time')) $data['closing_time'] = $request->closing_time;
         if ($request->has('opening_cash')) $data['opening_cash'] = $request->opening_cash;
+        if ($request->has('kot_settings')) {
+            $ks = $request->kot_settings;
+            $data['kot_settings'] = is_string($ks) ? json_decode($ks, true) : $ks;
+        }
 
         if (!empty($data)) {
             $restaurant->update($data);
@@ -537,4 +625,118 @@ class MobileSyncController extends Controller
             'day_closings' => $closings,
         ]);
     }
+
+    public function saveExpense(Request $request)
+    {
+        $user = $request->user();
+        $restaurantId = $user->restaurant_id;
+
+        $request->validate([
+            'amount' => 'required|numeric',
+            'category' => 'required|string',
+            'date' => 'required',
+            'notes' => 'nullable|string',
+        ]);
+
+        $expenseId = $request->input('id');
+        $data = [
+            'restaurant_id' => $restaurantId,
+            'amount' => $request->amount,
+            'category' => $request->category,
+            'date' => $request->date,
+            'notes' => $request->notes ?? $request->input('title'),
+        ];
+
+        if ($expenseId && $expenseId < 100000000) {
+            $expense = Expense::where('restaurant_id', $restaurantId)->find($expenseId);
+            if ($expense) {
+                $expense->update($data);
+            } else {
+                $expense = Expense::create($data);
+            }
+        } else {
+            $expense = Expense::create($data);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Expense saved successfully.',
+            'expense' => $expense,
+        ]);
+    }
+
+    public function deleteExpense(Request $request, $id)
+    {
+        $user = $request->user();
+        Expense::where('restaurant_id', $user->restaurant_id)->where('id', $id)->delete();
+        return response()->json(['success' => true, 'message' => 'Expense deleted successfully.']);
+    }
+
+    public function saveInventory(Request $request)
+    {
+        $user = $request->user();
+        $restaurantId = $user->restaurant_id;
+
+        $request->validate([
+            'name' => 'required|string',
+            'unit' => 'required|string',
+            'quantity' => 'required|numeric',
+            'min_quantity' => 'nullable|numeric',
+        ]);
+
+        $inventoryId = $request->input('id');
+        $data = [
+            'restaurant_id' => $restaurantId,
+            'name' => $request->name,
+            'unit' => $request->unit,
+            'quantity' => $request->quantity,
+            'min_quantity' => $request->min_quantity ?? 0,
+            'expiry_date' => $request->expiry_date,
+        ];
+
+        if ($inventoryId && $inventoryId < 100000000) {
+            $item = Inventory::where('restaurant_id', $restaurantId)->find($inventoryId);
+            if ($item) {
+                $item->update($data);
+            } else {
+                $item = Inventory::create($data);
+            }
+        } else {
+            $item = Inventory::create($data);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Inventory saved successfully.',
+            'inventory' => $item,
+        ]);
+    }
+
+    public function deleteInventory(Request $request, $id)
+    {
+        $user = $request->user();
+        Inventory::where('restaurant_id', $user->restaurant_id)->where('id', $id)->delete();
+        return response()->json(['success' => true, 'message' => 'Inventory item deleted successfully.']);
+    }
+
+    public function getAppVersion(Request $request)
+    {
+        $platformSettings = DB::table('platform_settings')->first();
+        $latestVer = $platformSettings->offline_app_version ?? '1.2.0';
+        $winUrl = $platformSettings->offline_app_windows_url ?? url('/downloads/dinedesk-setup.exe');
+        $apkUrl = $platformSettings->offline_app_android_url ?? url('/downloads/dinedesk-app.apk');
+        $relNotes = $platformSettings->offline_app_release_notes ?? '⚡ Latest update v1.2.0: Multi-Station KOT split printing, card-based modular settings, 7-day offline grace period check, and automatic version updates!';
+
+        return response()->json([
+            'success' => true,
+            'app_version' => [
+                'latest_version' => $latestVer,
+                'min_version' => '1.0.0',
+                'download_url' => $winUrl,
+                'android_download_url' => $apkUrl,
+                'release_notes' => $relNotes,
+            ]
+        ]);
+    }
 }
+

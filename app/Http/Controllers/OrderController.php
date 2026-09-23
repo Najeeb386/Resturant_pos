@@ -66,7 +66,8 @@ class OrderController extends Controller
             $cleanId = ltrim($search, '#');
             $query->where(function ($q) use ($search, $cleanId) {
                 if (is_numeric($cleanId)) {
-                    $q->orWhere('id', (int)$cleanId);
+                    $q->orWhere('id', (int)$cleanId)
+                      ->orWhere('order_number', (int)$cleanId);
                 }
                 $q->orWhere('customer_name', 'like', "%{$search}%")
                   ->orWhere('customer_phone', 'like', "%{$search}%")
@@ -86,6 +87,7 @@ class OrderController extends Controller
             ->through(function ($order) use ($tz) {
                 return [
                     'id' => $order->id,
+                    'order_number' => $order->order_number ?? $order->id,
                     'table_number' => $order->table ? $order->table->table_number : null,
                     'order_type' => $order->order_type,
                     'customer_name' => $order->customer_name,

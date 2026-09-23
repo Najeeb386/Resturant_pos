@@ -491,11 +491,17 @@ class _InventoryViewState extends State<InventoryView> {
             padding: const EdgeInsets.all(16),
             color: Colors.white,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 12,
+                  runSpacing: 10,
+
                   children: [
                     Row(
+                      mainAxisSize: MainAxisSize.min,
                       children: [
                         _statusBadge('Total Items ($totalItems)', Colors.blue.shade700, Colors.blue.shade50),
                         const SizedBox(width: 8),
@@ -551,6 +557,7 @@ class _InventoryViewState extends State<InventoryView> {
             ),
           ),
           const Divider(height: 1),
+
 
           // Inventory Grid / List
           Expanded(

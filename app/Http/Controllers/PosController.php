@@ -182,7 +182,7 @@ class PosController extends Controller
                 }
                 OrderItem::where('order_id', $order->id)->delete();
 
-                $order->update([
+                $orderUpdateData = [
                     'table_id' => $request->table_id,
                     'order_type' => $request->order_type ?? ($request->table_id ? 'dine_in' : 'takeaway'),
                     'customer_name' => $request->customer_name,
@@ -194,16 +194,30 @@ class PosController extends Controller
                     'discount_amount' => $discAmount,
                     'discount' => $calculatedDiscount,
                     'rider_name' => $request->rider_name,
-                    'payment_status' => $request->payment_method === 'Cash on Delivery' ? 'unpaid' : 'paid',
+                    'payment_status' => in_array(strtolower($request->payment_method), ['cod', 'cash on delivery']) ? 'unpaid' : 'paid',
                     'status' => $targetStatus,
                     'subtotal' => $request->subtotal,
                     'tax' => $request->tax,
                     'total' => $request->total,
                     'notes' => 'Payment via ' . $request->payment_method,
-                ]);
+                ];
+                if (!$order->order_number) {
+                    $maxOrderNum = Order::where('restaurant_id', $restaurantId)->max('order_number');
+                    if (!$maxOrderNum) {
+                        $maxOrderNum = Order::where('restaurant_id', $restaurantId)->count();
+                    }
+                    $orderUpdateData['order_number'] = $maxOrderNum + 1;
+                }
+                $order->update($orderUpdateData);
             } else {
+                $maxOrderNum = Order::where('restaurant_id', $restaurantId)->max('order_number');
+                if (!$maxOrderNum) {
+                    $maxOrderNum = Order::where('restaurant_id', $restaurantId)->count();
+                }
+                $nextOrderNum = $maxOrderNum + 1;
                 $order = Order::create([
                     'restaurant_id' => $restaurantId,
+                    'order_number' => $nextOrderNum,
                     'table_id' => $request->table_id,
                     'user_id' => auth()->id(),
                     'order_type' => $request->order_type ?? ($request->table_id ? 'dine_in' : 'takeaway'),
@@ -216,7 +230,7 @@ class PosController extends Controller
                     'discount_amount' => $discAmount,
                     'discount' => $calculatedDiscount,
                     'rider_name' => $request->rider_name,
-                    'payment_status' => $request->payment_method === 'Cash on Delivery' ? 'unpaid' : 'paid',
+                    'payment_status' => in_array(strtolower($request->payment_method), ['cod', 'cash on delivery']) ? 'unpaid' : 'paid',
                     'status' => $targetStatus,
                     'subtotal' => $request->subtotal,
                     'tax' => $request->tax,
@@ -378,7 +392,7 @@ class PosController extends Controller
                 }
                 OrderItem::where('order_id', $existingOrder->id)->delete();
 
-                $existingOrder->update([
+                $draftUpdateData = [
                     'table_id' => $request->table_id,
                     'order_type' => $request->order_type,
                     'customer_name' => $request->customer_name,
@@ -397,12 +411,26 @@ class PosController extends Controller
                     'total' => $request->total,
                     'is_updated' => true,
                     'updated_at' => now(),
-                ]);
+                ];
+                if (!$existingOrder->order_number) {
+                    $maxOrderNum = Order::where('restaurant_id', $restaurantId)->max('order_number');
+                    if (!$maxOrderNum) {
+                        $maxOrderNum = Order::where('restaurant_id', $restaurantId)->count();
+                    }
+                    $draftUpdateData['order_number'] = $maxOrderNum + 1;
+                }
+                $existingOrder->update($draftUpdateData);
 
                 $order = $existingOrder;
             } else {
+                $maxOrderNum = Order::where('restaurant_id', $restaurantId)->max('order_number');
+                if (!$maxOrderNum) {
+                    $maxOrderNum = Order::where('restaurant_id', $restaurantId)->count();
+                }
+                $nextOrderNum = $maxOrderNum + 1;
                 $order = Order::create([
                     'restaurant_id' => $restaurantId,
+                    'order_number' => $nextOrderNum,
                     'table_id' => $request->table_id,
                     'user_id' => auth()->id(),
                     'order_type' => $request->order_type,

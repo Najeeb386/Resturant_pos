@@ -448,34 +448,63 @@ class PrinterService {
 
   static List<Map<String, dynamic>> buildKotStations(OrderModel order, AppProvider provider) {
     var kotSettings = provider.kotSettings;
-    if (kotSettings != null && kotSettings['enabled'] == true && kotSettings['stations'] != null) {
-      List stations = kotSettings['stations'] as List;
-      List<Map<String, dynamic>> result = [];
-      for (var s in stations) {
-        if (s is Map) {
-          String stationName = s['name']?.toString() ?? 'KOT';
-          bool isAll = s['is_all'] == true;
-          List catIds = (s['category_ids'] as List? ?? []).map((id) => int.tryParse(id.toString()) ?? 0).toList();
+    if (kotSettings != null) {
+      bool isEnabled = kotSettings['enabled'] == true ||
+          kotSettings['enabled'] == 1 ||
+          kotSettings['enabled'] == '1' ||
+          kotSettings['enabled'] == 'true';
 
-          List<CartItem> stationItems = order.items.where((item) {
-            if (isAll) return true;
-            int itemCatId = 0;
-            try {
-              var menuItem = provider.menuItems.firstWhere((m) => m.id == item.menuItemId);
-              itemCatId = menuItem.categoryId;
-            } catch (_) {}
-            return catIds.contains(itemCatId);
-          }).toList();
+      if (isEnabled && kotSettings['stations'] != null && kotSettings['stations'] is List) {
+        List stations = kotSettings['stations'] as List;
+        List<Map<String, dynamic>> result = [];
+        Set<CartItem> assignedItems = {};
 
-          if (stationItems.isNotEmpty) {
-            result.add({
-              'name': stationName,
-              'items': stationItems,
-            });
+        for (var s in stations) {
+          if (s is Map) {
+            String stationName = s['name']?.toString() ?? 'KOT';
+            bool isAll = s['is_all'] == true ||
+                s['is_all'] == 1 ||
+                s['is_all'] == '1' ||
+                s['is_all'] == 'true';
+            List catIds = (s['category_ids'] as List? ?? [])
+                .map((id) => int.tryParse(id.toString()) ?? 0)
+                .toList();
+
+            List<CartItem> stationItems = order.items.where((item) {
+              if (isAll) return true;
+              int itemCatId = -1;
+              try {
+                var menuItem = provider.menuItems.firstWhere(
+                  (m) =>
+                      m.id == item.menuItemId ||
+                      m.name.trim().toLowerCase() == item.name.trim().toLowerCase(),
+                );
+                itemCatId = menuItem.categoryId;
+              } catch (_) {}
+              return catIds.contains(itemCatId);
+            }).toList();
+
+            if (stationItems.isNotEmpty) {
+              assignedItems.addAll(stationItems);
+              result.add({
+                'name': stationName,
+                'items': stationItems,
+              });
+            }
           }
         }
+
+        // Collect any items that weren't assigned to specific category stations into a general Kitchen KOT
+        List<CartItem> unassignedItems = order.items.where((i) => !assignedItems.contains(i)).toList();
+        if (unassignedItems.isNotEmpty && result.isNotEmpty) {
+          result.add({
+            'name': 'Kitchen KOT',
+            'items': unassignedItems,
+          });
+        }
+
+        if (result.isNotEmpty) return result;
       }
-      if (result.isNotEmpty) return result;
     }
 
     return [

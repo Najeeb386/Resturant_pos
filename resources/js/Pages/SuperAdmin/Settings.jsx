@@ -3,7 +3,7 @@ import SuperAdminLayout from '../../Layouts/SuperAdminLayout';
 import { useForm } from '@inertiajs/react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../Components/ui/Card';
 import { Button } from '../../Components/ui/Button';
-import { User, Lock, DollarSign, Mail, Send, CheckCircle, AlertCircle, Landmark, MessageSquare, CreditCard } from 'lucide-react';
+import { User, Lock, DollarSign, Mail, Send, CheckCircle, AlertCircle, Landmark, MessageSquare, CreditCard, Download, Smartphone, Monitor, Upload } from 'lucide-react';
 
 export default function Settings({ auth, settings }) {
     // Profile form
@@ -49,6 +49,16 @@ export default function Settings({ auth, settings }) {
         test_email: auth?.user?.email || '',
     });
 
+    // DineDesk Offline App Release & Version Form
+    const appReleaseForm = useForm({
+        offline_app_version: settings?.offline_app_version || '1.0.0',
+        offline_app_release_notes: settings?.offline_app_release_notes || '',
+        offline_app_windows_url: settings?.offline_app_windows_url || '',
+        offline_app_android_url: settings?.offline_app_android_url || '',
+        exe_file: null,
+        apk_file: null,
+    });
+
     const updateProfile = (e) => {
         e.preventDefault();
         profileForm.post('/admin/settings/profile', {
@@ -85,6 +95,14 @@ export default function Settings({ auth, settings }) {
         });
     };
 
+    const updateAppRelease = (e) => {
+        e.preventDefault();
+        appReleaseForm.post('/admin/settings/app-release', {
+            preserveScroll: true,
+            forceFormData: true,
+        });
+    };
+
     const sendTestEmail = (e) => {
         e.preventDefault();
         testSmtpForm.post('/admin/settings/test-smtp', {
@@ -97,8 +115,112 @@ export default function Settings({ auth, settings }) {
             <div className="max-w-4xl mx-auto space-y-8 pb-12">
                 <div>
                     <h1 className="text-3xl font-bold text-slate-900">Settings</h1>
-                    <p className="text-slate-500 mt-1">Manage your SaaS admin account, SMTP email server, and platform preferences.</p>
+                    <p className="text-slate-500 mt-1">Manage your SaaS admin account, SMTP email server, platform preferences, and offline app release packages.</p>
                 </div>
+
+                {/* DineDesk Offline App Release & Package Management */}
+                <Card className="border-indigo-100 bg-linear-to-br from-white to-indigo-50/20">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-indigo-950">
+                            <Download className="w-5 h-5 text-indigo-600" /> DineDesk Offline App Release & Package Upload
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <p className="text-xs text-slate-500">
+                            Upload new DineDesk Offline `.apk` and `.exe` installer releases and manage version control. Offline terminals will automatically prompt users when a new version is released.
+                        </p>
+
+                        <form onSubmit={updateAppRelease} className="space-y-4">
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">
+                                        Latest App Version Number <span className="text-red-500">*</span>
+                                    </label>
+                                    <input
+                                        type="text"
+                                        value={appReleaseForm.data.offline_app_version}
+                                        onChange={e => appReleaseForm.setData('offline_app_version', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-4 py-2.5 text-sm font-mono font-bold"
+                                        placeholder="e.g. 1.2.0"
+                                        required
+                                    />
+                                    <span className="text-[11px] text-slate-400">Increment version number (e.g., 1.1.0 to 1.2.0) to trigger auto-update alert on DineDesk Offline terminals.</span>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Release Notes / Changelog</label>
+                                    <textarea
+                                        rows="2"
+                                        value={appReleaseForm.data.offline_app_release_notes}
+                                        onChange={e => appReleaseForm.setData('offline_app_release_notes', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-4 py-2 text-sm"
+                                        placeholder="e.g. Added multi-station KOT split printing, performance fixes, and 7-day offline lockout security."
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Windows Setup Upload & URL */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-800 mb-1 flex items-center gap-1.5">
+                                        <Monitor className="w-4 h-4 text-orange-600" /> Windows Desktop Installer (.exe) File Upload
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept=".exe,.zip,.msi"
+                                        onChange={e => appReleaseForm.setData('exe_file', e.target.files[0])}
+                                        className="w-full text-xs text-slate-600 border border-slate-300 rounded-lg px-3 py-2 bg-white"
+                                    />
+                                    <span className="text-[11px] text-slate-400 block mt-1">Upload executable installer file directly to server.</span>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Or Windows Download External URL</label>
+                                    <input
+                                        type="text"
+                                        value={appReleaseForm.data.offline_app_windows_url}
+                                        onChange={e => appReleaseForm.setData('offline_app_windows_url', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono"
+                                        placeholder="https://yourdomain.com/downloads/dinedesk-setup.exe"
+                                    />
+                                </div>
+                            </div>
+
+                            {/* Android APK Upload & URL */}
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 p-4 bg-slate-50 border border-slate-200 rounded-xl">
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-800 mb-1 flex items-center gap-1.5">
+                                        <Smartphone className="w-4 h-4 text-emerald-600" /> Android App Package (.apk) File Upload
+                                    </label>
+                                    <input
+                                        type="file"
+                                        accept=".apk,.zip"
+                                        onChange={e => appReleaseForm.setData('apk_file', e.target.files[0])}
+                                        className="w-full text-xs text-slate-600 border border-slate-300 rounded-lg px-3 py-2 bg-white"
+                                    />
+                                    <span className="text-[11px] text-slate-400 block mt-1">Upload Android APK package file directly to server.</span>
+                                </div>
+
+                                <div>
+                                    <label className="block text-sm font-medium text-slate-700 mb-1">Or Android Download External URL</label>
+                                    <input
+                                        type="text"
+                                        value={appReleaseForm.data.offline_app_android_url}
+                                        onChange={e => appReleaseForm.setData('offline_app_android_url', e.target.value)}
+                                        className="w-full border border-slate-300 rounded-lg px-3 py-2 text-xs font-mono"
+                                        placeholder="https://yourdomain.com/downloads/dinedesk-app.apk"
+                                    />
+                                </div>
+                            </div>
+
+                            <div className="pt-2">
+                                <Button type="submit" disabled={appReleaseForm.processing} className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold">
+                                    {appReleaseForm.processing ? 'Uploading & Saving Package...' : 'Save App Release & Version Package'}
+                                </Button>
+                            </div>
+                        </form>
+                    </CardContent>
+                </Card>
 
                 {/* Profile Settings */}
                 <Card>

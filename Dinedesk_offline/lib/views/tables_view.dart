@@ -543,29 +543,41 @@ class _TablesViewState extends State<TablesView> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             color: Colors.white,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Row(
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                bool isMobile = constraints.maxWidth < 600;
+                return Row(
                   children: [
-                    _statusBadge('Total ($totalTables)', Colors.blue.shade700, Colors.blue.shade50),
-                    const SizedBox(width: 6),
-                    _statusBadge('Available ($availableTables)', Colors.green.shade700, Colors.green.shade50),
-                    const SizedBox(width: 6),
-                    _statusBadge('Occupied ($occupiedTables)', Colors.red.shade700, Colors.red.shade50),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            _statusBadge('Total ($totalTables)', Colors.blue.shade700, Colors.blue.shade50),
+                            const SizedBox(width: 6),
+                            _statusBadge('Available ($availableTables)', Colors.green.shade700, Colors.green.shade50),
+                            const SizedBox(width: 6),
+                            _statusBadge('Occupied ($occupiedTables)', Colors.red.shade700, Colors.red.shade50),
+                          ],
+                        ),
+                      ),
+                    ),
+                    if (!isMobile) ...[
+                      const SizedBox(width: 8),
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.deepOrange,
+                          elevation: 0,
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                        ),
+                        onPressed: () => _showAddTableDialog(context, provider),
+                        icon: const Icon(Icons.add, size: 18, color: Colors.white),
+                        label: const Text('+ Add Table', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
+                      ),
+                    ],
                   ],
-                ),
-                ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.deepOrange,
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  onPressed: () => _showAddTableDialog(context, provider),
-                  icon: const Icon(Icons.add, size: 18, color: Colors.white),
-                  label: const Text('+ Add Table', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
-                ),
-              ],
+                );
+              },
             ),
           ),
           const Divider(height: 1),
@@ -633,7 +645,7 @@ class _TablesViewState extends State<TablesView> {
                                   ),
                                   const SizedBox(height: 6),
                                   Text(
-                                    'Table ${table.tableNumber}',
+                                    'Table ${table.cleanNumber}',
                                     style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,

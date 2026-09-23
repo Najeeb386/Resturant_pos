@@ -1,6 +1,6 @@
 import React from 'react';
 import { Head, Link } from '@inertiajs/react';
-import { ArrowRight, CheckCircle2, Store, Utensils, BarChart3, Zap } from 'lucide-react';
+import { ArrowRight, CheckCircle2, Store, Utensils, BarChart3, Zap, Download, Monitor, Smartphone } from 'lucide-react';
 
 export default function Landing({ plans = [], currencySymbol = '$' }) {
     return (
@@ -16,6 +16,12 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                             <span className="text-2xl font-extrabold bg-gradient-to-r from-gray-900 via-orange-900 to-gray-700 bg-clip-text text-transparent tracking-tight">DineDesk</span>
                         </div>
                         <div className="flex items-center gap-4">
+                            <a 
+                                href="/downloads/DineDesk_Offline_Setup.exe" 
+                                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-bold text-orange-600 bg-orange-50 hover:bg-orange-100 border border-orange-200 px-3.5 py-2 rounded-full transition-all"
+                            >
+                                <Monitor className="w-3.5 h-3.5" /> Download App
+                            </a>
                             <Link href="/login" className="text-gray-600 hover:text-gray-900 font-medium text-sm transition-colors">
                                 Login
                             </Link>
@@ -36,17 +42,20 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                     </div>
                     <h1 className="text-5xl sm:text-7xl font-extrabold text-gray-900 tracking-tight mb-8">
                         Manage your restaurant <br className="hidden sm:block" />
-                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-500">beautifully.</span>
+                        <span className="text-transparent bg-clip-text bg-gradient-to-r from-primary to-orange-500">beautifully & offline.</span>
                     </h1>
                     <p className="max-w-2xl mx-auto text-lg sm:text-xl text-gray-500 mb-10">
-                        Everything you need to run your restaurant, from tableside ordering to kitchen display systems and real-time analytics, all in one platform.
+                        Everything you need to run your restaurant: fast offline POS terminal, kitchen display system, multi-station KOTs, and real-time cloud sync.
                     </p>
-                    <div className="flex flex-col sm:flex-row justify-center gap-4">
+                    <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
                         <Link href="/register" className="inline-flex justify-center items-center gap-2 bg-primary hover:bg-orange-600 text-white px-8 py-4 rounded-full font-bold text-lg transition-all shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-1">
                             Start Free Trial <ArrowRight className="w-5 h-5" />
                         </Link>
-                        <a href="#pricing" className="inline-flex justify-center items-center gap-2 bg-white hover:bg-gray-50 text-gray-900 px-8 py-4 rounded-full font-bold text-lg transition-all border border-gray-200 shadow-sm hover:shadow-md">
-                            View Pricing
+                        <a href="/downloads/DineDesk_Offline_Setup.exe" className="inline-flex justify-center items-center gap-2 bg-gray-900 hover:bg-black text-white px-7 py-4 rounded-full font-bold text-base transition-all shadow-md hover:shadow-xl hover:-translate-y-1">
+                            <Monitor className="w-5 h-5" /> Download Windows App (.exe)
+                        </a>
+                        <a href="/downloads/DineDesk_POS.apk" className="inline-flex justify-center items-center gap-2 bg-white hover:bg-gray-50 text-gray-900 px-7 py-4 rounded-full font-bold text-base transition-all border border-gray-200 shadow-sm hover:shadow-md">
+                            <Smartphone className="w-5 h-5 text-emerald-600" /> Download Android APK
                         </a>
                     </div>
                 </div>

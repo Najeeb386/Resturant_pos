@@ -35,10 +35,15 @@ class POSController extends Controller
         }
 
         $tax = $subtotal * 0.18; // 18% GST
-        $total = $subtotal + $tax;
+        $maxOrderNum = \App\Models\Order::where('restaurant_id', $request->restaurant_id)->max('order_number');
+        if (!$maxOrderNum) {
+            $maxOrderNum = \App\Models\Order::where('restaurant_id', $request->restaurant_id)->count();
+        }
+        $nextOrderNum = $maxOrderNum + 1;
 
         $order = \App\Models\Order::create([
             'restaurant_id' => $request->restaurant_id,
+            'order_number' => $nextOrderNum,
             'table_id' => $request->table_id,
             'user_id' => auth()->id(),
             'order_type' => $request->order_type,

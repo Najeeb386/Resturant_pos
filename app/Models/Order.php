@@ -9,7 +9,7 @@ class Order extends Model
     use \App\Traits\BelongsToRestaurant;
 
     protected $fillable = [
-        'restaurant_id', 'table_id', 'user_id', 'order_type', 'customer_name', 
+        'order_number', 'restaurant_id', 'table_id', 'user_id', 'order_type', 'customer_name', 
         'customer_phone', 'delivery_address', 'delivery_fee', 'extra_charges', 
         'discount', 'discount_type', 'discount_amount', 'rider_name', 
         'payment_method', 'payment_status', 'status', 'is_updated', 'subtotal', 'tax', 'total', 'notes'
