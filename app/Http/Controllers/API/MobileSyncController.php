@@ -55,11 +55,11 @@ class MobileSyncController extends Controller
             ->get();
         $tables = Table::where('restaurant_id', $restaurantId)->get();
         $inventory = Inventory::where('restaurant_id', $restaurantId)->get();
-        $expenses = Expense::where('restaurant_id', $restaurantId)->latest()->limit(50)->get();
+        $expenses = Expense::where('restaurant_id', $restaurantId)->latest()->limit(200)->get();
         $orders = Order::with(['orderItems.menuItem', 'table'])
             ->where('restaurant_id', $restaurantId)
             ->latest()
-            ->limit(50)
+            ->limit(500)
             ->get();
 
         // Get tenant active subscription plan & enabled features

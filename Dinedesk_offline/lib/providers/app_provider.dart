@@ -135,13 +135,32 @@ class AppProvider extends ChangeNotifier {
   double get total => (subtotal + tax + (_orderType == 'delivery' ? _deliveryFee : 0) + _extraCharges - discountAmount).clamp(0.0, double.infinity);
 
   DateTime getBusinessDate({DateTime? timestamp, String? dateStr}) {
-    DateTime time = timestamp ?? (dateStr != null ? (DateTime.tryParse(dateStr) ?? DateTime.now()) : DateTime.now());
-    
+    DateTime time;
+    if (timestamp != null) {
+      time = timestamp.toLocal();
+    } else if (dateStr != null && dateStr.trim().isNotEmpty) {
+      try {
+        String formatted = dateStr.trim();
+        if (!formatted.contains('T') && formatted.contains(' ')) {
+          formatted = formatted.replaceFirst(' ', 'T');
+        }
+        if (!formatted.endsWith('Z') && !RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(formatted)) {
+          formatted = '${formatted}Z';
+        }
+        time = DateTime.parse(formatted).toLocal();
+      } catch (_) {
+        time = DateTime.now();
+      }
+    } else {
+      time = DateTime.now();
+    }
+
     int openH = 11;
     int openM = 0;
 
     int? parseHour(String str) {
       String trimmed = str.trim().toUpperCase();
+      if (trimmed.isEmpty) return null;
       bool isPm = trimmed.contains('PM');
       bool isAm = trimmed.contains('AM');
       String clean = trimmed.replaceAll('AM', '').replaceAll('PM', '').trim();
@@ -377,7 +396,34 @@ class AppProvider extends ChangeNotifier {
   }
 
   bool get isOfflineLocked => offlineDaysCount >= 7;
-  bool get isSubscriptionLocked => _subscriptionStatus == 'expired' || _subscriptionStatus == 'canceled';
+
+  bool get isSubscriptionLocked {
+    if (_isSuperAdmin) return false;
+    String st = _subscriptionStatus.trim().toLowerCase();
+    if (st.isEmpty) return false;
+
+    const lockedStatuses = {
+      'canceled',
+      'cancelled',
+      'expired',
+      'inactive',
+      'disabled',
+      'suspended',
+      'unpaid',
+      'terminated',
+      'deactivated',
+      'past_due',
+      'false',
+      '0',
+    };
+
+    if (lockedStatuses.contains(st)) {
+      return true;
+    }
+
+    const activeStatuses = {'active', 'trialing', 'paid', 'ok', '1', 'true'};
+    return !activeStatuses.contains(st);
+  }
 
   bool isFeatureAllowed(String feature) {
     if (_isSuperAdmin) return true;
@@ -559,6 +605,15 @@ class AppProvider extends ChangeNotifier {
 
   void setSelectedTableId(int? id) {
     _selectedTableId = id;
+    if (id != null) {
+      try {
+        OrderModel existing = _drafts.firstWhere(
+          (d) => d.tableId == id && d.status.toLowerCase() != 'completed' && d.status.toLowerCase() != 'cancelled'
+        );
+        loadDraft(existing);
+        return;
+      } catch (_) {}
+    }
     notifyListeners();
   }
 
@@ -745,8 +800,14 @@ class AppProvider extends ChangeNotifier {
     _staff = await _dbService.getStaff();
     _dayClosings = await _dbService.getDayClosings();
 
-    // Populate persistent draft bills strictly for active unpaid orders
-    _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled').toList();
+    // Populate persistent draft bills strictly for active non-completed orders & open table bills
+    _drafts = _orders.where((o) {
+      String st = o.status.toLowerCase();
+      String ps = o.paymentStatus.toLowerCase();
+      bool isNotClosed = st != 'completed' && st != 'cancelled';
+      bool isDraftOrTable = ps == 'unpaid' || o.tableId != null || st == 'pending' || st == 'draft';
+      return isNotClosed && isDraftOrTable;
+    }).toList();
     _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
     await _syncService.updatePendingCount();
@@ -912,13 +973,23 @@ class AppProvider extends ChangeNotifier {
         }
       }
 
-      if (data['tenant_subscription'] != null) {
-        var sub = data['tenant_subscription'];
-        _subscriptionStatus = sub['status'] ?? 'active';
-        _isSuperAdmin = sub['isSuperAdmin'] == true;
-        if (sub['features'] != null && sub['features'] is List) {
-          _allowedFeatures = List<String>.from(sub['features']);
+      dynamic subData = data['tenant_subscription'] ?? data['subscription'];
+      if (subData != null) {
+        if (subData is Map) {
+          _subscriptionStatus = subData['status']?.toString() ?? _subscriptionStatus;
+          _isSuperAdmin = subData['isSuperAdmin'] == true || subData['is_super_admin'] == true;
+          if (subData['features'] != null && subData['features'] is List) {
+            _allowedFeatures = List<String>.from(subData['features']);
+          }
+        } else if (subData is String) {
+          _subscriptionStatus = subData;
         }
+      } else if (data['subscription_status'] != null) {
+        _subscriptionStatus = data['subscription_status'].toString();
+      } else if (data['restaurant'] != null && data['restaurant']['subscription_status'] != null) {
+        _subscriptionStatus = data['restaurant']['subscription_status'].toString();
+      } else if (data['status'] != null && (data['status'] == 'canceled' || data['status'] == 'cancelled' || data['status'] == 'expired' || data['status'] == 'inactive')) {
+        _subscriptionStatus = data['status'].toString();
       }
 
       if (data['app_version'] != null) {
@@ -989,15 +1060,22 @@ class AppProvider extends ChangeNotifier {
       if (data['orders'] != null) {
         List<OrderModel> apiOrders = (data['orders'] as List).map((o) => OrderModel.fromJson(o)).toList();
         _orders = _deduplicateOrders([...apiOrders, ..._orders]);
-        for (var o in _orders) {
-          await _dbService.saveOrder(o);
-        }
-        _drafts = _orders.where((o) => o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled').toList();
+        await _dbService.saveOrders(_orders);
+        _drafts = _orders.where((o) {
+          String st = o.status.toLowerCase();
+          String ps = o.paymentStatus.toLowerCase();
+          bool isNotClosed = st != 'completed' && st != 'cancelled';
+          bool isDraftOrTable = ps == 'unpaid' || o.tableId != null || st == 'pending' || st == 'draft';
+          return isNotClosed && isDraftOrTable;
+        }).toList();
         _drafts.sort((a, b) => b.createdAt.compareTo(a.createdAt));
       }
       _dayClosings = await _dbService.getDayClosings();
     } catch (e) {
-      if (!silent) {
+      if (e.toString().contains('SUBSCRIPTION_LOCKED') || e.toString().contains('402') || e.toString().contains('403')) {
+        _subscriptionStatus = 'canceled';
+        await _saveStateToPrefs();
+      } else if (!silent) {
         _errorMessage = 'Offline mode active. Loaded cached data.';
         await loadLocalData();
       }
@@ -1059,7 +1137,7 @@ class AppProvider extends ChangeNotifier {
     OrderModel? existingOrder;
     if (_selectedTableId != null) {
       try {
-        existingOrder = _orders.firstWhere((o) => o.tableId == _selectedTableId && o.paymentStatus == 'unpaid' && o.status != 'completed' && o.status != 'cancelled');
+        existingOrder = _orders.firstWhere((o) => o.tableId == _selectedTableId && o.status.toLowerCase() != 'completed' && o.status.toLowerCase() != 'cancelled');
       } catch (_) {
         existingOrder = null;
       }
@@ -1073,6 +1151,15 @@ class AppProvider extends ChangeNotifier {
       }
     }
 
+    String tableLabel = 'Table $_selectedTableId';
+    if (_selectedTableId != null) {
+      try {
+        TableModel t = _tables.firstWhere((tbl) => tbl.id == _selectedTableId);
+        String cleanNum = t.tableNumber.replaceAll(RegExp(r'^table\s*', caseSensitive: false), '');
+        tableLabel = 'Table $cleanNum';
+      } catch (_) {}
+    }
+
     String localId = existingOrder?.localId ?? _editingDraftLocalId ?? await getNextOrderNumber();
     int? existingServerId = existingOrder?.serverId;
     bool isExisting = existingOrder != null;
@@ -1083,9 +1170,9 @@ class AppProvider extends ChangeNotifier {
       orderNumber: existingOrder?.orderNumber ?? int.tryParse(localId),
       tableId: _selectedTableId,
       orderType: _orderType,
-      customerName: _customerName.isEmpty 
-          ? (_selectedTableId != null ? 'Table $_selectedTableId (Dine-In)' : 'Walk-in (Draft)') 
-          : _customerName,
+      customerName: _customerName.isNotEmpty 
+          ? _customerName 
+          : (_selectedTableId != null ? '$tableLabel (Dine-In)' : 'Walk-in (Draft)'),
       customerPhone: _customerPhone,
       deliveryAddress: _deliveryAddress,
       riderName: _riderName,
@@ -1442,8 +1529,7 @@ class AppProvider extends ChangeNotifier {
     // Calculate sales for active business day
     List<OrderModel> activeOrders = _orders.where((o) {
       if (o.status == 'cancelled') return false;
-      DateTime oDate = DateTime.tryParse(o.createdAt) ?? DateTime.now();
-      DateTime orderBDate = getBusinessDate(timestamp: oDate);
+      DateTime orderBDate = getBusinessDate(timestamp: o.createdAtLocal);
       return orderBDate.year == bDate.year && orderBDate.month == bDate.month && orderBDate.day == bDate.day;
     }).toList();
 

@@ -26,40 +26,47 @@ class _ReportsViewState extends State<ReportsView> with SingleTickerProviderStat
     super.dispose();
   }
 
-  List<OrderModel> _filterOrdersByPeriod(List<OrderModel> orders, String period) {
-    DateTime now = DateTime.now();
-    DateTime todayStart = DateTime(now.year, now.month, now.day);
+  List<OrderModel> _filterOrdersByPeriod(AppProvider provider, String period) {
+    DateTime currentBizDate = provider.getBusinessDate();
 
-    return orders.where((o) {
-      DateTime dt = o.createdAtLocal;
+    return provider.orders.where((o) {
+      if (o.status == 'cancelled') return false;
+
+      DateTime orderBizDate = provider.getBusinessDate(timestamp: o.createdAtLocal);
+
       if (period == 'Today') {
-        return dt.isAfter(todayStart.subtract(const Duration(seconds: 1)));
+        return orderBizDate.year == currentBizDate.year &&
+            orderBizDate.month == currentBizDate.month &&
+            orderBizDate.day == currentBizDate.day;
       } else if (period == 'This Week') {
-        DateTime weekStart = todayStart.subtract(Duration(days: now.weekday - 1));
-        return dt.isAfter(weekStart.subtract(const Duration(seconds: 1)));
+        DateTime weekStart = currentBizDate.subtract(Duration(days: currentBizDate.weekday - 1));
+        return !orderBizDate.isBefore(weekStart);
       } else if (period == 'This Month') {
-        DateTime monthStart = DateTime(now.year, now.month, 1);
-        return dt.isAfter(monthStart.subtract(const Duration(seconds: 1)));
+        DateTime monthStart = DateTime(currentBizDate.year, currentBizDate.month, 1);
+        return !orderBizDate.isBefore(monthStart);
       }
       return true; // All Time
     }).toList();
   }
 
-  List<ExpenseModel> _filterExpensesByPeriod(List<ExpenseModel> expenses, String period) {
-    DateTime now = DateTime.now();
-    DateTime todayStart = DateTime(now.year, now.month, now.day);
+  List<ExpenseModel> _filterExpensesByPeriod(AppProvider provider, List<ExpenseModel> expenses, String period) {
+    DateTime currentBizDate = provider.getBusinessDate();
 
     return expenses.where((e) {
       DateTime? dt = DateTime.tryParse(e.date);
       if (dt == null) return true;
+      DateTime expBizDate = provider.getBusinessDate(timestamp: dt);
+
       if (period == 'Today') {
-        return dt.isAfter(todayStart.subtract(const Duration(seconds: 1)));
+        return expBizDate.year == currentBizDate.year &&
+            expBizDate.month == currentBizDate.month &&
+            expBizDate.day == currentBizDate.day;
       } else if (period == 'This Week') {
-        DateTime weekStart = todayStart.subtract(Duration(days: now.weekday - 1));
-        return dt.isAfter(weekStart.subtract(const Duration(seconds: 1)));
+        DateTime weekStart = currentBizDate.subtract(Duration(days: currentBizDate.weekday - 1));
+        return !expBizDate.isBefore(weekStart);
       } else if (period == 'This Month') {
-        DateTime monthStart = DateTime(now.year, now.month, 1);
-        return dt.isAfter(monthStart.subtract(const Duration(seconds: 1)));
+        DateTime monthStart = DateTime(currentBizDate.year, currentBizDate.month, 1);
+        return !expBizDate.isBefore(monthStart);
       }
       return true; // All Time
     }).toList();
@@ -69,8 +76,8 @@ class _ReportsViewState extends State<ReportsView> with SingleTickerProviderStat
   Widget build(BuildContext context) {
     final provider = Provider.of<AppProvider>(context);
 
-    final filteredOrders = _filterOrdersByPeriod(provider.orders, _selectedPeriod);
-    final filteredExpenses = _filterExpensesByPeriod(provider.expenses, _selectedPeriod);
+    final filteredOrders = _filterOrdersByPeriod(provider, _selectedPeriod);
+    final filteredExpenses = _filterExpensesByPeriod(provider, provider.expenses, _selectedPeriod);
 
     return Scaffold(
       backgroundColor: const Color(0xFFF8FAFC),
@@ -178,14 +185,15 @@ class _ReportsViewState extends State<ReportsView> with SingleTickerProviderStat
 
   // --- TAB 1: Cash Flow View ---
   Widget _buildCashFlowTab(AppProvider provider, List<OrderModel> orders, List<ExpenseModel> expenses) {
-    double totalRevenue = orders.fold(0.0, (sum, o) => sum + o.total);
-    double totalTax = orders.fold(0.0, (sum, o) => sum + o.tax);
+    final paidOrders = orders.where((o) => o.paymentStatus.toLowerCase() == 'paid' || o.status.toLowerCase() == 'completed').toList();
+    double totalRevenue = paidOrders.fold(0.0, (sum, o) => sum + o.total);
+    double totalTax = paidOrders.fold(0.0, (sum, o) => sum + o.tax);
     double totalExpensesAmount = expenses.fold(0.0, (sum, e) => sum + e.amount);
     double netProfit = totalRevenue - totalExpensesAmount;
 
-    double cashSales = orders.where((o) => o.paymentMethod.toLowerCase() == 'cash').fold(0.0, (sum, o) => sum + o.total);
-    double cardSales = orders.where((o) => o.paymentMethod.toLowerCase() == 'card').fold(0.0, (sum, o) => sum + o.total);
-    double onlineSales = orders.where((o) => o.paymentMethod.toLowerCase() != 'cash' && o.paymentMethod.toLowerCase() != 'card').fold(0.0, (sum, o) => sum + o.total);
+    double cashSales = paidOrders.where((o) => o.paymentMethod.toLowerCase().contains('cash')).fold(0.0, (sum, o) => sum + o.total);
+    double cardSales = paidOrders.where((o) => o.paymentMethod.toLowerCase().contains('card')).fold(0.0, (sum, o) => sum + o.total);
+    double onlineSales = paidOrders.where((o) => !o.paymentMethod.toLowerCase().contains('cash') && !o.paymentMethod.toLowerCase().contains('card')).fold(0.0, (sum, o) => sum + o.total);
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
@@ -274,9 +282,10 @@ class _ReportsViewState extends State<ReportsView> with SingleTickerProviderStat
 
   // --- TAB 2: Product Sales View ---
   Widget _buildProductSalesTab(AppProvider provider, List<OrderModel> orders) {
+    final paidOrders = orders.where((o) => o.paymentStatus.toLowerCase() == 'paid' || o.status.toLowerCase() == 'completed').toList();
     Map<String, Map<String, dynamic>> productStats = {};
 
-    for (var o in orders) {
+    for (var o in paidOrders) {
       for (var item in o.items) {
         String key = item.name;
         if (!productStats.containsKey(key)) {
@@ -345,7 +354,8 @@ class _ReportsViewState extends State<ReportsView> with SingleTickerProviderStat
 
   // --- TAB 3: Delivery Charges View ---
   Widget _buildDeliveryChargesTab(AppProvider provider, List<OrderModel> orders) {
-    final deliveryOrders = orders.where((o) => o.orderType.toLowerCase() == 'delivery').toList();
+    final paidOrders = orders.where((o) => o.paymentStatus.toLowerCase() == 'paid' || o.status.toLowerCase() == 'completed').toList();
+    final deliveryOrders = paidOrders.where((o) => o.orderType.toLowerCase() == 'delivery').toList();
 
     double totalDeliveryFees = deliveryOrders.fold(0.0, (sum, o) => sum + o.deliveryFee);
 

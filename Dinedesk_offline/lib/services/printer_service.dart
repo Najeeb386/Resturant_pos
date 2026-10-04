@@ -121,10 +121,13 @@ class PrinterService {
       // Page 1: RETAIL INVOICE
       if (option == PrintOption.receiptOnly || option == PrintOption.both) {
         pdf.addPage(
-          pw.MultiPage(
+          pw.Page(
             pageFormat: PdfPageFormat.roll80,
             margin: const pw.EdgeInsets.all(4 * PdfPageFormat.mm),
-            build: (pw.Context context) => _buildReceiptPageWidgets(order, provider, logoBytes),
+            build: (pw.Context context) => pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: _buildReceiptPageWidgets(order, provider, logoBytes),
+            ),
           ),
         );
       }
@@ -136,10 +139,13 @@ class PrinterService {
           String stName = st['name']?.toString() ?? 'KOT';
           List<CartItem> stItems = (st['items'] as List).cast<CartItem>();
           pdf.addPage(
-            pw.MultiPage(
+            pw.Page(
               pageFormat: PdfPageFormat.roll80,
               margin: const pw.EdgeInsets.all(4 * PdfPageFormat.mm),
-              build: (pw.Context context) => _buildKotPageWidgets(order, provider, stName, stItems),
+              build: (pw.Context context) => pw.Column(
+                crossAxisAlignment: pw.CrossAxisAlignment.start,
+                children: _buildKotPageWidgets(order, provider, stName, stItems),
+              ),
             ),
           );
         }
@@ -152,13 +158,11 @@ class PrinterService {
       }
       final fallbackPdf = pw.Document();
       fallbackPdf.addPage(
-        pw.MultiPage(
+        pw.Page(
           pageFormat: PdfPageFormat.roll80,
-          build: (context) => [
-            pw.Center(
-              child: pw.Text('Receipt Order #${order.displayOrderNum}\nTotal: ${provider.currencySymbol}${order.total}'),
-            ),
-          ],
+          build: (context) => pw.Center(
+            child: pw.Text('Receipt Order #${order.displayOrderNum}\nTotal: ${provider.currencySymbol}${order.total}'),
+          ),
         ),
       );
       return await fallbackPdf.save();
@@ -702,17 +706,86 @@ class PrinterService {
     );
   }
 
+  /// Generates a PDF for a single KOT station
+  static Future<Uint8List> generateSingleKotPdf(
+    OrderModel order,
+    AppProvider provider,
+    Map<String, dynamic> station,
+  ) async {
+    try {
+      final pdf = pw.Document();
+      String stName = station['name']?.toString() ?? 'KOT';
+      List<CartItem> stItems = (station['items'] as List).cast<CartItem>();
+      pdf.addPage(
+        pw.Page(
+          pageFormat: PdfPageFormat.roll80,
+          margin: const pw.EdgeInsets.all(4 * PdfPageFormat.mm),
+          build: (pw.Context context) => pw.Column(
+            crossAxisAlignment: pw.CrossAxisAlignment.start,
+            children: _buildKotPageWidgets(order, provider, stName, stItems),
+          ),
+        ),
+      );
+      return await pdf.save();
+    } catch (e, stack) {
+      if (kDebugMode) {
+        print('Single KOT PDF Generation Error: $e\n$stack');
+      }
+      return await generatePdf(order, provider, option: PrintOption.kotOnly);
+    }
+  }
+
   /// Triggers direct cross-platform print or opens OS print dialog (Android & Windows Desktop & Web)
+  /// Sends Receipts and KOT(s) as separate print jobs so thermal receipt printers issue a paper cut between them.
   static Future<void> directPrint(
     OrderModel order,
     AppProvider provider, {
     PrintOption option = PrintOption.both,
   }) async {
-    final pdfBytes = await generatePdf(order, provider, option: option);
-    await Printing.layoutPdf(
-      onLayout: (format) async => pdfBytes,
-      name: 'Receipt_${order.displayOrderNum}',
-    );
+    if (option == PrintOption.both) {
+      // 1. Print Receipt Job first (triggers paper cut after receipt)
+      final receiptBytes = await generatePdf(order, provider, option: PrintOption.receiptOnly);
+      await Printing.layoutPdf(
+        onLayout: (format) async => receiptBytes,
+        name: 'Receipt_${order.displayOrderNum}',
+      );
+
+      // 2. Print KOT Job(s) second (triggers paper cut after each station KOT)
+      List<Map<String, dynamic>> stations = buildKotStations(order, provider);
+      if (stations.isNotEmpty) {
+        for (var st in stations) {
+          final kotBytes = await generateSingleKotPdf(order, provider, st);
+          await Printing.layoutPdf(
+            onLayout: (format) async => kotBytes,
+            name: 'KOT_${order.displayOrderNum}_${st['name'] ?? 'Kitchen'}',
+          );
+        }
+      }
+    } else if (option == PrintOption.kotOnly) {
+      List<Map<String, dynamic>> stations = buildKotStations(order, provider);
+      if (stations.length > 1) {
+        for (var st in stations) {
+          final kotBytes = await generateSingleKotPdf(order, provider, st);
+          await Printing.layoutPdf(
+            onLayout: (format) async => kotBytes,
+            name: 'KOT_${order.displayOrderNum}_${st['name'] ?? 'Kitchen'}',
+          );
+        }
+      } else {
+        final pdfBytes = await generatePdf(order, provider, option: PrintOption.kotOnly);
+        await Printing.layoutPdf(
+          onLayout: (format) async => pdfBytes,
+          name: 'KOT_${order.displayOrderNum}',
+        );
+      }
+    } else {
+      // PrintOption.receiptOnly
+      final pdfBytes = await generatePdf(order, provider, option: PrintOption.receiptOnly);
+      await Printing.layoutPdf(
+        onLayout: (format) async => pdfBytes,
+        name: 'Receipt_${order.displayOrderNum}',
+      );
+    }
   }
 
   /// Displays interactive Print Preview Modal dialog with clean white background and pure orange accents
@@ -821,7 +894,8 @@ class PrinterService {
                         canChangePageFormat: false,
                         canChangeOrientation: false,
                         canDebug: false,
-                        maxPageWidth: 320,
+                        dpi: 300,
+                        maxPageWidth: 360,
                         loadingWidget: const Center(
                           child: CircularProgressIndicator(color: Colors.orange),
                         ),

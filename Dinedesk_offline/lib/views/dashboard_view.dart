@@ -14,9 +14,7 @@ class DashboardView extends StatelessWidget {
     DateTime currentBizDate = provider.getBusinessDate();
     List<OrderModel> todayOrders = provider.orders.where((o) {
       if (o.status == 'cancelled') return false;
-      DateTime? dt = DateTime.tryParse(o.createdAt);
-      if (dt == null) return false;
-      DateTime orderBizDate = provider.getBusinessDate(timestamp: dt);
+      DateTime orderBizDate = provider.getBusinessDate(timestamp: o.createdAtLocal);
       return orderBizDate.year == currentBizDate.year &&
           orderBizDate.month == currentBizDate.month &&
           orderBizDate.day == currentBizDate.day;
@@ -27,27 +25,27 @@ class DashboardView extends StatelessWidget {
     int activeOrdersCount = provider.orders.where((o) => o.status == 'pending' || o.status == 'preparing').length;
     int lowStockCount = provider.menuItems.where((i) => i.stockQuantity <= 10).length;
 
-    // Compute last 7 days sales data for Weekly Sales Chart
+    // Compute last 7 business days sales data for Weekly Sales Chart
     List<Map<String, dynamic>> weeklySales = [];
     double maxSales = 1000.0;
 
-    DateTime now = DateTime.now();
     for (int i = 6; i >= 0; i--) {
-      DateTime date = now.subtract(Duration(days: i));
-      String dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][date.weekday - 1];
+      DateTime bDate = currentBizDate.subtract(Duration(days: i));
+      String dayName = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][bDate.weekday - 1];
 
       double dayTotal = provider.orders.where((o) {
         if (o.status == 'cancelled') return false;
-        DateTime? dt = DateTime.tryParse(o.createdAt);
-        if (dt == null) return false;
-        return dt.year == date.year && dt.month == date.month && dt.day == date.day;
+        DateTime orderBizDate = provider.getBusinessDate(timestamp: o.createdAtLocal);
+        return orderBizDate.year == bDate.year &&
+            orderBizDate.month == bDate.month &&
+            orderBizDate.day == bDate.day;
       }).fold(0.0, (sum, o) => sum + o.total);
 
       if (dayTotal > maxSales) maxSales = dayTotal;
 
       weeklySales.add({
         'day': dayName,
-        'date': '${date.day}/${date.month}',
+        'date': '${bDate.day}/${bDate.month}',
         'sales': dayTotal,
       });
     }

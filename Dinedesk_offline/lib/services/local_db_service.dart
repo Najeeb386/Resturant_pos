@@ -23,18 +23,18 @@ class LocalDbService {
 
   Future<Database> _initDatabase() async {
     String path = join(await getDatabasesPath(), 'dinedesk_pos.db');
-    return await openDatabase(
+    Database db = await openDatabase(
       path,
-      version: 4,
+      version: 5,
       onCreate: _onCreate,
       onUpgrade: _onUpgrade,
     );
+    await _migrateOrdersTable(db);
+    return db;
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    if (oldVersion < 2) {
-      await _migrateOrdersTable(db);
-    }
+    await _migrateOrdersTable(db);
     if (oldVersion < 3) {
       try {
         await db.execute('''
@@ -86,6 +86,12 @@ class LocalDbService {
       List<Map<String, dynamic>> columns = await db.rawQuery("PRAGMA table_info(orders)");
       Set<String> columnNames = columns.map((c) => c['name'].toString()).toSet();
 
+      if (!columnNames.contains('order_number')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN order_number INTEGER");
+      }
+      if (!columnNames.contains('table_id')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN table_id INTEGER");
+      }
       if (!columnNames.contains('rider_name')) {
         await db.execute("ALTER TABLE orders ADD COLUMN rider_name TEXT");
       }
@@ -103,6 +109,12 @@ class LocalDbService {
       }
       if (!columnNames.contains('is_updated')) {
         await db.execute("ALTER TABLE orders ADD COLUMN is_updated INTEGER DEFAULT 0");
+      }
+      if (!columnNames.contains('synced')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN synced INTEGER DEFAULT 0");
+      }
+      if (!columnNames.contains('items_json')) {
+        await db.execute("ALTER TABLE orders ADD COLUMN items_json TEXT");
       }
     } catch (e) {
       if (kDebugMode) print('Migration Error: $e');
@@ -129,7 +141,8 @@ class LocalDbService {
         stock_quantity INTEGER,
         image TEXT,
         is_deal INTEGER,
-        variants_json TEXT
+        variants_json TEXT,
+        deal_items_json TEXT
       )
     ''');
 
@@ -164,6 +177,7 @@ class LocalDbService {
       CREATE TABLE orders(
         local_id TEXT PRIMARY KEY,
         server_id INTEGER,
+        order_number INTEGER,
         table_id INTEGER,
         order_type TEXT,
         customer_name TEXT,
@@ -262,10 +276,31 @@ class LocalDbService {
     for (var item in items) {
       Map<String, dynamic> row = item.toJson();
       row['variants_json'] = jsonEncode(item.variants.map((v) => v.toJson()).toList());
+      row['deal_items_json'] = jsonEncode(item.dealItems.map((d) => d.toJson()).toList());
       row.remove('variants');
+      row.remove('deal_items');
       batch.insert('menu_items', row, conflictAlgorithm: ConflictAlgorithm.replace);
     }
-    await batch.commit(noResult: true);
+    try {
+      await batch.commit(noResult: true);
+    } catch (e) {
+      try {
+        await db.execute('ALTER TABLE menu_items ADD COLUMN deal_items_json TEXT');
+      } catch (_) {}
+      Batch retryBatch = db.batch();
+      retryBatch.delete('menu_items');
+      for (var item in items) {
+        Map<String, dynamic> row = item.toJson();
+        row['variants_json'] = jsonEncode(item.variants.map((v) => v.toJson()).toList());
+        row['deal_items_json'] = jsonEncode(item.dealItems.map((d) => d.toJson()).toList());
+        row.remove('variants');
+        row.remove('deal_items');
+        retryBatch.insert('menu_items', row, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      try {
+        await retryBatch.commit(noResult: true);
+      } catch (_) {}
+    }
   }
 
   Future<List<MenuItem>> getMenuItems() async {
@@ -276,7 +311,14 @@ class LocalDbService {
     return maps.map((m) {
       Map<String, dynamic> mutableMap = Map<String, dynamic>.from(m);
       if (mutableMap['variants_json'] != null) {
-        mutableMap['variants'] = jsonDecode(mutableMap['variants_json']);
+        try {
+          mutableMap['variants'] = jsonDecode(mutableMap['variants_json']);
+        } catch (_) {}
+      }
+      if (mutableMap['deal_items_json'] != null) {
+        try {
+          mutableMap['deal_items'] = jsonDecode(mutableMap['deal_items_json']);
+        } catch (_) {}
       }
       return MenuItem.fromJson(mutableMap);
     }).toList();
@@ -308,6 +350,44 @@ class LocalDbService {
   }
 
   // --- Orders ---
+  Future<void> saveOrders(List<OrderModel> orders) async {
+    if (orders.isEmpty) return;
+    if (kIsWeb) {
+      for (var order in orders) {
+        _webOrders.removeWhere((o) => o.localId == order.localId);
+        _webOrders.insert(0, order);
+      }
+      return;
+    }
+    final db = await database;
+    if (db == null) return;
+
+    Batch batch = db.batch();
+    for (var order in orders) {
+      Map<String, dynamic> row = order.toJson();
+      row['items_json'] = jsonEncode(order.items.map((i) => i.toJson()).toList());
+      row.remove('items');
+      batch.insert('orders', row, conflictAlgorithm: ConflictAlgorithm.replace);
+    }
+    try {
+      await batch.commit(noResult: true);
+    } catch (e) {
+      await _migrateOrdersTable(db);
+      Batch retryBatch = db.batch();
+      for (var order in orders) {
+        Map<String, dynamic> row = order.toJson();
+        row['items_json'] = jsonEncode(order.items.map((i) => i.toJson()).toList());
+        row.remove('items');
+        retryBatch.insert('orders', row, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      try {
+        await retryBatch.commit(noResult: true);
+      } catch (err) {
+        if (kDebugMode) print('saveOrders batch retry error: $err');
+      }
+    }
+  }
+
   Future<void> saveOrder(OrderModel order) async {
     if (kIsWeb) {
       _webOrders.removeWhere((o) => o.localId == order.localId);

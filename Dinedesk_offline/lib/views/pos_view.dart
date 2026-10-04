@@ -103,94 +103,96 @@ class PosView extends StatelessWidget {
                         ),
                         child: Stack(
                           children: [
-                            InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: () {
-                                if (isOutOfStock) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: Text('${item.name} is currently out of stock!'),
-                                      backgroundColor: Colors.red.shade700,
-                                      duration: const Duration(seconds: 2),
-                                    ),
-                                  );
-                                  return;
-                                }
-
-                                if (hasVars) {
-                                  _showSizeSelectorModal(context, provider, item);
-                                } else {
-                                  bool success = provider.addToCart(item);
-                                  if (!success) {
+                            Positioned.fill(
+                              child: InkWell(
+                                borderRadius: BorderRadius.circular(16),
+                                onTap: () {
+                                  if (isOutOfStock) {
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       SnackBar(
-                                        content: Text('Cannot add more ${item.name}. Maximum available stock is ${item.stockQuantity}.'),
-                                        backgroundColor: Colors.amber.shade900,
+                                        content: Text('${item.name} is currently out of stock!'),
+                                        backgroundColor: Colors.red.shade700,
                                         duration: const Duration(seconds: 2),
                                       ),
                                     );
+                                    return;
                                   }
-                                }
-                              },
-                              child: Padding(
-                                padding: const EdgeInsets.all(8.0),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: [
-                                    Opacity(
-                                      opacity: isOutOfStock ? 0.35 : 1.0,
-                                      child: item.image != null && item.image!.isNotEmpty
-                                          ? ClipRRect(
-                                              borderRadius: BorderRadius.circular(8),
-                                              child: Image.network(
-                                                ApiService.getImageUrl(item.image),
-                                                height: 48,
-                                                width: 48,
-                                                fit: BoxFit.cover,
-                                                errorBuilder: (context, error, stackTrace) => const Text('🍽️', style: TextStyle(fontSize: 32)),
-                                              ),
-                                            )
-                                          : const Text('🍽️', style: TextStyle(fontSize: 32)),
-                                    ),
-                                    Text(
-                                      item.name,
-                                      maxLines: 2,
-                                      textAlign: TextAlign.center,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.bold,
-                                        fontSize: 12,
-                                        color: isOutOfStock ? Colors.grey.shade500 : Colors.black87,
-                                      ),
-                                    ),
-                                    Column(
-                                      children: [
-                                        Text(
-                                          hasVars ? 'Rs ${item.price.toStringAsFixed(0)}+' : 'Rs ${item.price.toStringAsFixed(0)}',
-                                          style: isOutOfStock 
-                                              ? TextStyle(fontWeight: FontWeight.bold, color: Colors.grey.shade400, decoration: TextDecoration.lineThrough, fontSize: 12)
-                                              : const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange, fontSize: 13),
+
+                                  if (hasVars) {
+                                    _showSizeSelectorModal(context, provider, item);
+                                  } else {
+                                    bool success = provider.addToCart(item);
+                                    if (!success) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: Text('Cannot add more ${item.name}. Maximum available stock is ${item.stockQuantity}.'),
+                                          backgroundColor: Colors.amber.shade900,
+                                          duration: const Duration(seconds: 2),
                                         ),
-                                        if (hasVars)
-                                          Container(
-                                            margin: const EdgeInsets.only(top: 2),
-                                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
-                                            decoration: BoxDecoration(
-                                              color: isOutOfStock ? Colors.grey.shade200 : Colors.purple.shade50,
-                                              borderRadius: BorderRadius.circular(6),
-                                            ),
-                                            child: Text(
-                                              '${item.variants.length} Sizes',
-                                              style: TextStyle(
-                                                fontSize: 9, 
-                                                fontWeight: FontWeight.bold, 
-                                                color: isOutOfStock ? Colors.grey.shade600 : Colors.purple.shade800,
+                                      );
+                                    }
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.all(8.0),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Opacity(
+                                        opacity: isOutOfStock ? 0.35 : 1.0,
+                                        child: item.image != null && item.image!.isNotEmpty
+                                            ? ClipRRect(
+                                                borderRadius: BorderRadius.circular(8),
+                                                child: Image.network(
+                                                  ApiService.getImageUrl(item.image),
+                                                  height: 48,
+                                                  width: 48,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (context, error, stackTrace) => const Text('🍽️', style: TextStyle(fontSize: 32)),
+                                                ),
+                                              )
+                                            : const Text('🍽️', style: TextStyle(fontSize: 32)),
+                                      ),
+                                      Text(
+                                        item.name,
+                                        maxLines: 2,
+                                        textAlign: TextAlign.center,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 12,
+                                          color: isOutOfStock ? Colors.grey.shade500 : Colors.black87,
+                                        ),
+                                      ),
+                                      Column(
+                                        children: [
+                                          Text(
+                                            hasVars ? 'Rs ${item.price.toStringAsFixed(0)}+' : 'Rs ${item.price.toStringAsFixed(0)}',
+                                            style: isOutOfStock 
+                                                ? TextStyle(fontWeight: FontWeight.bold, color: Colors.grey.shade400, decoration: TextDecoration.lineThrough, fontSize: 12)
+                                                : const TextStyle(fontWeight: FontWeight.bold, color: Colors.deepOrange, fontSize: 13),
+                                          ),
+                                          if (hasVars)
+                                            Container(
+                                              margin: const EdgeInsets.only(top: 2),
+                                              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                              decoration: BoxDecoration(
+                                                color: isOutOfStock ? Colors.grey.shade200 : Colors.purple.shade50,
+                                                borderRadius: BorderRadius.circular(6),
+                                              ),
+                                              child: Text(
+                                                '${item.variants.length} Sizes',
+                                                style: TextStyle(
+                                                  fontSize: 9, 
+                                                  fontWeight: FontWeight.bold, 
+                                                  color: isOutOfStock ? Colors.grey.shade600 : Colors.purple.shade800,
+                                                ),
                                               ),
                                             ),
-                                          ),
-                                      ],
-                                    )
-                                  ],
+                                        ],
+                                      )
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -198,34 +200,36 @@ class PosView extends StatelessWidget {
                             Positioned(
                               top: 6,
                               right: 6,
-                              child: isOutOfStock
-                                  ? Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: Colors.red.shade600,
-                                        borderRadius: BorderRadius.circular(6),
-                                      ),
-                                      child: const Text(
-                                        'OUT OF STOCK',
-                                        style: TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w900),
-                                      ),
-                                    )
-                                  : Container(
-                                      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: Colors.white,
-                                        borderRadius: BorderRadius.circular(6),
-                                        border: Border.all(color: isLowStock ? Colors.amber.shade300 : Colors.green.shade200),
-                                      ),
-                                      child: Text(
-                                        'Stock: ${item.stockQuantity}',
-                                        style: TextStyle(
-                                          color: isLowStock ? Colors.amber.shade900 : Colors.green.shade800,
-                                          fontSize: 8,
-                                          fontWeight: FontWeight.w800,
+                              child: IgnorePointer(
+                                child: isOutOfStock
+                                    ? Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red.shade600,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: const Text(
+                                          'OUT OF STOCK',
+                                          style: TextStyle(color: Colors.white, fontSize: 7.5, fontWeight: FontWeight.w900),
+                                        ),
+                                      )
+                                    : Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white,
+                                          borderRadius: BorderRadius.circular(6),
+                                          border: Border.all(color: isLowStock ? Colors.amber.shade300 : Colors.green.shade200),
+                                        ),
+                                        child: Text(
+                                          'Stock: ${item.stockQuantity}',
+                                          style: TextStyle(
+                                            color: isLowStock ? Colors.amber.shade900 : Colors.green.shade800,
+                                            fontSize: 8,
+                                            fontWeight: FontWeight.w800,
+                                          ),
                                         ),
                                       ),
-                                    ),
+                              ),
                             ),
                           ],
                         ),
@@ -672,76 +676,74 @@ class PosView extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
 
-                  // Draft Action Buttons Row (Dine-In ONLY)
-                  if (provider.orderType == 'dine_in') ...[
-                    Row(
-                      children: [
-                        Expanded(
-                          child: SizedBox(
-                            height: 40,
-                            child: OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                backgroundColor: Colors.white,
-                                side: BorderSide(color: Colors.grey.shade300),
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                              onPressed: provider.cart.isEmpty
-                                  ? null
-                                  : () async {
-                                      await provider.saveAsDraft();
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('✓ Open Bill saved as Draft!'),
-                                            backgroundColor: Colors.purple,
-                                          ),
-                                        );
-                                      }
-                                    },
-                              child: const Text(
-                                'Save as Draft (Open Bill)',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF374151)),
-                                textAlign: TextAlign.center,
-                              ),
+                  // Draft Action Buttons Row (Open Bill & KOT)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 40,
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Colors.white,
+                              side: BorderSide(color: Colors.grey.shade300),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            onPressed: provider.cart.isEmpty
+                                ? null
+                                : () async {
+                                    await provider.saveAsDraft();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('✓ Open Bill saved as Draft!'),
+                                          backgroundColor: Colors.purple,
+                                        ),
+                                      );
+                                    }
+                                  },
+                            child: const Text(
+                              'Save as Draft (Open Bill)',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Color(0xFF374151)),
+                              textAlign: TextAlign.center,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: SizedBox(
-                            height: 40,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF8B5CF6),
-                                elevation: 0,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                              ),
-                              onPressed: provider.cart.isEmpty
-                                  ? null
-                                  : () async {
-                                      OrderModel draftKotOrder = await provider.saveAsDraft();
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          const SnackBar(
-                                            content: Text('✓ Draft saved & KOT printing...'),
-                                            backgroundColor: Colors.purple,
-                                          ),
-                                        );
-                                        PrinterService.showPrintPreview(context, draftKotOrder, provider);
-                                      }
-                                    },
-                              child: const Text(
-                                'Save Draft & Print KOT',
-                                style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
-                                textAlign: TextAlign.center,
-                              ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: SizedBox(
+                          height: 40,
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF8B5CF6),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                            onPressed: provider.cart.isEmpty
+                                ? null
+                                : () async {
+                                    OrderModel draftKotOrder = await provider.saveAsDraft();
+                                    if (context.mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(
+                                          content: Text('✓ Draft saved & KOT printing...'),
+                                          backgroundColor: Colors.purple,
+                                        ),
+                                      );
+                                      PrinterService.showPrintPreview(context, draftKotOrder, provider);
+                                    }
+                                  },
+                            child: const Text(
+                              'Save Draft & Print KOT',
+                              style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.white),
+                              textAlign: TextAlign.center,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                  ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
 
                   // Defined Payment Methods Selector
                   Container(
@@ -1749,8 +1751,7 @@ class PosView extends StatelessWidget {
 
     DateTime todayBizDate = provider.getBusinessDate();
     List<OrderModel> todayOrders = provider.orders.where((o) {
-      DateTime? dt = DateTime.tryParse(o.createdAt);
-      DateTime oBizDate = provider.getBusinessDate(timestamp: dt);
+      DateTime oBizDate = provider.getBusinessDate(timestamp: o.createdAtLocal);
       return oBizDate.year == todayBizDate.year &&
           oBizDate.month == todayBizDate.month &&
           oBizDate.day == todayBizDate.day &&

@@ -139,6 +139,8 @@ class ApiService {
     } else if (response.statusCode == 401) {
       await logout();
       throw Exception('UNAUTHORIZED_401');
+    } else if (response.statusCode == 402 || response.statusCode == 403) {
+      throw Exception('SUBSCRIPTION_LOCKED_${response.statusCode}');
     } else {
       throw Exception('Failed to fetch bootstrap data: ${response.statusCode}');
     }

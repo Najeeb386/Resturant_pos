@@ -7,9 +7,9 @@ class MenuCategory {
 
   factory MenuCategory.fromJson(Map<String, dynamic> json) {
     return MenuCategory(
-      id: json['id'],
-      name: json['name'] ?? '',
-      description: json['description'],
+      id: json['id'] != null ? (int.tryParse(json['id'].toString()) ?? 0) : 0,
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString(),
     );
   }
 
@@ -37,11 +37,11 @@ class MenuItemVariant {
 
   factory MenuItemVariant.fromJson(Map<String, dynamic> json) {
     return MenuItemVariant(
-      id: json['id'] ?? 0,
-      menuItemId: json['menu_item_id'] ?? 0,
-      name: json['name'] ?? '',
-      price: double.tryParse(json['price'].toString()) ?? 0.0,
-      costPrice: double.tryParse(json['cost_price']?.toString() ?? '0') ?? 0.0,
+      id: json['id'] != null ? (int.tryParse(json['id'].toString()) ?? 0) : 0,
+      menuItemId: json['menu_item_id'] != null ? (int.tryParse(json['menu_item_id'].toString()) ?? 0) : 0,
+      name: json['name']?.toString() ?? '',
+      price: double.tryParse((json['price'] ?? 0).toString()) ?? 0.0,
+      costPrice: double.tryParse((json['cost_price'] ?? 0).toString()) ?? 0.0,
     );
   }
 
@@ -71,12 +71,12 @@ class DealSubItem {
 
   factory DealSubItem.fromJson(Map<String, dynamic> json) {
     return DealSubItem(
-      id: json['id'] ?? 0,
+      id: json['id'] != null ? (int.tryParse(json['id'].toString()) ?? 0) : 0,
       variantId: json['variant_id'] != null
           ? int.tryParse(json['variant_id'].toString())
           : (json['pivot']?['variant_id'] != null ? int.tryParse(json['pivot']['variant_id'].toString()) : null),
-      name: json['name'] ?? '',
-      variantName: json['variant_name'] ?? json['pivot']?['variant_name'],
+      name: json['name']?.toString() ?? '',
+      variantName: json['variant_name']?.toString() ?? json['pivot']?['variant_name']?.toString(),
       quantity: int.tryParse(json['pivot']?['quantity']?.toString() ?? json['quantity']?.toString() ?? '1') ?? 1,
     );
   }
@@ -119,21 +119,35 @@ class MenuItem {
 
   factory MenuItem.fromJson(Map<String, dynamic> json) {
     var rawVars = json['variants'] as List? ?? [];
-    List<MenuItemVariant> parsedVars = rawVars.map((v) => MenuItemVariant.fromJson(v)).toList();
+    List<MenuItemVariant> parsedVars = [];
+    for (var v in rawVars) {
+      if (v is Map) {
+        try {
+          parsedVars.add(MenuItemVariant.fromJson(Map<String, dynamic>.from(v)));
+        } catch (_) {}
+      }
+    }
 
     var rawDeals = json['deal_items'] as List? ?? json['dealItems'] as List? ?? [];
-    List<DealSubItem> parsedDeals = rawDeals.map((d) => DealSubItem.fromJson(d)).toList();
+    List<DealSubItem> parsedDeals = [];
+    for (var d in rawDeals) {
+      if (d is Map) {
+        try {
+          parsedDeals.add(DealSubItem.fromJson(Map<String, dynamic>.from(d)));
+        } catch (_) {}
+      }
+    }
 
     return MenuItem(
-      id: json['id'],
-      categoryId: json['category_id'] ?? 0,
-      name: json['name'] ?? '',
-      description: json['description'],
-      price: double.tryParse(json['price'].toString()) ?? 0.0,
-      costPrice: double.tryParse(json['cost_price']?.toString() ?? '0') ?? 0.0,
-      stockQuantity: json['stock_quantity'] ?? 0,
-      image: json['image'],
-      isDeal: json['is_deal'] == 1 || json['is_deal'] == true,
+      id: json['id'] != null ? (int.tryParse(json['id'].toString()) ?? 0) : 0,
+      categoryId: json['category_id'] != null ? (int.tryParse(json['category_id'].toString()) ?? 0) : 0,
+      name: json['name']?.toString() ?? '',
+      description: json['description']?.toString(),
+      price: double.tryParse((json['price'] ?? 0).toString()) ?? 0.0,
+      costPrice: double.tryParse((json['cost_price'] ?? 0).toString()) ?? 0.0,
+      stockQuantity: json['stock_quantity'] != null ? (int.tryParse(json['stock_quantity'].toString()) ?? 0) : 0,
+      image: json['image']?.toString(),
+      isDeal: json['is_deal'] == 1 || json['is_deal'] == true || json['is_deal'] == '1' || json['is_deal'] == 'true',
       variants: parsedVars,
       dealItems: parsedDeals,
     );
@@ -170,11 +184,21 @@ class TableModel {
   String get cleanNumber => tableNumber.replaceAll(RegExp(r'^table\s*', caseSensitive: false), '').trim();
 
   factory TableModel.fromJson(Map<String, dynamic> json) {
+    int parsedId = 0;
+    if (json['id'] != null) {
+      parsedId = int.tryParse(json['id'].toString()) ?? 0;
+    }
+    int parsedCapacity = 4;
+    if (json['capacity'] != null) {
+      parsedCapacity = int.tryParse(json['capacity'].toString()) ?? 4;
+    }
+    String tNum = (json['table_number'] ?? json['number'] ?? json['name'] ?? '').toString();
+
     return TableModel(
-      id: json['id'],
-      tableNumber: json['table_number']?.toString() ?? '',
-      capacity: json['capacity'] ?? 4,
-      status: json['status'] ?? 'available',
+      id: parsedId,
+      tableNumber: tNum,
+      capacity: parsedCapacity,
+      status: json['status']?.toString() ?? 'available',
     );
   }
 
@@ -287,51 +311,71 @@ class OrderModel {
     }
     String finalLocalId = extractedLocalId ?? json['id']?.toString() ?? DateTime.now().millisecondsSinceEpoch.toString();
 
+    int? parsedServerId;
+    if (json['id'] != null) {
+      parsedServerId = int.tryParse(json['id'].toString());
+    } else if (json['server_id'] != null) {
+      parsedServerId = int.tryParse(json['server_id'].toString());
+    }
+
+    int? parsedTableId;
+    if (json['table_id'] != null) {
+      parsedTableId = int.tryParse(json['table_id'].toString());
+    }
+
     return OrderModel(
       localId: finalLocalId,
-      serverId: json['id'],
+      serverId: parsedServerId,
       orderNumber: json['order_number'] != null ? int.tryParse(json['order_number'].toString()) : null,
-      tableId: json['table_id'],
-      orderType: json['order_type'] ?? 'takeaway',
-      customerName: json['customer_name'] ?? 'Walk-in',
-      customerPhone: json['customer_phone'],
-      deliveryAddress: json['delivery_address'],
-      riderName: json['rider_name'],
-      subtotal: double.tryParse(json['subtotal'].toString()) ?? 0.0,
-      tax: double.tryParse(json['tax'].toString()) ?? 0.0,
-      deliveryFee: double.tryParse(json['delivery_fee']?.toString() ?? '0') ?? 0.0,
-      extraCharges: double.tryParse(json['extra_charges']?.toString() ?? '0') ?? 0.0,
-      discountType: json['discount_type'] ?? 'fixed',
-      discountAmount: double.tryParse((json['discount_amount'] ?? json['discount'])?.toString() ?? '0') ?? 0.0,
-      total: double.tryParse(json['total'].toString()) ?? 0.0,
-      paymentMethod: json['payment_method'] ?? 'Cash',
-      paymentStatus: json['payment_status'] ?? 'paid',
-      status: json['status'] ?? 'completed',
-      synced: json['synced'] == 1 || json['synced'] == true || json['id'] != null,
-      isUpdated: json['is_updated'] == 1 || json['is_updated'] == true,
-      createdAt: json['created_at'] ?? DateTime.now().toIso8601String(),
+      tableId: parsedTableId,
+      orderType: json['order_type']?.toString() ?? 'takeaway',
+      customerName: json['customer_name']?.toString() ?? 'Walk-in',
+      customerPhone: json['customer_phone']?.toString(),
+      deliveryAddress: json['delivery_address']?.toString(),
+      riderName: json['rider_name']?.toString(),
+      subtotal: double.tryParse((json['subtotal'] ?? 0).toString()) ?? 0.0,
+      tax: double.tryParse((json['tax'] ?? 0).toString()) ?? 0.0,
+      deliveryFee: double.tryParse((json['delivery_fee'] ?? 0).toString()) ?? 0.0,
+      extraCharges: double.tryParse((json['extra_charges'] ?? 0).toString()) ?? 0.0,
+      discountType: json['discount_type']?.toString() ?? 'fixed',
+      discountAmount: double.tryParse((json['discount_amount'] ?? json['discount'] ?? 0).toString()) ?? 0.0,
+      total: double.tryParse((json['total'] ?? 0).toString()) ?? 0.0,
+      paymentMethod: json['payment_method']?.toString() ?? 'Cash',
+      paymentStatus: json['payment_status']?.toString() ?? 'paid',
+      status: json['status']?.toString() ?? 'completed',
+      synced: json['synced'] == 1 || json['synced'] == true || json['synced'] == '1' || json['synced'] == 'true' || json['id'] != null,
+      isUpdated: json['is_updated'] == 1 || json['is_updated'] == true || json['is_updated'] == '1' || json['is_updated'] == 'true',
+      createdAt: json['created_at']?.toString() ?? DateTime.now().toIso8601String(),
       items: (json['items'] as List? ?? json['order_items'] as List? ?? json['orderItems'] as List? ?? []).map((i) {
+        if (i is! Map) return null;
         var rawDeals = i['deal_items'] as List? ?? i['dealItems'] as List? ?? [];
-        if (rawDeals.isEmpty && i['menu_item'] != null) {
+        if (rawDeals.isEmpty && i['menu_item'] is Map) {
           rawDeals = i['menu_item']['deal_items'] as List? ?? i['menu_item']['dealItems'] as List? ?? [];
         }
-        List<DealSubItem> parsedDeals = rawDeals.map((d) => DealSubItem.fromJson(Map<String, dynamic>.from(d))).toList();
-        bool isDeal = i['is_deal'] == 1 || i['is_deal'] == true || (i['menu_item'] != null && (i['menu_item']['is_deal'] == 1 || i['menu_item']['is_deal'] == true)) || parsedDeals.isNotEmpty;
+        List<DealSubItem> parsedDeals = [];
+        for (var d in rawDeals) {
+          if (d is Map) {
+            try {
+              parsedDeals.add(DealSubItem.fromJson(Map<String, dynamic>.from(d)));
+            } catch (_) {}
+          }
+        }
+        bool isDeal = i['is_deal'] == 1 || i['is_deal'] == true || (i['menu_item'] is Map && (i['menu_item']['is_deal'] == 1 || i['menu_item']['is_deal'] == true)) || parsedDeals.isNotEmpty;
         return CartItem(
-          menuItemId: i['menu_item_id'] ?? i['id'] ?? 0,
-          variantId: i['variant_id'],
-          variantName: i['variant_name'] ?? (i['variant'] != null ? i['variant']['name'] : null),
-          cartKey: i['cart_key'] ?? '${i['menu_item_id'] ?? i['id']}',
-          name: i['menu_item'] != null && i['menu_item']['name'] != null 
-              ? i['menu_item']['name'] 
-              : (i['name'] ?? i['notes'] ?? 'Item'),
-          price: double.tryParse(i['price']?.toString() ?? '0') ?? 0.0,
-          qty: i['quantity'] ?? i['qty'] ?? 1,
+          menuItemId: int.tryParse((i['menu_item_id'] ?? i['id'] ?? 0).toString()) ?? 0,
+          variantId: i['variant_id'] != null ? int.tryParse(i['variant_id'].toString()) : null,
+          variantName: i['variant_name']?.toString() ?? (i['variant'] is Map ? i['variant']['name']?.toString() : null),
+          cartKey: i['cart_key']?.toString() ?? '${i['menu_item_id'] ?? i['id']}',
+          name: (i['menu_item'] is Map && i['menu_item']['name'] != null)
+              ? i['menu_item']['name'].toString()
+              : (i['name']?.toString() ?? i['notes']?.toString() ?? 'Item'),
+          price: double.tryParse((i['price'] ?? 0).toString()) ?? 0.0,
+          qty: int.tryParse((i['quantity'] ?? i['qty'] ?? 1).toString()) ?? 1,
           isNew: i['is_new'] == 1 || i['is_new'] == true,
           isDeal: isDeal,
           dealItems: parsedDeals,
         );
-      }).toList(),
+      }).whereType<CartItem>().toList(),
     );
   }
 

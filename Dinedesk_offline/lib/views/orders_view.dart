@@ -61,7 +61,7 @@ class _OrdersViewState extends State<OrdersView> {
     List<OrderModel> filtered = provider.orders.where((o) {
       // 1. Status Tab
       if (_statusTab == 'pending') {
-        if (o.status == 'completed' || o.status == 'cancelled') return false;
+        if (o.paymentStatus != 'unpaid' || o.status == 'cancelled') return false;
       } else if (_statusTab == 'completed') {
         if (o.status != 'completed') return false;
       } else if (_statusTab == 'cancelled') {
@@ -76,7 +76,11 @@ class _OrdersViewState extends State<OrdersView> {
         DateTime dt = o.createdAtLocal;
         DateTime now = DateTime.now();
         if (_period == 'today') {
-          if (dt.year != now.year || dt.month != now.month || dt.day != now.day) return false;
+          DateTime currentBizDate = provider.getBusinessDate();
+          DateTime orderBizDate = provider.getBusinessDate(timestamp: dt);
+          if (orderBizDate.year != currentBizDate.year ||
+              orderBizDate.month != currentBizDate.month ||
+              orderBizDate.day != currentBizDate.day) return false;
         } else if (_period == 'week') {
           if (now.difference(dt).inDays > 7) return false;
         } else if (_period == 'month') {
@@ -505,112 +509,149 @@ class _OrdersViewState extends State<OrdersView> {
                               ),
                             ),
 
-                            // 6. Action Buttons (View, Edit, Cancel, Print)
+                            // 6. Action Buttons (View, Edit, Cancel, Print + Mark Paid Pill)
                             SizedBox(
-                              width: 140,
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.end,
+                              width: 170,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  // Eye / View Receipt Button
-                                  _actionIconButton(
-                                    icon: Icons.visibility_outlined,
-                                    color: const Color(0xFF334155),
-                                    bgColor: Colors.grey.shade100,
-                                    tooltip: 'View Order Receipt',
-                                    onTap: () => PrinterService.showPrintPreview(context, order, provider),
-                                  ),
-                                  const SizedBox(width: 6),
+                                  // Top Row: View | Edit | Cancel | Print Dropdown
+                                  Row(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      // 1. Eye / View Receipt Button
+                                      _actionIconButton(
+                                        icon: Icons.visibility_outlined,
+                                        color: const Color(0xFF334155),
+                                        bgColor: Colors.grey.shade100,
+                                        tooltip: 'View Order Receipt',
+                                        onTap: () => PrinterService.showPrintPreview(context, order, provider),
+                                      ),
+                                      const SizedBox(width: 5),
 
-                                  // Mark as Paid Button
+                                      // 2. Edit Button
+                                      _actionIconButton(
+                                        icon: Icons.edit_outlined,
+                                        color: Colors.blue.shade600,
+                                        bgColor: Colors.blue.shade50,
+                                        tooltip: 'Edit Order Items',
+                                        onTap: () => _showEditOrderDialog(context, provider, order),
+                                      ),
+                                      const SizedBox(width: 5),
+
+                                      // 3. Cancel Button
+                                      _actionIconButton(
+                                        icon: Icons.highlight_off_rounded,
+                                        color: isCancelled ? Colors.grey : Colors.red.shade600,
+                                        bgColor: isCancelled ? Colors.grey.shade100 : Colors.red.shade50,
+                                        tooltip: 'Cancel Order',
+                                        onTap: isCancelled
+                                            ? null
+                                            : () {
+                                                provider.cancelOrder(order.localId);
+                                                ScaffoldMessenger.of(context).showSnackBar(
+                                                  const SnackBar(content: Text('Order Cancelled!'), backgroundColor: Colors.red),
+                                                );
+                                              },
+                                      ),
+                                      const SizedBox(width: 5),
+
+                                      // 4. Print Dropdown Button (Print Icon + Down Arrow)
+                                      PopupMenuButton<PrintOption>(
+                                        tooltip: 'Print Ticket',
+                                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                        onSelected: (option) => PrinterService.directPrint(order, provider, option: option),
+                                        itemBuilder: (ctx) => [
+                                          const PopupMenuItem(
+                                            value: PrintOption.both,
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.print, size: 16, color: Colors.orange),
+                                                SizedBox(width: 8),
+                                                Text('Print Both (Receipt + KOT)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                              ],
+                                            ),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: PrintOption.receiptOnly,
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.receipt, size: 16, color: Colors.blue),
+                                                SizedBox(width: 8),
+                                                Text('Receipt Only', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                              ],
+                                            ),
+                                          ),
+                                          const PopupMenuItem(
+                                            value: PrintOption.kotOnly,
+                                            child: Row(
+                                              children: [
+                                                Icon(Icons.soup_kitchen, size: 16, color: Colors.green),
+                                                SizedBox(width: 8),
+                                                Text('KOT Ticket Only', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                                              ],
+                                            ),
+                                          ),
+                                        ],
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 7),
+                                          decoration: BoxDecoration(
+                                            color: Colors.green.shade50,
+                                            borderRadius: BorderRadius.circular(10),
+                                          ),
+                                          child: Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Icon(Icons.print_outlined, size: 16, color: Colors.green.shade700),
+                                              const SizedBox(width: 2),
+                                              Icon(Icons.keyboard_arrow_down, size: 13, color: Colors.green.shade700),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+
+                                  // Bottom Row: Mark Paid Pill Button (Matching user uploaded screenshot)
                                   if (!isPaid && !isCancelled) ...[
-                                    _actionIconButton(
-                                      icon: Icons.payments_outlined,
-                                      color: Colors.green.shade800,
-                                      bgColor: Colors.green.shade50,
-                                      tooltip: 'Mark Order as Paid',
+                                    const SizedBox(height: 7),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(20),
                                       onTap: () {
                                         provider.updateOrderPaymentStatus(order.localId, 'paid');
                                         ScaffoldMessenger.of(context).showSnackBar(
                                           const SnackBar(content: Text('Order marked as Paid!'), backgroundColor: Colors.green),
                                         );
                                       },
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6.5),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFF00C853), // Vivid Emerald Green
+                                          borderRadius: BorderRadius.circular(20),
+                                          boxShadow: [
+                                            BoxShadow(
+                                              color: const Color(0xFF00C853).withOpacity(0.35),
+                                              blurRadius: 6,
+                                              offset: const Offset(0, 3),
+                                            ),
+                                          ],
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(Icons.payments_outlined, color: Colors.white, size: 15),
+                                            SizedBox(width: 6),
+                                            Text(
+                                              'Mark Paid',
+                                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12.5),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
                                     ),
-                                    const SizedBox(width: 6),
                                   ],
-
-                                  // Edit Button
-                                  _actionIconButton(
-                                    icon: Icons.edit_outlined,
-                                    color: Colors.blue.shade800,
-                                    bgColor: Colors.blue.shade50,
-                                    tooltip: 'Edit Order Items',
-                                    onTap: () => _showEditOrderDialog(context, provider, order),
-                                  ),
-                                  const SizedBox(width: 6),
-
-                                  // Cancel Button
-                                  _actionIconButton(
-                                    icon: Icons.highlight_off_rounded,
-                                    color: isCancelled ? Colors.grey : Colors.red.shade800,
-                                    bgColor: isCancelled ? Colors.grey.shade100 : Colors.red.shade50,
-                                    tooltip: 'Cancel Order',
-                                    onTap: isCancelled
-                                        ? null
-                                        : () {
-                                            provider.cancelOrder(order.localId);
-                                            ScaffoldMessenger.of(context).showSnackBar(
-                                              const SnackBar(content: Text('Order Cancelled!'), backgroundColor: Colors.red),
-                                            );
-                                          },
-                                  ),
-                                  const SizedBox(width: 6),
-
-                                  // Print Dropdown Button
-                                  PopupMenuButton<PrintOption>(
-                                    tooltip: 'Print Ticket',
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                                    onSelected: (option) => PrinterService.directPrint(order, provider, option: option),
-                                    itemBuilder: (ctx) => [
-                                      const PopupMenuItem(
-                                        value: PrintOption.both,
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.print, size: 16, color: Colors.orange),
-                                            SizedBox(width: 8),
-                                            Text('Print Both (Receipt + KOT)', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                          ],
-                                        ),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: PrintOption.receiptOnly,
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.receipt, size: 16, color: Colors.blue),
-                                            SizedBox(width: 8),
-                                            Text('Receipt Only', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                          ],
-                                        ),
-                                      ),
-                                      const PopupMenuItem(
-                                        value: PrintOption.kotOnly,
-                                        child: Row(
-                                          children: [
-                                            Icon(Icons.soup_kitchen, size: 16, color: Colors.green),
-                                            SizedBox(width: 8),
-                                            Text('KOT Ticket Only', style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
-                                          ],
-                                        ),
-                                      ),
-                                    ],
-                                    child: Container(
-                                      padding: const EdgeInsets.all(7),
-                                      decoration: BoxDecoration(
-                                        color: Colors.green.shade50,
-                                        borderRadius: BorderRadius.circular(8),
-                                      ),
-                                      child: const Icon(Icons.print_outlined, size: 16, color: Colors.green),
-                                    ),
-                                  ),
                                 ],
                               ),
                             ),
