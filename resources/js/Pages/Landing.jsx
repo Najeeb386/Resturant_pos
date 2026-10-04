@@ -339,7 +339,7 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                                             </div>
                                             <div className="flex flex-col">
                                                 <span className="text-[11px] text-[#F97316] font-bold">Occupied • 4 Guests</span>
-                                                <span className="text-base font-extrabold text-[#0B1C30]">₹ 2,480.00</span>
+                                                <span className="text-base font-extrabold text-[#0B1C30]">Rs 2,480.00</span>
                                                 <span className="text-[#565E74] text-[11px]">KOT #104 sent (8m ago)</span>
                                             </div>
                                         </div>
@@ -355,8 +355,8 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                                             </div>
                                             <div className="flex flex-col">
                                                 <span className="text-[11px] text-[#006C49] font-bold">Bill Printed • 2 Guests</span>
-                                                <span className="text-base font-extrabold text-[#0B1C30]">₹ 1,120.00</span>
-                                                <span className="text-[#565E74] text-[11px]">Split Check (UPI / Cash)</span>
+                                                <span className="text-base font-extrabold text-[#0B1C30]">Rs 1,120.00</span>
+                                                <span className="text-[#565E74] text-[11px]">Split Check (Cash / Cards)</span>
                                             </div>
                                         </div>
 
@@ -387,7 +387,7 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                                             </div>
                                             <div className="flex flex-col">
                                                 <span className="text-[11px] text-[#F97316] font-bold">Ordering Live</span>
-                                                <span className="text-base font-extrabold text-[#0B1C30]">₹ 3,940.00</span>
+                                                <span className="text-base font-extrabold text-[#0B1C30]">Rs 3,940.00</span>
                                                 <span className="text-[#565E74] text-[11px]">QR Scan Order Added</span>
                                             </div>
                                         </div>
@@ -410,7 +410,7 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                                             </div>
                                             <div className="flex flex-col">
                                                 <span className="text-xs font-bold text-[#0B1C30]">Shift Sales</span>
-                                                <span className="text-[#565E74] text-[11px]">₹ 68,450.00 (Cash/UPI/Cards)</span>
+                                                <span className="text-[#565E74] text-[11px]">Rs 68,450.00 (Cash/Cards/UPI)</span>
                                             </div>
                                         </div>
                                         <div className="bg-[#EFF4FF] p-3.5 rounded-2xl flex items-center gap-3 border border-[#DCE9FF]">
@@ -442,25 +442,25 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                                                     <span className="font-bold text-[#F97316]">2x</span>
                                                     <span>Truffle Burrata Pizza</span>
                                                 </div>
-                                                <span className="font-bold">₹ 1,380.00</span>
+                                                <span className="font-bold">Rs 1,380.00</span>
                                             </div>
                                             <div className="flex justify-between items-center py-1">
                                                 <div className="flex items-center gap-2">
                                                     <span className="font-bold text-[#F97316]">1x</span>
                                                     <span>Smoked Garlic Spaghetti</span>
                                                 </div>
-                                                <span className="font-bold">₹ 590.00</span>
+                                                <span className="font-bold">Rs 590.00</span>
                                             </div>
                                             <div className="flex justify-between items-center py-1">
                                                 <div className="flex items-center gap-2">
                                                     <span className="font-bold text-[#F97316]">2x</span>
                                                     <span>Peach Basil Cooler</span>
                                                 </div>
-                                                <span className="font-bold">₹ 420.00</span>
+                                                <span className="font-bold">Rs 420.00</span>
                                             </div>
                                             <div className="flex justify-between items-center py-2 text-[#565E74] text-[11px] border-t border-[#DCE9FF] mt-1">
                                                 <span>Subtotal + Taxes (GST 5%)</span>
-                                                <span>₹ 2,390 + ₹ 119.50</span>
+                                                <span>Rs 2,390 + Rs 119.50</span>
                                             </div>
                                         </div>
                                     </div>
@@ -468,7 +468,7 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                                     <div className="pt-3 border-t border-[#DCE9FF]">
                                         <div className="flex items-baseline justify-between py-1">
                                             <span className="text-xs font-semibold text-[#565E74]">Payable Total</span>
-                                            <span className="text-xl font-extrabold text-[#0B1C30]">₹ 2,509.50</span>
+                                            <span className="text-xl font-extrabold text-[#0B1C30]">Rs 2,509.50</span>
                                         </div>
                                         <div className="grid grid-cols-2 gap-2 pt-2">
                                             <button type="button" className="bg-[#D3E4FE] hover:bg-[#C2D8FD] text-[#0B1C30] text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 transition-colors">
@@ -1150,73 +1150,60 @@ export default function Landing({ plans = [], currencySymbol = '$' }) {
                             </div>
                         </div>
 
-                        {/* Link Column 1: Product */}
+                        {/* Link Column 1: Product (Unlinked / Plain Text) */}
                         <div className="lg:col-span-2 flex flex-col gap-3">
                             <span className="text-xs font-bold text-[#0B1C30] uppercase tracking-wider">Product</span>
                             <ul className="flex flex-col gap-2 text-xs text-[#565E74]">
-                                <li><a href="#pos-and-hardware" className="hover:text-[#0B1C30] transition-colors">Offline POS Terminal</a></li>
-                                <li><a href="#kds-system" className="hover:text-[#0B1C30] transition-colors">Kitchen Display (KDS)</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Multi-Station KOTs</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Cloud Inventory & Stock</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">QR Digital Menus</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Table Management</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Billing & Tax Compliance</a></li>
+                                <li><span className="cursor-default select-none">Offline POS Terminal</span></li>
+                                <li><span className="cursor-default select-none">Kitchen Display (KDS)</span></li>
+                                <li><span className="cursor-default select-none">Multi-Station KOTs</span></li>
+                                <li><span className="cursor-default select-none">Cloud Inventory & Stock</span></li>
+                                <li><span className="cursor-default select-none">QR Digital Menus</span></li>
+                                <li><span className="cursor-default select-none">Table Management</span></li>
+                                <li><span className="cursor-default select-none">Billing & Tax Compliance</span></li>
                             </ul>
                         </div>
 
-                        {/* Link Column 2: Solutions */}
+                        {/* Link Column 2: Solutions (Unlinked / Plain Text) */}
                         <div className="lg:col-span-2 flex flex-col gap-3">
                             <span className="text-xs font-bold text-[#0B1C30] uppercase tracking-wider">Solutions</span>
                             <ul className="flex flex-col gap-2 text-xs text-[#565E74]">
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Fine Dine & Casual</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Quick Service (QSR)</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Cafes & Bakeries</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Cloud Kitchens</a></li>
-                                <li><a href="#features" className="hover:text-[#0B1C30] transition-colors">Bars & Breweries</a></li>
-                                <li><a href="#pos-and-hardware" className="hover:text-[#0B1C30] transition-colors">Hardware Integration</a></li>
+                                <li><span className="cursor-default select-none">Fine Dine & Casual</span></li>
+                                <li><span className="cursor-default select-none">Quick Service (QSR)</span></li>
+                                <li><span className="cursor-default select-none">Cafes & Bakeries</span></li>
+                                <li><span className="cursor-default select-none">Cloud Kitchens</span></li>
+                                <li><span className="cursor-default select-none">Bars & Breweries</span></li>
+                                <li><span className="cursor-default select-none">Hardware Integration</span></li>
                             </ul>
                         </div>
 
-                        {/* Link Column 3: Resources */}
+                        {/* Link Column 3: Resources (Windows & Android App Download Links Only) */}
                         <div className="lg:col-span-2 flex flex-col gap-3">
                             <span className="text-xs font-bold text-[#0B1C30] uppercase tracking-wider">Resources</span>
                             <ul className="flex flex-col gap-2 text-xs text-[#565E74]">
-                                <li><a href="/downloads/DineDesk_Offline_Setup.exe" className="hover:text-[#0B1C30] transition-colors">Windows App (.exe)</a></li>
-                                <li><a href="/downloads/dinedesk-app.apk" className="hover:text-[#0B1C30] transition-colors">Android APK & Tablet</a></li>
-                                <li><a href="#documentation" className="hover:text-[#0B1C30] transition-colors">macOS POS Client</a></li>
-                                <li><a href="#documentation" className="hover:text-[#0B1C30] transition-colors">API Documentation</a></li>
-                                <li><a href="#documentation" className="hover:text-[#0B1C30] transition-colors">Setup Guide & Hardware</a></li>
+                                <li><a href="/downloads/DineDesk_Offline_Setup.exe" className="hover:text-[#F97316] font-semibold transition-colors flex items-center gap-1.5"><span className="material-symbols-outlined text-[15px]">desktop_windows</span><span>Windows App (.exe)</span></a></li>
+                                <li><a href="/downloads/dinedesk-app.apk" className="hover:text-[#F97316] font-semibold transition-colors flex items-center gap-1.5"><span className="material-symbols-outlined text-[15px]">android</span><span>Android App (.apk)</span></a></li>
                             </ul>
                         </div>
 
-                        {/* Link Column 4: Company */}
+                        {/* Link Column 4: Policies (Privacy Policy & Terms and Conditions) */}
                         <div className="lg:col-span-2 flex flex-col gap-3">
-                            <span className="text-xs font-bold text-[#0B1C30] uppercase tracking-wider">Company</span>
+                            <span className="text-xs font-bold text-[#0B1C30] uppercase tracking-wider">Policies</span>
                             <ul className="flex flex-col gap-2 text-xs text-[#565E74]">
-                                <li><a href="#testimonials" className="hover:text-[#0B1C30] transition-colors">About Us</a></li>
-                                <li><a href="#testimonials" className="hover:text-[#0B1C30] transition-colors">Customers & Case Studies</a></li>
-                                <li><a href="#pricing" className="hover:text-[#0B1C30] transition-colors">Partner Program</a></li>
-                                <li>
-                                    <a href="#" className="hover:text-[#0B1C30] transition-colors inline-flex items-center gap-1.5">
-                                        <span>Careers</span>
-                                        <span className="text-[10px] font-bold bg-[#FFDBCA] text-[#9D4300] px-1.5 py-0.5 rounded-full">Hiring</span>
-                                    </a>
-                                </li>
-                                <li><a href="#pricing" className="hover:text-[#0B1C30] transition-colors">Contact Sales</a></li>
+                                <li><a href="/privacy-policy" className="hover:text-[#F97316] transition-colors">Privacy Policy</a></li>
+                                <li><a href="/terms-and-conditions" className="hover:text-[#F97316] transition-colors">Terms & Conditions</a></li>
                             </ul>
                         </div>
                     </div>
 
-                    {/* Bottom Legal & Portal Bar */}
+                    {/* Bottom Legal & Info Bar */}
                     <div className="pt-6 border-t border-[#E2E8F0] flex flex-col md:flex-row items-center justify-between gap-4">
                         <div className="flex items-center gap-4 flex-wrap text-xs text-[#565E74]">
                             <span>© {new Date().getFullYear()} DineDesk Technologies Inc. All rights reserved.</span>
                             <div className="flex items-center gap-3">
-                                <a href="#" className="hover:text-[#0B1C30] transition-colors">Privacy Policy</a>
+                                <a href="/privacy-policy" className="hover:text-[#F97316] transition-colors">Privacy Policy</a>
                                 <span className="text-[#E0C0B1]">•</span>
-                                <a href="#" className="hover:text-[#0B1C30] transition-colors">Terms of Service</a>
-                                <span className="text-[#E0C0B1]">•</span>
-                                <Link href="/admin/login" className="hover:text-[#F97316] font-bold text-[#F97316] transition-colors">Admin Portal</Link>
+                                <a href="/terms-and-conditions" className="hover:text-[#F97316] transition-colors">Terms & Conditions</a>
                             </div>
                         </div>
                         <div className="flex items-center gap-3">

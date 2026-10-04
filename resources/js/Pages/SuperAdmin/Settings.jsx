@@ -3,7 +3,7 @@ import SuperAdminLayout from '../../Layouts/SuperAdminLayout';
 import { useForm } from '@inertiajs/react';
 import { Card, CardContent, CardHeader, CardTitle } from '../../Components/ui/Card';
 import { Button } from '../../Components/ui/Button';
-import { User, Lock, DollarSign, Mail, Send, CheckCircle, AlertCircle, Landmark, MessageSquare, CreditCard, Download, Smartphone, Monitor, Upload } from 'lucide-react';
+import { User, Lock, DollarSign, Mail, Send, CheckCircle, AlertCircle, Landmark, MessageSquare, CreditCard, Download, Smartphone, Monitor, Upload, FileText, ShieldCheck } from 'lucide-react';
 
 export default function Settings({ auth, settings }) {
     // Profile form
@@ -47,6 +47,12 @@ export default function Settings({ auth, settings }) {
     // Test Email Form
     const testSmtpForm = useForm({
         test_email: auth?.user?.email || '',
+    });
+
+    // Legal & Policy Settings Form
+    const policiesForm = useForm({
+        privacy_policy: settings?.privacy_policy || '',
+        terms_and_conditions: settings?.terms_and_conditions || '',
     });
 
     // DineDesk Offline App Release & Version Form
@@ -95,6 +101,13 @@ export default function Settings({ auth, settings }) {
         });
     };
 
+    const updatePolicies = (e) => {
+        e.preventDefault();
+        policiesForm.post('/admin/settings/policies', {
+            preserveScroll: true,
+        });
+    };
+
     const updateAppRelease = (e) => {
         e.preventDefault();
         appReleaseForm.post('/admin/settings/app-release', {
@@ -115,8 +128,58 @@ export default function Settings({ auth, settings }) {
             <div className="max-w-4xl mx-auto space-y-8 pb-12">
                 <div>
                     <h1 className="text-3xl font-bold text-slate-900">Settings</h1>
-                    <p className="text-slate-500 mt-1">Manage your SaaS admin account, SMTP email server, platform preferences, and offline app release packages.</p>
+                    <p className="text-slate-500 mt-1">Manage your SaaS admin account, SMTP email server, platform preferences, policies, and offline app release packages.</p>
                 </div>
+
+                {/* Legal & Policy Pages (Privacy Policy & Terms and Conditions) */}
+                <Card className="border-orange-100 bg-linear-to-br from-white to-orange-50/20">
+                    <CardHeader>
+                        <CardTitle className="flex items-center gap-2 text-slate-900">
+                            <ShieldCheck className="w-5 h-5 text-orange-600" /> Legal & Policy Settings (Privacy Policy & Terms)
+                        </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                        <p className="text-xs text-slate-500">
+                            Directly manage and update the public Privacy Policy and Terms & Conditions pages on your website. Any changes saved here will immediately reflect on <code className="bg-slate-100 px-1.5 py-0.5 rounded text-orange-600 font-semibold">/privacy-policy</code> and <code className="bg-slate-100 px-1.5 py-0.5 rounded text-orange-600 font-semibold">/terms-and-conditions</code>.
+                        </p>
+
+                        <form onSubmit={updatePolicies} className="space-y-5">
+                            <div>
+                                <label className="block text-sm font-medium text-slate-800 mb-1 flex items-center gap-1.5">
+                                    <FileText className="w-4 h-4 text-orange-600" /> Privacy Policy Content
+                                </label>
+                                <textarea
+                                    rows="8"
+                                    value={policiesForm.data.privacy_policy}
+                                    onChange={e => policiesForm.setData('privacy_policy', e.target.value)}
+                                    className="w-full border border-slate-300 rounded-lg p-3 text-xs font-sans leading-relaxed focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                                    placeholder="Enter your Privacy Policy text, terms, or HTML/markdown formatted content here..."
+                                />
+                                <span className="text-[11px] text-slate-400">Leave blank to display default DineDesk SaaS Privacy Policy.</span>
+                            </div>
+
+                            <div>
+                                <label className="block text-sm font-medium text-slate-800 mb-1 flex items-center gap-1.5">
+                                    <FileText className="w-4 h-4 text-orange-600" /> Terms & Conditions Content
+                                </label>
+                                <textarea
+                                    rows="8"
+                                    value={policiesForm.data.terms_and_conditions}
+                                    onChange={e => policiesForm.setData('terms_and_conditions', e.target.value)}
+                                    className="w-full border border-slate-300 rounded-lg p-3 text-xs font-sans leading-relaxed focus:ring-2 focus:ring-orange-500 focus:outline-none"
+                                    placeholder="Enter your Terms & Conditions text, rules, or HTML/markdown formatted content here..."
+                                />
+                                <span className="text-[11px] text-slate-400">Leave blank to display default DineDesk Terms & Conditions.</span>
+                            </div>
+
+                            <div className="pt-2">
+                                <Button type="submit" disabled={policiesForm.processing} className="bg-orange-600 hover:bg-orange-700 text-white font-bold">
+                                    {policiesForm.processing ? 'Saving Policy Content...' : 'Save Privacy Policy & Terms Content'}
+                                </Button>
+                            </div>
+                        </form>
+                    </CardContent>
+                </Card>
 
                 {/* DineDesk Offline App Release & Package Management */}
                 <Card className="border-indigo-100 bg-linear-to-br from-white to-indigo-50/20">

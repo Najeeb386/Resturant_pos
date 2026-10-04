@@ -14,18 +14,33 @@ Route::get('/', function () {
     
     $plans = SubscriptionPlan::all();
     $settings = \DB::table('platform_settings')->first() ?? (object) [
-        'currency_symbol' => '$',
+        'currency_symbol' => 'Rs',
     ];
 
     return Inertia::render('Landing', [
         'plans' => $plans,
-        'currencySymbol' => $settings->currency_symbol,
+        'currencySymbol' => $settings->currency_symbol ?? 'Rs',
     ]);
 });
 
 Route::get('/login', function () {
     return Inertia::render('Login');
 })->middleware('guest')->name('login');
+
+// Public Legal & Policy Pages
+Route::get('/privacy-policy', function () {
+    $settings = \DB::table('platform_settings')->first();
+    return Inertia::render('PrivacyPolicy', [
+        'content' => $settings->privacy_policy ?? null,
+    ]);
+});
+
+Route::get('/terms-and-conditions', function () {
+    $settings = \DB::table('platform_settings')->first();
+    return Inertia::render('TermsAndConditions', [
+        'content' => $settings->terms_and_conditions ?? null,
+    ]);
+});
 
 // Public Customer QR Table Digital Self-Ordering Routes
 Route::get('/table-order/{restaurant}/{table}', [\App\Http\Controllers\CustomerOrderController::class, 'showMenu'])->name('customer.qr.menu');
@@ -546,6 +561,25 @@ Route::middleware('auth')->group(function () {
             );
 
             return back()->with('success', 'DineDesk Offline App Version & Release files saved successfully!');
+        });
+
+        Route::post('/settings/policies', function (\Illuminate\Http\Request $request) {
+            $request->validate([
+                'privacy_policy' => 'nullable|string',
+                'terms_and_conditions' => 'nullable|string',
+            ]);
+
+            \DB::table('platform_settings')->updateOrInsert(
+                ['id' => 1],
+                [
+                    'privacy_policy' => $request->privacy_policy,
+                    'terms_and_conditions' => $request->terms_and_conditions,
+                    'updated_at' => now(),
+                    'created_at' => now(),
+                ]
+            );
+
+            return back()->with('success', 'Privacy Policy and Terms & Conditions saved successfully!');
         });
     });
 
