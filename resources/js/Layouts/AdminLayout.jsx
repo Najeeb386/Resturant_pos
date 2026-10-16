@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react';
-import { Link, usePage, useForm } from '@inertiajs/react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, usePage, useForm, router } from '@inertiajs/react';
 import { Dialog } from '@headlessui/react';
 import { 
     Menu, X, LogOut, LayoutDashboard, ShoppingBag, Utensils, Table, 
     ChefHat, Package, BookOpen, Receipt, BarChart3, Users, Settings, 
     Lock, AlertTriangle, ArrowRight, Mail, Box, ChevronLeft, ChevronRight,
     Landmark, MessageSquare, Upload, CheckCircle2, Clock, DollarSign, Image as ImageIcon, CreditCard,
-    Monitor, Smartphone, Download
+    Monitor, Smartphone, Download, Globe
 } from 'lucide-react';
 
 export default function AdminLayout({ children }) {
@@ -16,13 +16,28 @@ export default function AdminLayout({ children }) {
         platformBankSettings, 
         pendingPaymentProof, 
         subscriptionPlans = [],
-        currencySymbol = '$' 
+        currencySymbol = '$',
+        pendingWebOrdersCount = 0
     } = usePage().props;
 
     const user = auth?.user || { name: 'Admin' };
     const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
     const [isPayNowModalOpen, setIsPayNowModalOpen] = useState(false);
     const [imagePreview, setImagePreview] = useState(null);
+    const prevWebCountRef = useRef(pendingWebOrdersCount);
+
+    // Automatic real-time polling for new Web Storefront Orders without page reload
+    useEffect(() => {
+        const interval = setInterval(() => {
+            router.reload({
+                only: ['pendingWebOrdersCount'],
+                preserveScroll: true,
+                preserveState: true,
+            });
+        }, 5000); // Polls every 5 seconds seamlessly
+
+        return () => clearInterval(interval);
+    }, []);
 
     // Persist sidebar collapsed state in localStorage
     const [isCollapsed, setIsCollapsed] = useState(() => {
@@ -88,11 +103,13 @@ export default function AdminLayout({ children }) {
         { name: 'Dashboard', href: '/dashboard', roles: [2, 3], feature: 'dashboard', icon: LayoutDashboard },
         { name: 'POS Billing', href: '/pos', roles: [2, 3, 4], feature: 'pos_billing', icon: ShoppingBag },
         { name: 'Orders', href: '/orders', roles: [2, 3, 6], feature: 'orders', icon: Receipt },
+        { name: 'Web Orders', href: '/web-orders', roles: [2, 3, 6], feature: 'website_builder', icon: Globe },
         { name: 'Tables', href: '/tables', roles: [2, 4], feature: 'tables', icon: Table },
         { name: 'Kitchen', href: '/kitchen', roles: [2, 5], feature: 'kitchen', icon: ChefHat },
         { name: 'Inventory & Stock', href: '/inventory', roles: [2, 3, 5], feature: 'inventory', icon: Package },
         { name: 'Menu', href: '/menu', roles: [2, 3, 4], feature: 'menu', icon: BookOpen },
-        { name: 'AI 3D Menu Studio', href: '/menu/3d-studio', roles: [2, 3, 4], feature: 'ai_3d_scanner', icon: Box },
+        {name: 'AI 3D Menu Studio', href: '/menu/3d-studio', roles: [2, 3, 4], feature: 'ai_3d_scanner', icon: Box },
+        { name: 'Website Builder', href: '/website-builder', roles: [2], feature: 'website_builder', icon: Globe },
         { name: 'Expenses', href: '/expenses', roles: [2], feature: 'expenses', icon: Utensils },
         { name: 'Reports', href: '/reports', roles: [2], feature: 'reports', icon: BarChart3 },
         { name: 'Staff', href: '/staff', roles: [2], feature: 'staff', icon: Users },
@@ -211,9 +228,25 @@ export default function AdminLayout({ children }) {
                                 }`}>
                                     {item.name}
                                 </span>
+
+                                {item.name === 'Web Orders' && pendingWebOrdersCount > 0 && (
+                                    <span className={`ml-auto px-2 py-0.5 text-[11px] font-black rounded-full shadow-2xs transition-all ${
+                                        isActive 
+                                            ? 'bg-white text-orange-600' 
+                                            : 'bg-orange-500 text-white animate-pulse'
+                                    } ${isCollapsed ? 'lg:absolute lg:top-2 lg:right-2 lg:w-2.5 lg:h-2.5 lg:p-0 lg:rounded-full' : ''}`}>
+                                        {!isCollapsed ? pendingWebOrdersCount : ''}
+                                    </span>
+                                )}
+
                                 {isCollapsed && (
-                                    <div className="hidden lg:group-hover:block absolute left-full ml-2 px-3 py-1.5 bg-gray-900 text-white text-xs font-semibold rounded-lg shadow-lg z-50 whitespace-nowrap">
-                                        {item.name}
+                                    <div className="hidden lg:group-hover:block absolute left-full ml-2 px-3 py-1.5 bg-gray-900 text-white text-xs font-semibold rounded-lg shadow-lg z-50 whitespace-nowrap flex items-center gap-2">
+                                        <span>{item.name}</span>
+                                        {item.name === 'Web Orders' && pendingWebOrdersCount > 0 && (
+                                            <span className="px-1.5 py-0.2 bg-orange-500 text-white text-[10px] font-bold rounded-full">
+                                                {pendingWebOrdersCount}
+                                            </span>
+                                        )}
                                     </div>
                                 )}
                             </Link>

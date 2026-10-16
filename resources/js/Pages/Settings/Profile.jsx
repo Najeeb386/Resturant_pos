@@ -3,7 +3,7 @@ import AdminLayout from '../../Layouts/AdminLayout';
 import { Card, CardContent } from '../../Components/ui/Card';
 import { Button } from '../../Components/ui/Button';
 import { useForm, usePage } from '@inertiajs/react';
-import { Store, CreditCard, Lock, UtensilsCrossed, Settings, Save, Upload, Loader2, Plus, X, Palette, Layers, Clock, Eye, EyeOff, KeyRound, Receipt, ShieldCheck } from 'lucide-react';
+import { Store, CreditCard, Lock, UtensilsCrossed, Settings, Save, Upload, Loader2, Plus, X, Palette, Layers, Clock, Eye, EyeOff, KeyRound, Receipt, ShieldCheck, Globe, Building2, Wallet } from 'lucide-react';
 
 export default function Profile({ restaurant, categories = [] }) {
     const fileInputRef = useRef(null);
@@ -32,6 +32,7 @@ export default function Profile({ restaurant, categories = [] }) {
         receipt_footer: restaurant.receipt_footer || '',
         kitchen_bypass: Boolean(restaurant.kitchen_bypass),
         payment_methods: restaurant.payment_methods || 'Cash,Card',
+        web_payment_details: restaurant.web_payment_details || {},
         kot_settings: initialKotSettings,
         opening_time: restaurant.opening_time || '11:00',
         closing_time: restaurant.closing_time || '04:00',
@@ -84,6 +85,36 @@ export default function Profile({ restaurant, categories = [] }) {
         }
         const updated = methodsList.filter(m => m !== methodToRemove).join(',');
         setData('payment_methods', updated);
+    };
+
+    const isCodOrCash = (methodName) => {
+        if (!methodName) return false;
+        const name = methodName.trim().toLowerCase();
+        return name === 'cod' || name === 'cash' || name.includes('cash on delivery') || name.includes('cash on pickup');
+    };
+
+    const handleToggleWebPayment = (method, enabled) => {
+        const current = data.web_payment_details || {};
+        const methodData = current[method] || {};
+        setData('web_payment_details', {
+            ...current,
+            [method]: {
+                ...methodData,
+                enabled_web: enabled
+            }
+        });
+    };
+
+    const handleWebPaymentDetailChange = (method, field, val) => {
+        const current = data.web_payment_details || {};
+        const methodData = current[method] || { enabled_web: true };
+        setData('web_payment_details', {
+            ...current,
+            [method]: {
+                ...methodData,
+                [field]: val
+            }
+        });
     };
 
     // KOT Station Routing Helpers
@@ -429,6 +460,111 @@ export default function Profile({ restaurant, categories = [] }) {
                                         {errors.payment_methods && <p className="text-red-500 text-xs">{errors.payment_methods}</p>}
                                     </div>
                                 </div>
+
+                                {/* Web Storefront Online Payment Channels */}
+                                {restaurant.has_website_builder && (
+                                    <div className="pt-6 border-t border-gray-100">
+                                        <div className="flex items-center gap-2 mb-1">
+                                            <Globe className="w-4 h-4 text-blue-600" />
+                                            <h3 className="font-semibold text-gray-900 text-sm">Web Storefront Online Payment Channels</h3>
+                                            <span className="text-[10px] px-2 py-0.5 bg-blue-100 text-blue-700 font-bold rounded-full uppercase tracking-wider">Subscribed Plan Enabled</span>
+                                        </div>
+                                        <p className="text-xs text-gray-500 mb-4">
+                                            Toggle which payment methods are accepted on your Web Storefront checkout. For digital payment methods, specify bank/account details for customer payment transfers.
+                                        </p>
+
+                                        <div className="space-y-4">
+                                            {methodsList.map((method) => {
+                                                const methodWebDetails = (data.web_payment_details && data.web_payment_details[method]) || {};
+                                                const isEnabledOnWeb = Boolean(methodWebDetails.enabled_web);
+                                                const isCod = isCodOrCash(method);
+
+                                                return (
+                                                    <div key={`web-payment-${method}`} className={`p-4 rounded-xl border transition-all ${isEnabledOnWeb ? 'bg-white border-blue-200 shadow-xs' : 'bg-gray-50/70 border-gray-200 opacity-75'}`}>
+                                                        <div className="flex items-center justify-between">
+                                                            <div className="flex items-center gap-2.5">
+                                                                <div className={`p-2 rounded-lg ${isEnabledOnWeb ? 'bg-blue-50 text-blue-600' : 'bg-gray-200 text-gray-500'}`}>
+                                                                    {isCod ? <Wallet className="w-4 h-4" /> : <Building2 className="w-4 h-4" />}
+                                                                </div>
+                                                                <div>
+                                                                    <h4 className="text-sm font-bold text-gray-900">{method}</h4>
+                                                                    <span className="text-xs text-gray-500">
+                                                                        {isCod ? 'Cash Payment (COD / Cash on Pickup)' : 'Digital / Direct Transfer Payment'}
+                                                                    </span>
+                                                                </div>
+                                                            </div>
+
+                                                            <label className="relative inline-flex items-center cursor-pointer">
+                                                                <input
+                                                                    type="checkbox"
+                                                                    checked={isEnabledOnWeb}
+                                                                    onChange={(e) => handleToggleWebPayment(method, e.target.checked)}
+                                                                    className="sr-only peer"
+                                                                />
+                                                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                                                                <span className="ml-2.5 text-xs font-semibold text-gray-700">
+                                                                    {isEnabledOnWeb ? 'Allowed on Web' : 'Disabled on Web'}
+                                                                </span>
+                                                            </label>
+                                                        </div>
+
+                                                        {isEnabledOnWeb && (
+                                                            <div className="mt-4 pt-3 border-t border-gray-100">
+                                                                {isCod ? (
+                                                                    <p className="text-xs text-emerald-600 bg-emerald-50/70 p-2.5 rounded-lg border border-emerald-100 font-medium flex items-center gap-2">
+                                                                        ✓ Cash on Delivery (COD) will be listed on Checkout. No bank details needed.
+                                                                    </p>
+                                                                ) : (
+                                                                    <div className="space-y-3 bg-blue-50/30 p-3.5 rounded-xl border border-blue-100">
+                                                                        <p className="text-xs font-bold text-blue-900 flex items-center gap-1.5">
+                                                                            <Building2 className="w-3.5 h-3.5 text-blue-600" />
+                                                                            Bank & Account Transfer Details (Shown to Customers on Checkout)
+                                                                        </p>
+                                                                        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                                                                            <div>
+                                                                                <label className="block text-[11px] font-semibold text-gray-700 mb-1">Bank / Wallet Provider Name *</label>
+                                                                                <input
+                                                                                    type="text"
+                                                                                    value={methodWebDetails.bank_name || ''}
+                                                                                    onChange={(e) => handleWebPaymentDetailChange(method, 'bank_name', e.target.value)}
+                                                                                    placeholder="e.g. Meezan Bank / EasyPaisa"
+                                                                                    className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
+                                                                                    required={isEnabledOnWeb}
+                                                                                />
+                                                                            </div>
+                                                                            <div>
+                                                                                <label className="block text-[11px] font-semibold text-gray-700 mb-1">Account Number / IBAN *</label>
+                                                                                <input
+                                                                                    type="text"
+                                                                                    value={methodWebDetails.account_number || ''}
+                                                                                    onChange={(e) => handleWebPaymentDetailChange(method, 'account_number', e.target.value)}
+                                                                                    placeholder="e.g. 03001234567 or PK36MEZN..."
+                                                                                    className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
+                                                                                    required={isEnabledOnWeb}
+                                                                                />
+                                                                            </div>
+                                                                            <div>
+                                                                                <label className="block text-[11px] font-semibold text-gray-700 mb-1">Account Title / Holder Name *</label>
+                                                                                <input
+                                                                                    type="text"
+                                                                                    value={methodWebDetails.account_holder || ''}
+                                                                                    onChange={(e) => handleWebPaymentDetailChange(method, 'account_holder', e.target.value)}
+                                                                                    placeholder="e.g. John Doe / Restaurant Name"
+                                                                                    className="w-full px-3 py-1.5 text-xs border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 outline-none bg-white"
+                                                                                    required={isEnabledOnWeb}
+                                                                                />
+                                                                            </div>
+                                                                        </div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                    </div>
+                                )}
                             </div>
 
                             <div className="pt-5 mt-6 border-t border-gray-100 flex justify-end">

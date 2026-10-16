@@ -16,11 +16,13 @@ class SubscriptionPlan extends Model
         'features',
         'max_users',
         'max_branches',
+        'has_website_builder',
     ];
 
     protected $casts = [
         'features' => 'array',
         'price' => 'decimal:2',
+        'has_website_builder' => 'boolean',
     ];
 
     public function hasFeature(string $feature): bool

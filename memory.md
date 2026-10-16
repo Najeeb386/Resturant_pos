@@ -47,6 +47,25 @@
 ### 2.4 Currency System Standard
 - Platform default currency format set to **`Rs`** (PKR / Rupee currency styling).
 
+### 2.5 DineDesk Website Builder & Multi-Tenant Web Ordering Module
+- **Per-Restaurant Multi-Tenant Storefront (`/store/{slug}`)**: Each restaurant tenant gets a dynamic online ordering website instance rendering custom branding, hero sliders, categories, search, cart, and checkout flow.
+- **RESTful API Credentials & Provisioning**:
+  - Unique 64-character API Key (`dk_web_...`) and base endpoint generated per restaurant.
+  - Endpoints: `GET /config`, `GET /menu`, `GET /offers`, `POST /orders`.
+- **Tenant Portal Manager (`/website-builder`)**:
+  - **Website Templates**: DineDesk subscribers can select from 4 pre-built templates:
+    1. `modern` — **Template 01: Stitch Culinary Vibrant POS & Grill**: Exact match of the Stitch visual mockup (Outfit & Inter typography, `#e11d48` primary accent, `#0b1c30` midnight navy, flash promo `DINE20` header badge, order mode buttons, limited time combo deals with live countdown timer, sticky category ribbon, 4-column dish grid with badges (*Chef's Signature*, *Customizable*, *Boneless*, *Bestseller*, *Clay Dum*, *Tandoor Fresh*, *Artisanal*, *Signature Drink*, *Sold Out*), Saffron Heritage story, branch location map preview, Pakistani payment matrix (JazzCash, EasyPaisa, Raast, COD, Cards), and 5-stage live KDS status stepper).
+    2. `minimal` — **Minimalist Bistro & Fine Dining**: Serene warm backdrop, serif typography emphasis, compact list cards.
+    3. `dark_luxury` — **Dark Luxury Lounge & Bar**: Obsidian dark layout (`#0B0F19`), glowing neon accents, glassmorphism overlays.
+    4. `express` — **Express QSR Fast Food**: Ultra-compact fast order interface, high-density item tiles, deals carousel.
+  - **Credentials**: View/copy/regenerate API Key, store URL, publish/disable toggle.
+  - **Branding**: Hero headline, tagline, about us, phone, email, address, operating hours, primary & secondary theme color pickers, logo & banner uploads, delivery fee, min order amount.
+  - **Sliders & Banners**: Image carousel & promo badge builder.
+  - **Offers & Deals**: Special campaign manager.
+  - **Live Storefront Preview**: Interactive iframe & external link preview.
+- **Plan-Based Feature Gating**: Access restricted to plans with `has_website_builder == true`. SuperAdmin can configure this per plan in `SuperAdmin/Plans.jsx`.
+- **Seamless POS & KDS Integration**: Web orders (`delivery` / `takeaway`) generate sequential order numbers, decrement item stock, appear in cloud KDS, and automatically sync to offline POS terminals during sync runs.
+
 ---
 
 ## 3. Database Architecture & Schema Overview
@@ -93,6 +112,8 @@ erDiagram
 4. `2026_09_21_000000_add_app_release_fields_to_platform_settings_table.php`
 5. `2026_09_22_000000_add_order_number_to_orders_table.php`
 6. `2026_10_04_000000_add_policy_fields_to_platform_settings_table.php`
+7. `2026_10_04_120000_create_restaurant_websites_and_content_tables.php`
+8. `2026_10_04_120001_add_has_website_builder_to_subscription_plans.php`
 
 ---
 
@@ -100,12 +121,15 @@ erDiagram
 
 | File Path | Description |
 | :--- | :--- |
-| [routes/web.php](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/routes/web.php) | Web application routes, public downloads, policy routes, and SaaS admin endpoints. |
-| [resources/views/app.blade.php](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/resources/views/app.blade.php) | Main HTML layout loading Google Fonts (`Plus Jakarta Sans`) & Material Symbols Outlined icons. |
-| [resources/js/Pages/Landing.jsx](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/resources/js/Pages/Landing.jsx) | Full-width single page landing page UI with interactive POS preview and footer. |
-| [resources/js/Pages/PrivacyPolicy.jsx](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/resources/js/Pages/PrivacyPolicy.jsx) | Standalone public Privacy Policy view. |
-| [resources/js/Pages/TermsAndConditions.jsx](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/resources/js/Pages/TermsAndConditions.jsx) | Standalone public Terms & Conditions view. |
-| [resources/js/Pages/SuperAdmin/Settings.jsx](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/resources/js/Pages/SuperAdmin/Settings.jsx) | SaaS Admin settings page including package upload and Legal Policy content management. |
+| [routes/web.php](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/routes/web.php) | Web application routes, public downloads, policy routes, website builder, public storefront & REST API endpoints. |
+| [app/Models/RestaurantWebsite.php](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/app/Models/RestaurantWebsite.php) | Eloquent Model for per-restaurant website config & API keys. |
+| [app/Models/WebsiteContent.php](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/app/Models/WebsiteContent.php) | Eloquent Model for website hero sliders, promo banners & deal offers. |
+| [app/Http/Controllers/WebsiteBuilderController.php](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/app/Http/Controllers/WebsiteBuilderController.php) | Tenant Dashboard Controller for Website Builder management & API key provisioning. |
+| [app/Http/Controllers/API/WebStoreApiController.php](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/app/Http/Controllers/API/WebStoreApiController.php) | Public RESTful API endpoints (`/config`, `/menu`, `/offers`, `POST /orders`). |
+| [app/Http/Controllers/WebStoreFrontController.php](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/app/Http/Controllers/WebStoreFrontController.php) | Controller rendering public multi-tenant storefront page (`/store/{slug}`). |
+| [resources/js/Pages/WebsiteBuilder/Index.jsx](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/resources/js/Pages/WebsiteBuilder/Index.jsx) | React/Inertia dashboard component for website management, API keys, and content sliders. |
+| [resources/js/Pages/WebStore/Store.jsx](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/resources/js/Pages/WebStore/Store.jsx) | Public multi-tenant online web store component with shopping cart drawer & checkout. |
+| [resources/js/Pages/SuperAdmin/Plans.jsx](file:///d:/Softwares/Xampp/htdocs/Resturant_pos/resources/js/Pages/SuperAdmin/Plans.jsx) | SuperAdmin Subscription Plan manager supporting `website_builder` feature gating. |
 
 ---
 
@@ -117,9 +141,22 @@ When deploying updates to production, ensure the following files and folders are
 ```text
 routes/web.php
 resources/views/app.blade.php
+app/Models/Restaurant.php
+app/Models/SubscriptionPlan.php
+app/Models/RestaurantWebsite.php
+app/Models/WebsiteContent.php
+app/Http/Controllers/WebsiteBuilderController.php
+app/Http/Controllers/WebStoreFrontController.php
+app/Http/Controllers/API/WebStoreApiController.php
 database/migrations/2026_10_04_000000_add_policy_fields_to_platform_settings_table.php
+database/migrations/2026_10_04_120000_create_restaurant_websites_and_content_tables.php
+database/migrations/2026_10_04_120001_add_has_website_builder_to_subscription_plans.php
+resources/js/Layouts/AdminLayout.jsx
 resources/js/Pages/Landing.jsx
+resources/js/Pages/WebsiteBuilder/Index.jsx
+resources/js/Pages/WebStore/Store.jsx
 resources/js/Pages/SuperAdmin/Settings.jsx
+resources/js/Pages/SuperAdmin/Plans.jsx
 resources/js/Pages/PrivacyPolicy.jsx
 resources/js/Pages/TermsAndConditions.jsx
 public/build/ (Entire directory containing manifest.json & assets)

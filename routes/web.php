@@ -8,6 +8,13 @@ use App\Models\Subscription;
 use App\Models\SubscriptionPlan;
 
 Route::get('/', function () {
+    // Check if current HTTP host matches a tenant custom domain
+    $host = request()->getHost();
+    $customWebsite = \App\Models\RestaurantWebsite::where('custom_domain', $host)->where('is_active', true)->first();
+    if ($customWebsite) {
+        return app(\App\Http\Controllers\WebStoreFrontController::class)->showStore($customWebsite->subdomain_slug);
+    }
+
     if (auth()->check()) {
         return auth()->user()->role_id === 1 ? redirect('/admin/dashboard') : redirect('/dashboard');
     }
@@ -45,6 +52,13 @@ Route::get('/terms-and-conditions', function () {
 // Public Customer QR Table Digital Self-Ordering Routes
 Route::get('/table-order/{restaurant}/{table}', [\App\Http\Controllers\CustomerOrderController::class, 'showMenu'])->name('customer.qr.menu');
 Route::post('/table-order/checkout', [\App\Http\Controllers\CustomerOrderController::class, 'storeOrder'])->name('customer.qr.checkout');
+
+// Public Multi-Tenant Web Storefront & REST API Routes
+Route::get('/store/{slug}', [\App\Http\Controllers\WebStoreFrontController::class, 'showStore']);
+Route::get('/api/v1/store/{slug}/config', [\App\Http\Controllers\API\WebStoreApiController::class, 'getConfig']);
+Route::get('/api/v1/store/{slug}/menu', [\App\Http\Controllers\API\WebStoreApiController::class, 'getMenu']);
+Route::get('/api/v1/store/{slug}/offers', [\App\Http\Controllers\API\WebStoreApiController::class, 'getOffers']);
+Route::post('/api/v1/store/{slug}/orders', [\App\Http\Controllers\API\WebStoreApiController::class, 'createOrder']);
 
 // Storage Fallback Route (fixes Hostinger 403 Forbidden symlink restriction)
 Route::get('/storage/{path}', function ($path) {
@@ -244,10 +258,17 @@ Route::middleware('auth')->group(function () {
     Route::get('/orders', [\App\Http\Controllers\OrderController::class, 'index'])->name('orders.index');
     Route::put('/orders/{order}', [\App\Http\Controllers\OrderController::class, 'update'])->name('orders.update');
     Route::post('/orders/{order}/payment-status', [\App\Http\Controllers\OrderController::class, 'updatePaymentStatus'])->name('orders.updatePaymentStatus');
+
+    Route::get('/web-orders', [\App\Http\Controllers\WebOrderController::class, 'index'])->name('web-orders.index');
+    Route::post('/web-orders/{order}/status', [\App\Http\Controllers\WebOrderController::class, 'updateStatus'])->name('web-orders.updateStatus');
     Route::post('/orders/{order}/status', [\App\Http\Controllers\OrderController::class, 'updateStatus'])->name('orders.updateStatus');
     Route::get('/orders/{order}/receipt', [\App\Http\Controllers\OrderController::class, 'printReceipt'])->name('orders.printReceipt');
     Route::get('/orders/{order}/kot', [\App\Http\Controllers\OrderController::class, 'printKOT'])->name('orders.printKOT');
     Route::get('/orders/{order}/both', [\App\Http\Controllers\OrderController::class, 'printBoth'])->name('orders.printBoth');
+
+    // Web Storefront Orders Portal
+    Route::get('/web-orders', [\App\Http\Controllers\WebOrderController::class, 'index'])->name('web-orders.index');
+    Route::post('/web-orders/{order}/status', [\App\Http\Controllers\WebOrderController::class, 'updateStatus'])->name('web-orders.updateStatus');
 
     // Menu Management
     Route::get('/menu', [\App\Http\Controllers\MenuController::class, 'index'])->name('menu.index');
@@ -277,6 +298,15 @@ Route::middleware('auth')->group(function () {
     Route::put('/inventory/{inventory}', [\App\Http\Controllers\InventoryController::class, 'update']);
     Route::delete('/inventory/{inventory}', [\App\Http\Controllers\InventoryController::class, 'destroy']);
     Route::post('/inventory/{inventory}/restock', [\App\Http\Controllers\InventoryController::class, 'restock']);
+
+    // Website Builder Module
+    Route::get('/website-builder', [\App\Http\Controllers\WebsiteBuilderController::class, 'index']);
+    Route::post('/website-builder/settings', [\App\Http\Controllers\WebsiteBuilderController::class, 'updateSettings']);
+    Route::post('/website-builder/regenerate-key', [\App\Http\Controllers\WebsiteBuilderController::class, 'regenerateApiKey']);
+    Route::post('/website-builder/toggle-active', [\App\Http\Controllers\WebsiteBuilderController::class, 'toggleActive']);
+    Route::post('/website-builder/content', [\App\Http\Controllers\WebsiteBuilderController::class, 'storeContent']);
+    Route::post('/website-builder/content/{id}', [\App\Http\Controllers\WebsiteBuilderController::class, 'updateContent']);
+    Route::delete('/website-builder/content/{id}', [\App\Http\Controllers\WebsiteBuilderController::class, 'destroyContent']);
 
     // Super Admin Routes (SaaS Portal)
     Route::prefix('admin')->group(function () {

@@ -19,7 +19,9 @@ class RestaurantProfileController extends Controller
         $categories = \App\Models\MenuCategory::where('restaurant_id', $restaurant->id)->get();
 
         return Inertia::render('Settings/Profile', [
-            'restaurant' => $restaurant,
+            'restaurant' => array_merge($restaurant->toArray(), [
+                'has_website_builder' => $restaurant->hasWebsiteBuilder(),
+            ]),
             'categories' => $categories,
         ]);
     }
@@ -47,13 +49,14 @@ class RestaurantProfileController extends Controller
             'receipt_footer' => 'nullable|string',
             'kitchen_bypass' => 'boolean',
             'payment_methods' => 'nullable|string|max:500',
+            'web_payment_details' => 'nullable',
             'kot_settings' => 'nullable',
             'opening_time' => 'nullable|string|max:10',
             'closing_time' => 'nullable|string|max:10',
             'opening_cash' => 'nullable|numeric|min:0',
         ]);
 
-        $data = $request->only('name', 'phone', 'address', 'email', 'gst_number', 'currency', 'currency_symbol', 'tax_percentage', 'primary_color', 'receipt_header', 'receipt_footer', 'kitchen_bypass', 'payment_methods', 'kot_settings', 'opening_time', 'closing_time', 'opening_cash');
+        $data = $request->only('name', 'phone', 'address', 'email', 'gst_number', 'currency', 'currency_symbol', 'tax_percentage', 'primary_color', 'receipt_header', 'receipt_footer', 'kitchen_bypass', 'payment_methods', 'web_payment_details', 'kot_settings', 'opening_time', 'closing_time', 'opening_cash');
 
         if ($request->hasFile('logo')) {
             if ($restaurant->logo) {

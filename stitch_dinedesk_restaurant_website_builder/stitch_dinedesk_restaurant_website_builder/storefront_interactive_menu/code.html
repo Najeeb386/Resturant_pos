@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_standard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Outfit:wght@100..900&display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{colors:{"primary-fixed":"#ffdada","primary":"#b80035","on-surface-variant":"#5c3f40","on-secondary-container":"#5c647a","on-secondary-fixed-variant":"#3f465c","on-background":"#0b1c30","primary-container":"#e11d48","tertiary-fixed-dim":"#ffb599","outline-variant":"#e5bdbe","surface-container-lowest":"#ffffff","on-tertiary-fixed":"#370e00","tertiary":"#a23800","error-container":"#ffdad6","surface":"#f8f9ff","primary-fixed-dim":"#ffb3b6","tertiary-container":"#cb4800","on-primary":"#ffffff","on-tertiary-fixed-variant":"#7f2b00","surface-variant":"#d3e4fe","secondary-fixed-dim":"#bec6e0","surface-bright":"#f8f9ff","on-tertiary-container":"#fffaf9","surface-container":"#e5eeff","secondary":"#565e74","tertiary-fixed":"#ffdbce","inverse-on-surface":"#eaf1ff","on-secondary-fixed":"#131b2e","inverse-surface":"#213145","surface-container-highest":"#d3e4fe","on-primary-fixed":"#40000c","on-error":"#ffffff","on-surface":"#0b1c30","outline":"#906f70","surface-container-high":"#dce9ff","error":"#ba1a1a","background":"#f8f9ff","surface-dim":"#cbdbf5","on-tertiary":"#ffffff","secondary-fixed":"#dae2fd","on-primary-fixed-variant":"#920028","secondary-container":"#dae2fd","on-secondary":"#ffffff","on-primary-container":"#fffaf9","on-error-container":"#93000a","surface-container-low":"#eff4ff","surface-tint":"#be0037","inverse-primary":"#ffb3b6"},borderRadius:{DEFAULT:"0.25rem",lg:"0.5rem",xl:"0.75rem",full:"9999px"},spacing:{"margin-mobile":"1rem","space-sm":"0.5rem","space-lg":"1.5rem","margin":"2rem","gutter-mobile":"1rem","gutter":"1.5rem","space-md":"1rem","space-xl":"2rem","space-xs":"0.25rem"},fontFamily:{"body-md":["Inter"],"body-lg":["Inter"],"headline-sm":["Outfit"],"price-lg":["Outfit"],"headline-xl-mobile":["Outfit"],"body-sm":["Inter"],"headline-lg":["Outfit"],"display-lg":["Outfit"],"headline-md":["Outfit"],"label-md":["Inter"],"price-md":["Outfit"],"label-lg":["Inter"],"headline-xl":["Outfit"],"label-sm":["Inter"],"display-lg-mobile":["Outfit"]},fontSize:{"body-md":["14px",{lineHeight:"20px",fontWeight:"400"}],"body-lg":["16px",{lineHeight:"24px",fontWeight:"400"}],"headline-sm":["18px",{lineHeight:"24px",fontWeight:"600"}],"price-lg":["22px",{lineHeight:"28px",fontWeight:"700"}],"headline-xl-mobile":["28px",{lineHeight:"36px",fontWeight:"600"}],"body-sm":["12px",{lineHeight:"16px",fontWeight:"400"}],"headline-lg":["28px",{lineHeight:"36px",fontWeight:"600"}],"display-lg":["48px",{lineHeight:"56px",fontWeight:"700"}],"headline-md":["22px",{lineHeight:"28px",fontWeight:"600"}],"label-md":["12px",{lineHeight:"16px",fontWeight:"600"}],"price-md":["16px",{lineHeight:"22px",fontWeight:"700"}],"label-lg":["14px",{lineHeight:"20px",fontWeight:"600"}],"headline-xl":["36px",{lineHeight:"44px",fontWeight:"600"}],"label-sm":["11px",{lineHeight:"14px",fontWeight:"600"}],"display-lg-mobile":["36px",{lineHeight:"44px",fontWeight:"700"}]}}}}</script></head><body class="bg-surface font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 right-0 z-50 bg-surface-container-lowest/95 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]"><div class="h-20 max-w-7xl mx-auto px-margin flex items-center justify-between gap-space-md"><div class="flex items-center gap-space-lg"><div class="flex items-center gap-space-sm"><img alt="DineDesk Restaurant Brand Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCs1ifnY2j35pgEiJnw_8J2GwzipMJ04mAEQqmtrEqfbjHo-P2TibG-NNId1OygsifSHb_LHKTJfvs2-ufrPMHP6_7Dh9UkVELQuAkI62PXC_vAOOLrEmWFCTfQrDojRiBXP54UKQOzO6zbXvZ2ydtvjbHi_ka_0xi094gDkk2g7PvkYkV6OzPlPYswmD_vGH-KG7F_wpM81V17Hiny1Z9gYXDmr1I8gMdrCWaNMfd3MWWMPpYwhzYYzA"/><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-surface leading-none">DineDesk</span><div class="flex items-center gap-1.5 mt-1"><span class="w-2 h-2 rounded-full bg-primary-container animate-pulse"></span><span class="font-label-sm text-label-sm text-on-surface-variant font-medium">Gulberg III, Lahore • Open Now until 1:00 AM</span></div></div></div><button class="hidden xl:flex items-center gap-space-xs bg-surface-container-low hover:bg-surface-container hover:text-on-surface px-space-md py-1.5 rounded-lg transition-colors text-left" type="button"><span class="material-symbols-outlined text-primary text-[18px]">location_on</span><div class="flex flex-col"><span class="font-label-sm text-label-sm text-on-surface-variant">Deliver to</span><span class="font-label-md text-label-md text-on-surface truncate max-w-[140px]">Main Boulevard, Gulberg</span></div><span class="material-symbols-outlined text-secondary text-[16px]">keyboard_arrow_down</span></button></div><nav class="hidden lg:flex items-center gap-space-xs bg-surface-container-low p-1 rounded-xl" data-active-classes="bg-primary-container text-on-primary-container font-label-lg font-bold rounded-lg shadow-sm"><a aria-current="page" class="px-space-md py-2 transition-all bg-primary-container text-on-primary-container font-label-lg font-bold rounded-lg shadow-sm" data-path="home" href="#">Home</a><a class="px-space-md py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all" data-path="menu" href="#">Menu</a><a class="px-space-md py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all" data-path="deals-and-offers" href="#">Deals & Offers</a><a class="px-space-md py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all" data-path="track-order" href="#">Track Order</a><a class="px-space-md py-2 rounded-lg font-label-lg text-label-lg text-on-surface-variant hover:text-on-surface hover:bg-surface-container transition-all" data-path="dinedesk-portal" href="#">DineDesk Portal</a></nav><div class="flex items-center gap-space-md"><button class="flex items-center gap-space-sm bg-primary-container text-on-primary-container hover:bg-primary px-space-md py-2.5 rounded-xl transition-all shadow-[0_4px_12px_rgba(225,29,72,0.18)]" type="button"><span class="material-symbols-outlined text-[20px]">shopping_bag</span><span class="font-label-lg text-label-lg">Cart</span><span class="bg-on-primary-container/20 px-2 py-0.5 rounded-full font-label-sm text-label-sm">3 items • Rs. 2,850</span></button><div class="flex items-center gap-space-xs pl-space-xs"><img alt="Profile" class="w-8 h-8 rounded-full object-cover" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMZpw-LoYxfNgh-V5VeOI9np9-MYj5ZiPXsuNV8nQSSEESp4cZF3bmLeyTQIVHp0J5eskucZP10B992fazcgwmjbGEhk1VxIfgKXLjsOIDvRdsbvyvAgTEqAw1iWkwmDSegXz2vgFECDSdKkIiHzRcc8ID5xewOlUywjQYncgG-ue5y3YsOeEPGSucLttIYTNdq_BZlB6RwqQG9Ir_kVT-E9gEJfmQx67Cztk9fCBc9e29Eqty4vbsJQ"/></div></div></div></header><main class="w-full pt-20 bg-surface min-h-[calc(100vh-80px)]"><div class="flex flex-col w-full">
+<!-- Culinary Editorial Banner -->
+<section class="relative w-full overflow-hidden bg-surface-container-low">
+<div class="absolute inset-0 opacity-15 pointer-events-none">
+<div class="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-primary-container blur-3xl"></div>
+<div class="absolute -bottom-20 right-10 w-[500px] h-[500px] rounded-full bg-tertiary-container blur-3xl"></div>
+</div>
+<div class="max-w-7xl mx-auto px-margin pt-space-xl pb-space-lg relative z-10">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-center">
+<!-- Content Column -->
+<div class="lg:col-span-7 flex flex-col gap-space-md">
+<div class="flex flex-wrap items-center gap-space-xs">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary text-on-primary font-label-sm text-label-sm shadow-sm">
+<span class="material-symbols-outlined text-[14px]">local_fire_department</span>
+              FLASH PROMO • CODE: DINE20
+            </span>
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-surface-container text-on-surface font-label-sm text-label-sm">
+<span class="w-2 h-2 rounded-full bg-primary-container animate-ping"></span>
+              Live Kitchen Accepting Orders
+            </span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<span class="font-headline-sm text-headline-sm text-tertiary uppercase tracking-wider">Gulberg III • Artisanal Charcoal Dining</span>
+<h1 class="font-display-lg text-display-lg text-on-surface tracking-tight leading-tight">
+              Saffron & Smoke <br/>
+<span class="text-primary-container">Epicurean Desi BBQ</span>
+</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant max-w-xl">
+              Authentic claypot handis, live charcoal-flamed skewers, and fragrant saffron basmati. Flat 20% OFF on Weekend Family Combos using voucher <span class="font-label-lg text-primary font-bold">DINE20</span> at checkout.
+            </p>
+</div>
+<!-- Order Modes Selector -->
+<div class="flex flex-wrap items-center gap-space-sm pt-space-xs">
+<button class="flex items-center gap-2 bg-primary-container text-on-primary-container px-space-lg py-3 rounded-xl font-label-lg text-label-lg shadow-md hover:bg-primary transition-all transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">moped</span>
+              Order Delivery
+            </button>
+<button class="flex items-center gap-2 bg-surface-container-lowest text-on-surface px-space-lg py-3 rounded-xl font-label-lg text-label-lg shadow-sm hover:bg-surface-container transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">takeout_dining</span>
+              Pickup / Takeaway
+            </button>
+<button class="flex items-center gap-2 bg-surface-container-high text-on-surface px-space-md py-3 rounded-xl font-label-lg text-label-lg hover:bg-surface-container-highest transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">table_restaurant</span>
+              Book a Table
+            </button>
+</div>
+<!-- Restaurant Metadata Strip -->
+<div class="grid grid-cols-2 sm:grid-cols-4 gap-space-sm pt-space-sm">
+<div class="flex items-center gap-2 p-2.5 rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-tertiary-container text-[22px]" style="font-variation-settings: 'FILL' 1;">star</span>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm leading-tight text-on-surface">4.8</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate">1,420+ Reviews</span>
+</div>
+</div>
+<div class="flex items-center gap-2 p-2.5 rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-primary text-[22px]">timer</span>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm leading-tight text-on-surface">30-40m</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate">Swift Delivery</span>
+</div>
+</div>
+<div class="flex items-center gap-2 p-2.5 rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-primary text-[22px]">pin_drop</span>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm leading-tight text-on-surface">Gulberg III</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate">Main Blvd, Lahore</span>
+</div>
+</div>
+<div class="flex items-center gap-2 p-2.5 rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-tertiary text-[22px]">verified</span>
+<div class="flex flex-col min-w-0">
+<span class="font-headline-sm text-headline-sm leading-tight text-on-surface">Live POS</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant truncate">Instant Kitchen Sync</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Visual Mosaic Column -->
+<div class="lg:col-span-5 relative">
+<div class="relative w-full h-[360px] sm:h-[420px] rounded-2xl overflow-hidden shadow-xl">
+<img class="w-full h-full object-cover" data-alt="High-end gastronomic photo of hot sizzling mutton dum handi claypot and charred seekh kebabs served on rustic brass tableware with fresh coriander and steaming tandoori naan bread. Warm cinematic kitchen rim light with deep crimson and saffron tones." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD4l75mVxTEMbIr4spgsRTafACyPBd9xwHkEUEzN1rZ7fxMuSb7slEUCAIkRoCYuXeh__7u6Q3omL2UEgQMyb1Ea4VLp-_Dss_jR7btnC_wv8h02pT8k-wDr50R0MC0ixOZXezG_Ja5JWRVdouW8Or6cX2JCU00ksDqAoVEWQuF1zZNQRBeinNLk91Fg07mQnl6ZELhYfmBorynKvL4vLUjrCPplQStBiT6hLe7AQVBxiCfGXom_51fKg"/>
+<div class="absolute inset-0 bg-gradient-to-t from-on-surface/80 via-transparent to-transparent"></div>
+<div class="absolute bottom-4 left-4 right-4 p-4 rounded-xl bg-surface-container-lowest/90 backdrop-blur-md shadow-lg flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-lg bg-primary-container text-on-primary-container flex items-center justify-center font-headline-md text-headline-md">
+                  🔥
+                </div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-tertiary uppercase tracking-wider font-semibold">Today's Highlight</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Smoked Claypot Handi</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Cooked with saffron-infused desi ghee</span>
+</div>
+</div>
+<span class="font-price-md text-price-md text-primary-container">Rs. 2,150</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Flash Deals & Combos Section -->
+<section class="w-full py-space-xl bg-surface">
+<div class="max-w-7xl mx-auto px-margin">
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-space-sm mb-space-lg">
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-bold">Limited Time Promotions</span>
+<h2 class="font-headline-xl text-headline-xl text-on-surface">Deals & Flash Offers</h2>
+</div>
+<div class="inline-flex items-center gap-2 bg-surface-container px-3 py-1.5 rounded-lg text-on-surface font-label-md text-label-md">
+<span class="material-symbols-outlined text-primary text-[18px] animate-spin">alarm</span>
+<span id="countdown-timer">Deal timer: 04h : 22m : 41s remaining</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-lg">
+<!-- Deal Card 1: Bestseller Box -->
+<div class="relative rounded-2xl bg-surface-container-lowest p-space-md shadow-md flex flex-col sm:flex-row gap-space-md overflow-hidden hover:shadow-lg transition-shadow">
+<div class="absolute top-3 left-3 z-10">
+<span class="px-2.5 py-1 rounded-md bg-primary-container text-on-primary-container font-label-sm text-label-sm font-bold shadow-sm">
+              SAVE 19%
+            </span>
+</div>
+<div class="w-full sm:w-48 h-48 rounded-xl overflow-hidden shrink-0">
+<img class="w-full h-full object-cover" data-alt="Generous combo platter featuring Pakistani Seekh Kebabs skewered over natural coals, a half claypot of mutton handi, golden sesame roghani naans and glass bottles of cola. Rich appetizing warm colors." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDGB67jSF-enPqQIFJhnbybk56RNI8gL5tc820p-iEZNwhk0-7qyfQWRn13T0eubJUloI42Q9gLY1U6AkxfWxlA0Jw3AkPF0Q2ZiJTO7C329AISO4xCY-NIAZOt0lgqOrTapiOXeHWvAY60Lv5kAexkg4Z-5P5C2ppXIqkaFeXCSXw5By2jxyQy-6juAh6XhHOmeEo_wOa082dS5JcGsD68VRAmls4bsW_QyiYJpV3kYnaKuAZMR-1ajw"/>
+</div>
+<div class="flex flex-col justify-between flex-1">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-primary font-semibold">Weekend Special Box</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">DineDesk Bestseller Box</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                1 Seekh Kebab (4 pcs), 1 Mutton Handi (Half), 2 Roghani Naan, Fresh Mint Raita, and 2 Chilled Cokes.
+              </p>
+</div>
+<div class="flex items-center justify-between pt-space-sm mt-space-xs">
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm line-through text-on-surface-variant">Rs. 3,400</span>
+<span class="font-price-lg text-price-lg text-primary">Rs. 2,750</span>
+</div>
+<button class="flex items-center gap-1.5 bg-primary-container text-on-primary-container hover:bg-primary px-space-md py-2.5 rounded-lg font-label-md text-label-md transition-all shadow-sm" onclick="openCustomizer('DineDesk Bestseller Box', 2750)" type="button">
+<span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+                Add Combo
+              </button>
+</div>
+</div>
+</div>
+<!-- Deal Card 2: Duo BBQ Feast -->
+<div class="relative rounded-2xl bg-surface-container-lowest p-space-md shadow-md flex flex-col sm:flex-row gap-space-md overflow-hidden hover:shadow-lg transition-shadow">
+<div class="absolute top-3 left-3 z-10">
+<span class="px-2.5 py-1 rounded-md bg-tertiary-container text-on-tertiary-container font-label-sm text-label-sm font-bold shadow-sm">
+              CHEF DUO
+            </span>
+</div>
+<div class="w-full sm:w-48 h-48 rounded-xl overflow-hidden shrink-0">
+<img class="w-full h-full object-cover" data-alt="Two styles of grilled Pakistani chicken skewers: silk-tender reshmi kebabs and marinated malai chicken boti garnished with spiced onion rings and layered hot parathas in a stylish restaurant platter." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCP96Kf1u_oNnyqHLYrpPY56r-Xx1bpIcm8L2XtX4eXYcOJzbc1DFU1qtGaU6svBRcT9EeadG1knU8GACSYvX5Db-AdeUKw_4ig1fiTR1eOOs_gbQYV3DziAjvFpdvXSl6lz8IzNCSdgd_kPjtt-9-DxHxHf6D0NaC8gzhGz6YZGbb4BjDHH-GAxDCotwBFdgUYHBvmueYDbGIzXth0et8Mq2w-4XkULy5z97ETOmU4g0KYMehUaHHLoQ"/>
+</div>
+<div class="flex flex-col justify-between flex-1">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-tertiary font-semibold">Charcoal Duo Platter</span>
+<h3 class="font-headline-md text-headline-md text-on-surface">Duo BBQ Feast</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                4 pcs Reshmi Kabab + 6 pcs Malai Boti served with 2 crispy layered Puri Parathas and smoked garlic dip.
+              </p>
+</div>
+<div class="flex items-center justify-between pt-space-sm mt-space-xs">
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm line-through text-on-surface-variant">Rs. 2,250</span>
+<span class="font-price-lg text-price-lg text-primary">Rs. 1,890</span>
+</div>
+<button class="flex items-center gap-1.5 bg-primary-container text-on-primary-container hover:bg-primary px-space-md py-2.5 rounded-lg font-label-md text-label-md transition-all shadow-sm" onclick="openCustomizer('Duo BBQ Feast', 1890)" type="button">
+<span class="material-symbols-outlined text-[18px]">add_shopping_cart</span>
+                Add Combo
+              </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive Sticky Menu Section -->
+<section class="w-full py-space-lg bg-surface" id="menu-catalog">
+<div class="max-w-7xl mx-auto px-margin">
+<!-- Search and Filter Bar -->
+<div class="bg-surface-container-lowest p-space-md rounded-2xl shadow-sm mb-space-md flex flex-col md:flex-row gap-space-md items-center justify-between">
+<!-- Search Input -->
+<div class="relative w-full md:w-96">
+<span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-secondary text-[20px]">search</span>
+<input class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-surface text-on-surface font-body-md text-body-md placeholder-secondary focus:outline-none focus:bg-surface-container-lowest shadow-inner transition-colors" id="menu-search-input" placeholder="Search karahi, seekh kebabs, biryani..." type="text"/>
+</div>
+<!-- Filter Chips Ribbon -->
+<div class="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 sm:pb-0 scrollbar-none">
+<button class="filter-chip px-3 py-1.5 rounded-full bg-on-surface text-surface font-label-sm text-label-sm whitespace-nowrap shadow-sm" type="button">
+            All Items
+          </button>
+<button class="filter-chip px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm whitespace-nowrap" type="button">
+            ★ Chef's Special
+          </button>
+<button class="filter-chip px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm whitespace-nowrap" type="button">
+            🌶️ Spicy Pick
+          </button>
+<button class="filter-chip px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm whitespace-nowrap" type="button">
+            🌱 Vegetarian
+          </button>
+<button class="filter-chip px-3 py-1.5 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container font-label-sm text-label-sm whitespace-nowrap" type="button">
+            ✓ In Stock Only
+          </button>
+</div>
+</div>
+<!-- Sticky Category Scroll Ribbon -->
+<div class="sticky top-20 z-30 bg-surface/95 backdrop-blur-md py-space-sm mb-space-lg">
+<div class="flex items-center gap-space-xs overflow-x-auto py-1 scrollbar-none">
+<a class="flex items-center gap-2 px-4 py-2 rounded-xl bg-primary text-on-primary font-label-md text-label-md shrink-0 shadow-sm" href="#cat-bbq">
+<span class="material-symbols-outlined text-[18px]">outdoor_grill</span>
+<span>BBQ & Grills</span>
+<span class="bg-on-primary/20 px-1.5 py-0.5 rounded-full text-[10px]">14</span>
+</a>
+<a class="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md shrink-0 shadow-sm transition-colors" href="#cat-karahi">
+<span class="material-symbols-outlined text-[18px]">soup_kitchen</span>
+<span>Karahi & Handi</span>
+<span class="bg-surface-container px-1.5 py-0.5 rounded-full text-[10px]">10</span>
+</a>
+<a class="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md shrink-0 shadow-sm transition-colors" href="#cat-biryani">
+<span class="material-symbols-outlined text-[18px]">rice_bowl</span>
+<span>Biryani & Rice</span>
+<span class="bg-surface-container px-1.5 py-0.5 rounded-full text-[10px]">8</span>
+</a>
+<a class="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md shrink-0 shadow-sm transition-colors" href="#cat-starters">
+<span class="material-symbols-outlined text-[18px]">tapas</span>
+<span>Starters & Wings</span>
+<span class="bg-surface-container px-1.5 py-0.5 rounded-full text-[10px]">12</span>
+</a>
+<a class="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md shrink-0 shadow-sm transition-colors" href="#cat-breads">
+<span class="material-symbols-outlined text-[18px]">bakery_dining</span>
+<span>Breads & Naan</span>
+<span class="bg-surface-container px-1.5 py-0.5 rounded-full text-[10px]">6</span>
+</a>
+<a class="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md shrink-0 shadow-sm transition-colors" href="#cat-desserts">
+<span class="material-symbols-outlined text-[18px]">icecream</span>
+<span>Desserts</span>
+<span class="bg-surface-container px-1.5 py-0.5 rounded-full text-[10px]">5</span>
+</a>
+<a class="flex items-center gap-2 px-4 py-2 rounded-xl bg-surface-container-lowest text-on-surface hover:bg-surface-container font-label-md text-label-md shrink-0 shadow-sm transition-colors" href="#cat-beverages">
+<span class="material-symbols-outlined text-[18px]">local_bar</span>
+<span>Beverages</span>
+<span class="bg-surface-container px-1.5 py-0.5 rounded-full text-[10px]">9</span>
+</a>
+</div>
+</div>
+<!-- Dish Cards Grid -->
+<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-space-md">
+<!-- Card 1: Smoked Dum Mutton Karahi -->
+<div class="group flex flex-col justify-between bg-surface-container-lowest rounded-2xl p-space-md shadow-sm hover:shadow-lg transition-all">
+<div class="flex flex-col gap-space-sm">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Traditional Pakistani mutton karahi dish simmering in a rustic dark iron wok with julienned fresh ginger, chopped coriander, slivered green chilies and red aromatic tomato gravy." src="https://lh3.googleusercontent.com/aida-public/AB6AXuDdJEc7nZVvHTaTKwjZm4FRTEbRsghma6D6ArUaLctcuqO-t3SK-F6_F3Frn7_Piirzc22MuEIkXrQpHsDdliMjv6AYLwJgEuQcRjuQ0roVBpW0IPKeljs6GQMvgLIPcu5aVKpSB5J7fgwUs5eh3Z7KkvqTSonNptdEb88OD5sAaqu4lduPd23gRou7PZnGIy2wWnt122GPWYZmYI1kUpS9naXynkfgYQBw7KxDFvUNM3iiGV0ncke_cg"/>
+<div class="absolute top-2.5 left-2.5 flex flex-wrap gap-1">
+<span class="px-2 py-0.5 rounded bg-primary text-on-primary font-label-sm text-label-sm font-semibold shadow-sm">Chef's Signature</span>
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest/90 backdrop-blur text-tertiary font-label-sm text-label-sm">Customizable</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Smoked Dum Mutton Karahi</h4>
+<span class="text-primary text-[14px]" title="Spicy">🌶️🌶️</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Slow-cooked tender baby mutton in claypot karahi with fresh julienned ginger, coriander, and charred green chilies.
+              </p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Portion: Half</span>
+<span class="font-price-md text-price-md text-on-surface">Rs. 2,150</span>
+</div>
+<button class="flex items-center gap-1 bg-primary-container text-on-primary-container hover:bg-primary px-3 py-2 rounded-lg font-label-sm text-label-sm shadow-sm transition-colors" onclick="openCustomizer('Smoked Dum Mutton Karahi', 2150)" type="button">
+<span class="material-symbols-outlined text-[16px]">tune</span>
+              Customize
+            </button>
+</div>
+</div>
+<!-- Card 2: Mughlai Chicken Handi (Boneless) -->
+<div class="group flex flex-col justify-between bg-surface-container-lowest rounded-2xl p-space-md shadow-sm hover:shadow-lg transition-all">
+<div class="flex flex-col gap-space-sm">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Clay pot containing rich creamy Mughlai boneless chicken handi gravy infused with crushed cashews and saffron, garnished with cream swirl and fresh cilantro." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB4jRPsIV4v2aOMwfspcwwYeJDJGjYGWcfXu8RsnA926B0l2RVfc2bU3VfXPcGlQgu1NEMCDMC10MTk67qsiGg_5BaFBcjW8UW9WH1R86f8Zu1QtNvdm6vtNuUEppPOM474i80kPN6prl0Pb2JzjWfRm5piXKWaXzpQMR9GGvaA2VAhwyNLnE42WHDx7LnR2rW8zT8FxQuWJtDqE1UzsyIO7I6lBdmvv830fc6ka7-1b4Ad-YN7b4dFVw"/>
+<div class="absolute top-2.5 left-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest/90 backdrop-blur text-on-surface font-label-sm text-label-sm">Boneless</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Mughlai Chicken Handi</h4>
+<span class="text-tertiary-container text-[14px]">Mild</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Velvety saffron cream gravy cooked with tender boneless thigh cuts and crushed almonds.
+              </p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Single / Half</span>
+<span class="font-price-md text-price-md text-on-surface">Rs. 1,480</span>
+</div>
+<button class="flex items-center gap-1 bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary-container px-3.5 py-2 rounded-lg font-label-sm text-label-sm transition-colors" onclick="quickAddToCart('Mughlai Chicken Handi', 1480)" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+              Add
+            </button>
+</div>
+</div>
+<!-- Card 3: Angaar Beef Seekh Kabab -->
+<div class="group flex flex-col justify-between bg-surface-container-lowest rounded-2xl p-space-md shadow-sm hover:shadow-lg transition-all">
+<div class="flex flex-col gap-space-sm">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Four succulent grilled beef seekh kebabs served fresh from charcoal embers on a rectangular stoneware tray with mint yogurt dip and sliced lemons." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB7krqAFkkSpRd7N8UCMMToDYqHNjwhwwDBB97par4kOiyP7Y1DppNBxr_QHAHmIOjz8Ki8LQTgrEJGUUQxVIxrST6bHWQiYWJZ3uvLLxGYx5dfq_NYrAL7lSJWnO6-hFoGQleFuKHH4gJu15cNoOI44Uh-4fe85wwOU2vWzMY4uN0ZNKJSB1IElALnZCpOMYArBOVqouY8R1d0HRqM1BkQV-NLDJDQMYbFJARpXhxpH92_BuYh_V94Uw"/>
+<div class="absolute top-2.5 left-2.5">
+<span class="px-2 py-0.5 rounded bg-primary-container text-on-primary-container font-label-sm text-label-sm font-semibold">Bestseller</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Angaar Beef Seekh Kabab</h4>
+<span class="text-primary text-[14px]" title="Spicy">🌶️</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                4 skewers flame-grilled over natural charcoal with house secret smoked mint chutney and red onion salad.
+              </p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">4 Skewers</span>
+<span class="font-price-md text-price-md text-on-surface">Rs. 1,050</span>
+</div>
+<button class="flex items-center gap-1 bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary-container px-3.5 py-2 rounded-lg font-label-sm text-label-sm transition-colors" onclick="quickAddToCart('Angaar Beef Seekh Kabab', 1050)" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+              Add
+            </button>
+</div>
+</div>
+<!-- Card 4: Special Hyderabadi Dum Biryani -->
+<div class="group flex flex-col justify-between bg-surface-container-lowest rounded-2xl p-space-md shadow-sm hover:shadow-lg transition-all">
+<div class="flex flex-col gap-space-sm">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Traditional Hyderabadi dum biryani with long basmati grains stained golden saffron, layered with succulent bone-in meat, caramelized fried onions, and whole spices." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBtStPdyCqTqvjhXjFxMFQsn3_dSJumRkUpuKJKi2aJ9kPi486pwaOE_nJk1LjckqiQcfYtgidUijhJkqI8coW3jV38aOBt5SIyMOT2YT1eujnyVKzmxBOL2pSSL3kz47bsZ_m5IPT8YQ7-O-vfn_eG7_kCYC1lKs3fXhxpWel5aqPYo6TX7qpi9kKucnFTsJe8Mk3PEUiixHEPmm_PkuTTKLwVHxN0b70_x34pZTJIQfHffZXSJktVIA"/>
+<div class="absolute top-2.5 left-2.5">
+<span class="px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-label-sm text-label-sm">Clay Dum</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Hyderabadi Dum Biryani</h4>
+<span class="text-primary text-[14px]">🌶️</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Aromatic long-grain basmati layered with spiced tender meat, saffron ghee, and slow-dum steamed in sealed pots.
+              </p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Single Platter</span>
+<span class="font-price-md text-price-md text-on-surface">Rs. 890</span>
+</div>
+<button class="flex items-center gap-1 bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary-container px-3.5 py-2 rounded-lg font-label-sm text-label-sm transition-colors" onclick="quickAddToCart('Hyderabadi Dum Biryani', 890)" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+              Add
+            </button>
+</div>
+</div>
+<!-- Card 5: Truffle & Garlic Butter Naan -->
+<div class="group flex flex-col justify-between bg-surface-container-lowest rounded-2xl p-space-md shadow-sm hover:shadow-lg transition-all">
+<div class="flex flex-col gap-space-sm">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Pillowy crisp tandoor oven-baked naan flatbread glazed generously with roasted garlic butter and fine minced herbs, cut in quarters on a dark plate." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAiN4kCG5ZJbQhpqlNPp6nXl819QBkEw9MnUi5tCadip1ho9j-PBzToVJiJy3ZE_r0cU2k84zt__ok8KBH3d47-RM8DzalYZor2zbHqaqxWj9wP_vh8TogRzfoUSnAfg2pdgLrdQPW6cM9C2zXQPDPHC8iYwrQX8ysC5WjBJ9FeH613UsXDtnAW_PEVyCubXEst4YewbxF4cvRzlRpDVuY4NLDIXsA4_lorpD3KToBH89hALMonVyQN0w"/>
+<div class="absolute top-2.5 left-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest/90 backdrop-blur text-on-surface font-label-sm text-label-sm">Tandoor Fresh</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Truffle & Garlic Naan</h4>
+<span class="text-on-surface-variant text-[14px]">🌱</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Crisp clay tandoor-baked flatbread brushed with aromatic garlic herb butter and subtle black truffle oil.
+              </p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">1 Large Pc</span>
+<span class="font-price-md text-price-md text-on-surface">Rs. 220</span>
+</div>
+<button class="flex items-center gap-1 bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary-container px-3.5 py-2 rounded-lg font-label-sm text-label-sm transition-colors" onclick="quickAddToCart('Truffle & Garlic Naan', 220)" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+              Add
+            </button>
+</div>
+</div>
+<!-- Card 6: Royal Saffron Kheer -->
+<div class="group flex flex-col justify-between bg-surface-container-lowest rounded-2xl p-space-md shadow-sm hover:shadow-lg transition-all">
+<div class="flex flex-col gap-space-sm">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Chilled earthenware bowl of royal Pakistani rice kheer pudding adorned with saffron threads, crushed pistachios, sliced almonds and pure silver vark edible leaf." src="https://lh3.googleusercontent.com/aida-public/AB6AXuApUKBdr8Li4hfm_mdMVrQ8WoyebBpZ2UYSbdiwsoQSZFyrXplHpjZOvWQ8we6Zj7iilfsuuF9YUSkcoZ_xFxJ7c8sX3-DMbFwzFs_8T5dMi1XeUQ__7RN-dfcyu87ycNY7XDLvTGMgykSVPAnCkXUsJmG9ZVZU67KNju9lu90xfZ4K_pQNcoCO3kAM15bZGmv4Kvfr065RfbOG0U8KRi_LK53h5OaA_3lf0KZ3k9KMSLnv8F0kSjc6Tw"/>
+<div class="absolute top-2.5 left-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest/90 backdrop-blur text-tertiary font-label-sm text-label-sm">Artisanal</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Royal Saffron Kheer</h4>
+<span class="text-tertiary-container text-[14px]">Sweet</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Slow-reduced whole milk rice pudding infused with Iranian saffron, roasted pistachios & edible silver vark.
+              </p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Clay Matka (220g)</span>
+<span class="font-price-md text-price-md text-on-surface">Rs. 390</span>
+</div>
+<button class="flex items-center gap-1 bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary-container px-3.5 py-2 rounded-lg font-label-sm text-label-sm transition-colors" onclick="quickAddToCart('Royal Saffron Kheer', 390)" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+              Add
+            </button>
+</div>
+</div>
+<!-- Card 7: Mint Margarita Cooler -->
+<div class="group flex flex-col justify-between bg-surface-container-lowest rounded-2xl p-space-md shadow-sm hover:shadow-lg transition-all">
+<div class="flex flex-col gap-space-sm">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container">
+<img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" data-alt="Chilled tall frosted glass of Pakistani mint margarita drink with crushed ice, fresh pulverized spearmint, sparkling soda, lime wedge, and pink rock salt rim." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCK3v-oKM0tHkh9YbBzDeH327Of_8tGy-g9518im6VxzsqhfhKbGMzG1N7Bag0cqvOC0y9qC_wIVZf5lN9SML2w_DahrkpoRSMcVo3dQ9BUzvZQhp5WhPonk4gEDMCn7PXlnnnsULu2pT2iLXwzcnSPEi0eZzYeydBooArSk3j19WoQFgNUXglzlZgweFYKADS2GnF-97AiwaKM7KN2KP2BNo2mvmiuyP2nnKiIRn3-gWdCknLhBpYDiA"/>
+<div class="absolute top-2.5 left-2.5">
+<span class="px-2 py-0.5 rounded bg-surface-container-lowest/90 backdrop-blur text-on-surface font-label-sm text-label-sm">Signature Drink</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Mint Margarita Cooler</h4>
+<span class="text-on-surface-variant text-[14px]">❄️</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Frosty crushed ice blended with garden mint, fresh lime zest, sparkling mineral soda, and artisanal black salt.
+              </p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">350ml Glass</span>
+<span class="font-price-md text-price-md text-on-surface">Rs. 350</span>
+</div>
+<button class="flex items-center gap-1 bg-surface-container text-on-surface hover:bg-primary-container hover:text-on-primary-container px-3.5 py-2 rounded-lg font-label-sm text-label-sm transition-colors" onclick="quickAddToCart('Mint Margarita Cooler', 350)" type="button">
+<span class="material-symbols-outlined text-[16px]">add</span>
+              Add
+            </button>
+</div>
+</div>
+<!-- Card 8: Balochi Sajji Whole (Sold Out Item) -->
+<div class="group flex flex-col justify-between bg-surface-container-lowest/70 rounded-2xl p-space-md shadow-sm relative overflow-hidden opacity-85">
+<div class="absolute inset-0 bg-surface-container-lowest/40 pointer-events-none"></div>
+<div class="flex flex-col gap-space-sm">
+<div class="relative w-full aspect-[4/3] rounded-xl overflow-hidden bg-surface-container filter grayscale-[40%]">
+<img class="w-full h-full object-cover" data-alt="Whole Pakistani Balochi Sajji chicken marinated in light rock salt and pomegranate vinegar roasting horizontally over an open charcoal fire trench with embers." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB_0UiwuIsAg-Xjzi39pDI0_S17_oUokAAO0tM7u10jiyU2YENm5Woxo2ieDg4E8py6dUeQK8LOVJnYS9Mz_QblqRsNz-N8lySF4TUulRSMRIJiWPNP1P6_zd_G5Q1lKxsCbCP3b_mFr-O-vZsq-l1AACBgfJjV-AR_Db0ODTVV21dPBIbah5wMDDi-JXzzxXCT1qkjSmZZmwINH4W67eh6lfsy3ZjMDlSCdAnj4VTY1jJjpjDBDUTZ-w"/>
+<div class="absolute inset-0 bg-on-surface/40 flex items-center justify-center">
+<span class="px-3 py-1.5 rounded-lg bg-error text-on-error font-label-md text-label-md font-bold tracking-wide shadow-md">
+                  SOLD OUT FOR TODAY
+                </span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex items-center justify-between">
+<h4 class="font-headline-sm text-headline-sm text-on-surface">Balochi Sajji (Whole)</h4>
+<span class="material-symbols-outlined text-secondary text-[16px]">block</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant line-clamp-2">
+                Out of Stock for today. Prepared fresh daily at 4 PM from handpicked farm poultry. Fresh batch arriving tomorrow.
+              </p>
+</div>
+</div>
+<div class="flex items-center justify-between pt-space-md mt-space-sm">
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Whole Sajji + Rice</span>
+<span class="font-price-md text-price-md text-secondary">Rs. 1,950</span>
+</div>
+<button class="flex items-center gap-1 bg-surface-container text-secondary px-3.5 py-2 rounded-lg font-label-sm text-label-sm cursor-not-allowed opacity-75" disabled="" type="button">
+<span class="material-symbols-outlined text-[16px]">notifications</span>
+              Notify Me
+            </button>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Interactive Item Customization Drawer / Modal (Accessible state preview) -->
+<div class="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-margin bg-on-surface/40 backdrop-blur-sm hidden" id="customizer-modal">
+<div class="w-full sm:max-w-lg bg-surface-container-lowest rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] animate-in fade-in zoom-in-95 duration-200">
+<!-- Drawer Header -->
+<div class="relative p-space-md bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-2.5 h-2.5 rounded-full bg-primary-container"></div>
+<h3 class="font-headline-md text-headline-md text-on-surface" id="customizer-title">Customize Your Dish</h3>
+</div>
+<button class="w-8 h-8 rounded-full bg-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors" onclick="closeCustomizer()" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Drawer Scrollable Content -->
+<div class="p-space-md overflow-y-auto flex flex-col gap-space-lg">
+<!-- Portion Size -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">1. Choose Portion Size</span>
+<span class="font-label-sm text-label-sm text-primary font-bold">Required</span>
+</div>
+<div class="grid grid-cols-2 gap-space-sm pt-1">
+<label class="flex flex-col p-3 rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer hover:bg-surface-container-low transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Half (Serves 1-2)</span>
+<input checked="" class="accent-primary-container w-4 h-4" name="portion-size" type="radio" value="0"/>
+</div>
+<span class="font-body-sm text-body-sm text-on-surface-variant mt-1">Included in base price</span>
+</label>
+<label class="flex flex-col p-3 rounded-xl bg-surface-container-lowest shadow-sm cursor-pointer hover:bg-surface-container-low transition-colors">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Full (Serves 3-4)</span>
+<input class="accent-primary-container w-4 h-4" name="portion-size" type="radio" value="1200"/>
+</div>
+<span class="font-label-sm text-label-sm text-primary mt-1">+ Rs. 1,200</span>
+</label>
+</div>
+</div>
+<!-- Spice Level -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">2. Select Spice Level</span>
+<span class="font-label-sm text-label-sm text-primary font-bold">Required</span>
+</div>
+<div class="flex flex-col gap-2 pt-1">
+<label class="flex items-center justify-between p-3 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-[20px]">spa</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Mild Saffron (Light Pepper & Cream)</span>
+</div>
+<input class="accent-primary-container w-4 h-4" name="spice-level" type="radio" value="mild"/>
+</label>
+<label class="flex items-center justify-between p-3 rounded-xl bg-primary-fixed/30 cursor-pointer transition-colors">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">local_fire_department</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Medium Signature Lahori Masala</span>
+</div>
+<input checked="" class="accent-primary-container w-4 h-4" name="spice-level" type="radio" value="medium"/>
+</label>
+<label class="flex items-center justify-between p-3 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-error text-[20px]">whatshot</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Extra Spicy Desi Street Style 🌶️</span>
+</div>
+<input class="accent-primary-container w-4 h-4" name="spice-level" type="radio" value="spicy"/>
+</label>
+</div>
+</div>
+<!-- Add-on Accompaniments -->
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-surface">3. Add Tandoor Sides & Extras</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Optional</span>
+</div>
+<div class="flex flex-col gap-2 pt-1">
+<label class="flex items-center justify-between p-3 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-3">
+<input class="accent-primary-container w-4 h-4 rounded" data-price="120" id="addon-roghani" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface">Hot Sesame Roghani Naan</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">+ Rs. 120</span>
+</label>
+<label class="flex items-center justify-between p-3 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-3">
+<input class="accent-primary-container w-4 h-4 rounded" data-price="90" id="addon-raita" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface">Claypot Roasted Zeera Raita</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">+ Rs. 90</span>
+</label>
+<label class="flex items-center justify-between p-3 rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-3">
+<input class="accent-primary-container w-4 h-4 rounded" data-price="70" id="addon-salad" type="checkbox"/>
+<span class="font-body-md text-body-md text-on-surface">Kachumber Onion & Mint Salad</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">+ Rs. 70</span>
+</label>
+</div>
+</div>
+<!-- Special Instructions Field -->
+<div class="flex flex-col gap-1">
+<label class="font-label-md text-label-md text-on-surface">Kitchen Instructions</label>
+<input class="w-full px-3 py-2 rounded-xl bg-surface-container-low text-on-surface font-body-sm text-body-sm placeholder-secondary focus:outline-none focus:bg-surface-container" placeholder="E.g., extra green chillies, cut into smaller pieces..." type="text"/>
+</div>
+</div>
+<!-- Drawer Footer with Total -->
+<div class="p-space-md bg-surface-container-lowest shadow-[0_-4px_12px_rgba(0,0,0,0.04)] flex items-center justify-between gap-space-md">
+<div class="flex items-center gap-space-sm bg-surface-container px-3 py-1.5 rounded-xl">
+<button class="w-7 h-7 rounded-lg bg-surface-container-lowest text-on-surface font-headline-sm flex items-center justify-center hover:bg-surface-container-high transition-colors" onclick="adjustCustomizerQty(-1)" type="button">-</button>
+<span class="font-headline-sm text-headline-sm text-on-surface min-w-[20px] text-center" id="customizer-qty">1</span>
+<button class="w-7 h-7 rounded-lg bg-surface-container-lowest text-on-surface font-headline-sm flex items-center justify-center hover:bg-surface-container-high transition-colors" onclick="adjustCustomizerQty(1)" type="button">+</button>
+</div>
+<button class="flex-1 flex items-center justify-between bg-primary-container text-on-primary-container hover:bg-primary px-space-md py-3 rounded-xl font-label-lg text-label-lg transition-all shadow-md" onclick="confirmAddToCart()" type="button">
+<span>Add to Tray</span>
+<span id="customizer-total-price">Rs. 2,150</span>
+</button>
+</div>
+</div>
+</div>
+<!-- Restaurant Story & Location / Kitchen Guarantee Section -->
+<section class="w-full py-space-xl bg-surface-container-low">
+<div class="max-w-7xl mx-auto px-margin">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl items-start">
+<!-- Story and DineDesk Guarantee -->
+<div class="lg:col-span-7 flex flex-col gap-space-md">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm uppercase tracking-wider text-primary font-bold">The Saffron Heritage</span>
+<h2 class="font-headline-xl text-headline-xl text-on-surface">Cooked with Fire, Wood, and Clay</h2>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant leading-relaxed">
+            Founded in the heart of Gulberg III, Saffron & Smoke honors authentic slow-fire cooking traditions from Lahore and Peshawar. We prepare our handi masalas in freshly grounded small batches and marinate all meats for at least 14 hours in cold-pressed mustard oil and wild saffron threads.
+          </p>
+<!-- DineDesk Automated Kitchen Guarantee Badge -->
+<div class="p-space-md rounded-2xl bg-surface-container-lowest shadow-sm flex flex-col sm:flex-row items-start sm:items-center gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[28px]">receipt_long</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">DineDesk Live KDS Auto-Sync</span>
+<span class="w-2 h-2 rounded-full bg-primary-container"></span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">
+                Every online order placed through this web portal prints automatically to our kitchen line KDS and billing terminal within 2.4 seconds, guaranteeing faster pickup and zero missed orders.
+              </p>
+</div>
+</div>
+<!-- Feature Grid Icons -->
+<div class="grid grid-cols-1 sm:grid-cols-3 gap-space-sm pt-space-xs">
+<div class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex items-center gap-3">
+<span class="material-symbols-outlined text-tertiary-container text-[24px]">workspace_premium</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">100% Halal</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Daily Fresh Meat</span>
+</div>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[24px]">sanitizer</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">HACCP Hygiene</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Food Safety Grade A</span>
+</div>
+</div>
+<div class="p-3.5 rounded-xl bg-surface-container-lowest shadow-sm flex items-center gap-3">
+<span class="material-symbols-outlined text-tertiary text-[24px]">electric_moped</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Insulated Bags</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Piping Hot Delivery</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Location & Working Hours Card with Static Map Container -->
+<div class="lg:col-span-5 flex flex-col gap-space-md">
+<div class="rounded-2xl bg-surface-container-lowest p-space-md shadow-md flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Branch Location</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Main Boulevard, Gulberg III, Lahore</span>
+</div>
+<span class="px-2.5 py-1 rounded-md bg-surface-container text-on-surface font-label-sm text-label-sm font-semibold">
+                Dine-in & Drive-thru
+              </span>
+</div>
+<!-- Static Map Embed container with data-location -->
+<div class="w-full h-48 rounded-xl bg-cover bg-center overflow-hidden shadow-inner relative flex items-end p-3" data-location="Gulberg III, Main Boulevard, Lahore, Pakistan" style="background-image: url('https://lh3.googleusercontent.com/aida-public/AB6AXuCnlGa7OlBiSgY6wfw3j3aVlTfsFV70WklcHiP_yfOHfVsR2bi32woX2V5gPSrlObG6_S-RaTkqD_SByysXQwiv59KAwiXnbbnkbE_7BkLxDfLBulqs9Qb7UKrAHyeyTGdgGPGddzXuK6rPBW2WtG4eIgfuBOYYG-lIN7QqRs7CZ_4nuP1coGJiGWwfsqHUKm4p0ZLMseqNpjijk5NDEWiSk-pNZ_2JGx5Et3xHphSN80j8XDDsMUWiOg')">
+<div class="px-3 py-1.5 rounded-lg bg-surface-container-lowest/90 backdrop-blur text-on-surface font-label-sm text-label-sm flex items-center gap-1.5 shadow-sm">
+<span class="material-symbols-outlined text-primary text-[16px]">navigation</span>
+<span>Get Driving Directions</span>
+</div>
+</div>
+<!-- Timings Table -->
+<div class="flex flex-col gap-2 pt-space-xs">
+<span class="font-label-md text-label-md text-on-surface font-bold uppercase tracking-wide">Operating Hours</span>
+<div class="flex items-center justify-between py-1 font-body-sm text-body-sm">
+<span class="text-on-surface">Monday – Thursday</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant font-medium">12:30 PM – 12:30 AM</span>
+</div>
+<div class="flex items-center justify-between py-1 font-body-sm text-body-sm bg-surface-container-low px-2 rounded-lg">
+<span class="text-on-surface font-medium flex items-center gap-1.5">
+<span class="w-1.5 h-1.5 rounded-full bg-primary-container"></span>
+                  Friday – Sunday (Weekend)
+                </span>
+<span class="font-label-sm text-label-sm text-primary font-bold">12:30 PM – 1:30 AM</span>
+</div>
+</div>
+<!-- Contact Help Hotline -->
+<div class="pt-space-xs flex items-center justify-between bg-surface-container-low p-3 rounded-xl">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-[20px]">call</span>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Direct Kitchen Phone</span>
+<span class="font-label-md text-label-md text-on-surface font-bold">+92 (42) 3578-9000</span>
+</div>
+</div>
+<button class="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-sm text-label-sm hover:bg-surface-container transition-colors shadow-sm" type="button">
+                Call Store
+              </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Floating Mobile Order Summary Tray (Visible on small screens) -->
+<div class="lg:hidden fixed bottom-4 left-4 right-4 z-40 bg-on-surface text-surface p-3 rounded-2xl shadow-2xl flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center font-headline-sm">
+<span class="material-symbols-outlined text-[20px]">shopping_bag</span>
+</div>
+<div class="flex flex-col">
+<span class="font-label-sm text-label-sm text-surface-dim">Cart (3 items)</span>
+<span class="font-price-md text-price-md text-surface">Rs. 2,850</span>
+</div>
+</div>
+<button class="bg-primary-container text-on-primary-container px-4 py-2 rounded-xl font-label-md text-label-md font-bold shadow-md active:scale-95 transition-transform" type="button">
+      Checkout Now
+    </button>
+</div>
+<!-- Inline Script for Drawer Micro-Interactions -->
+<script>
+    let currentItem = { name: '', basePrice: 0, qty: 1 };
+
+    function openCustomizer(name, price) {
+      currentItem.name = name;
+      currentItem.basePrice = price;
+      currentItem.qty = 1;
+
+      const titleEl = document.getElementById('customizer-title');
+      if (titleEl) titleEl.textContent = name;
+
+      const qtyEl = document.getElementById('customizer-qty');
+      if (qtyEl) qtyEl.textContent = '1';
+
+      updateCustomizerPrice();
+      const modal = document.getElementById('customizer-modal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeCustomizer() {
+      const modal = document.getElementById('customizer-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function adjustCustomizerQty(delta) {
+      if (currentItem.qty + delta >= 1) {
+        currentItem.qty += delta;
+        const qtyEl = document.getElementById('customizer-qty');
+        if (qtyEl) qtyEl.textContent = currentItem.qty;
+        updateCustomizerPrice();
+      }
+    }
+
+    function updateCustomizerPrice() {
+      let total = currentItem.basePrice;
+      const portionInput = document.querySelector('input[name="portion-size"]:checked');
+      if (portionInput) total += parseInt(portionInput.value || 0, 10);
+
+      const addonRoghani = document.getElementById('addon-roghani');
+      if (addonRoghani && addonRoghani.checked) total += 120;
+
+      const addonRaita = document.getElementById('addon-raita');
+      if (addonRaita && addonRaita.checked) total += 90;
+
+      const addonSalad = document.getElementById('addon-salad');
+      if (addonSalad && addonSalad.checked) total += 70;
+
+      const finalAmount = total * currentItem.qty;
+      const priceEl = document.getElementById('customizer-total-price');
+      if (priceEl) priceEl.textContent = 'Rs. ' + finalAmount.toLocaleString();
+    }
+
+    function confirmAddToCart() {
+      closeCustomizer();
+      alert('Added ' + currentItem.name + ' (' + currentItem.qty + 'x) to your DineDesk order bag!');
+    }
+
+    function quickAddToCart(name, price) {
+      alert('Added ' + name + ' (Rs. ' + price.toLocaleString() + ') to your DineDesk order bag!');
+    }
+
+    // Attach change listeners for realtime modifier updates
+    document.querySelectorAll('input[name="portion-size"], #addon-roghani, #addon-raita, #addon-salad').forEach(function(el) {
+      el.addEventListener('change', updateCustomizerPrice);
+    });
+
+    // Simple countdown display tick
+    (function initTimer() {
+      let seconds = 4 * 3600 + 22 * 60 + 41;
+      const timerEl = document.getElementById('countdown-timer');
+      setInterval(() => {
+        if (seconds > 0) {
+          seconds--;
+          const h = String(Math.floor(seconds / 3600)).padStart(2, '0');
+          const m = String(Math.floor((seconds % 3600) / 60)).padStart(2, '0');
+          const s = String(seconds % 60).padStart(2, '0');
+          if (timerEl) timerEl.textContent = 'Deal timer: ' + h + 'h : ' + m + 'm : ' + s + 's remaining';
+        }
+      }, 1000);
+    })();
+  </script>
+</div></main><footer class="w-full bg-surface-container-low pt-space-xl pb-space-lg text-on-surface shadow-[0_-1px_6px_rgba(0,0,0,0.02)]"><div class="max-w-7xl mx-auto px-margin"><div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-space-xl pb-space-xl"><div class="flex flex-col gap-space-md"><div class="flex items-center gap-space-sm"><img alt="DineDesk Restaurant Brand Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCs1ifnY2j35pgEiJnw_8J2GwzipMJ04mAEQqmtrEqfbjHo-P2TibG-NNId1OygsifSHb_LHKTJfvs2-ufrPMHP6_7Dh9UkVELQuAkI62PXC_vAOOLrEmWFCTfQrDojRiBXP54UKQOzO6zbXvZ2ydtvjbHi_ka_0xi094gDkk2g7PvkYkV6OzPlPYswmD_vGH-KG7F_wpM81V17Hiny1Z9gYXDmr1I8gMdrCWaNMfd3MWWMPpYwhzYYzA"/><span class="font-headline-md text-headline-md text-on-surface">DineDesk</span></div><p class="font-body-sm text-body-sm text-on-surface-variant max-w-sm">Crafted culinary commerce and enterprise hospitality platform. Delivering authentic flavours right to your doorstep across Lahore.</p><div class="flex items-center gap-space-xs text-on-surface-variant font-label-sm text-label-sm"><span class="material-symbols-outlined text-primary text-[18px]">schedule</span><span>Timing: 12:00 PM – 1:00 AM (7 Days)</span></div></div><div class="flex flex-col gap-space-sm"><span class="font-headline-sm text-headline-sm text-on-surface mb-space-xs">Quick Links</span><ul class="flex flex-col gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><li><a class="hover:text-primary transition-colors" href="#">Chef's Signature Specials</a></li><li><a class="hover:text-primary transition-colors" href="#">Catering & Party Platters</a></li><li><a class="hover:text-primary transition-colors" href="#">Live Order Status</a></li><li><a class="hover:text-primary transition-colors" href="#">Branch Locator & Contact</a></li></ul></div><div class="flex flex-col gap-space-sm"><span class="font-headline-sm text-headline-sm text-on-surface mb-space-xs">Help & Policies</span><ul class="flex flex-col gap-space-xs font-body-sm text-body-sm text-on-surface-variant"><li><a class="hover:text-primary transition-colors" href="#">Delivery Zones & Rates</a></li><li><a class="hover:text-primary transition-colors" href="#">Terms of Hospitality Service</a></li><li><a class="hover:text-primary transition-colors" href="#">Privacy & Food Safety Standard</a></li><li><a class="hover:text-primary transition-colors" href="#">Customer Support Helpline</a></li></ul></div><div class="flex flex-col gap-space-sm"><span class="font-headline-sm text-headline-sm text-on-surface mb-space-xs">Payment Options</span><p class="font-body-sm text-body-sm text-on-surface-variant mb-space-xs">Instant cashless & cash settlement enabled:</p><div class="flex flex-wrap gap-space-xs"><span class="bg-surface-container-lowest text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-md shadow-sm">JazzCash</span><span class="bg-surface-container-lowest text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-md shadow-sm">EasyPaisa</span><span class="bg-surface-container-lowest text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-md shadow-sm">Raast Pay</span><span class="bg-surface-container-lowest text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-md shadow-sm">Visa / Mastercard</span><span class="bg-surface-container-lowest text-on-surface font-label-sm text-label-sm px-2.5 py-1 rounded-md shadow-sm">Cash on Delivery (COD)</span></div></div></div><div class="pt-space-lg flex flex-col sm:flex-row items-center justify-between gap-space-md"><span class="font-body-sm text-body-sm text-on-surface-variant">© 2024 DineDesk Hospitality Systems. All rights reserved.</span><div class="flex items-center gap-space-xs bg-surface-container-lowest px-3 py-1.5 rounded-full shadow-sm"><span class="w-2 h-2 rounded-full bg-primary"></span><span class="font-label-sm text-label-sm text-on-surface font-semibold">Powered by DineDesk SaaS</span></div></div></div></footer></body></html>

@@ -126,6 +126,19 @@ class AppServiceProvider extends ServiceProvider
                 }
                 return 0;
             },
+            'pendingWebOrdersCount' => function () {
+                $user = auth()->user();
+                if (!$user || !$user->restaurant_id) {
+                    return 0;
+                }
+                return \App\Models\Order::where('restaurant_id', $user->restaurant_id)
+                    ->where('status', 'pending')
+                    ->where(function ($q) {
+                        $q->whereIn('order_type', ['delivery', 'takeaway'])
+                          ->orWhere('notes', 'LIKE', '%[Online Web Order]%');
+                    })
+                    ->count();
+            },
             'currencySymbol' => function () {
                 $settings = \DB::table('platform_settings')->first();
                 return $settings?->currency_symbol ?? '$';
