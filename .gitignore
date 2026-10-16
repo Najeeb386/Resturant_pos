@@ -26,3 +26,7 @@ Thumbs.db
 .npm-cache/
 .cache
 dinedesk-update.zip
+*.zip
+*.rar
+*.tar.gz
+*.7z
