@@ -66,6 +66,11 @@
 - **Plan-Based Feature Gating**: Access restricted to plans with `has_website_builder == true`. SuperAdmin can configure this per plan in `SuperAdmin/Plans.jsx`.
 - **Seamless POS & KDS Integration**: Web orders (`delivery` / `takeaway`) generate sequential order numbers, decrement item stock, appear in cloud KDS, and automatically sync to offline POS terminals during sync runs.
 
+### 2.6 Financial & Operational Reports Category Analytics & Dedicated Tab
+- **Dedicated "Category Sales" Tab**: Added a dedicated top navigation tab alongside *Cash Flow*, *Product Sales*, and *Delivery Charges* displaying the complete Category-wise Sales Breakdown with Cards & Table view toggles, top KPI metric summary cards, and quick drill-downs to individual menu items.
+- **Product Sales Tab Category Filtering**: Inside the *Product Sales* tab, managers can filter by "All Categories" or any individual category via dropdown and quick-select pill chips, keeping the page layout clean and focused on item-level margin analysis.
+- **Dynamic Category Aggregations**: Computes total units sold, gross sales, cost, net profit, margin %, and % contribution to overall restaurant sales.
+
 ---
 
 ## 3. Database Architecture & Schema Overview

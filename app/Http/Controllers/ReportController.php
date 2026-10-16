@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\Expense;
 use App\Models\OrderItem;
+use App\Models\MenuCategory;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Carbon\Carbon;
@@ -163,6 +164,12 @@ class ReportController extends Controller
                 'date' => $o->created_at->format('M d, Y h:i A'),
             ]);
 
+        $categories = MenuCategory::where('restaurant_id', $restaurantId)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->pluck('name')
+            ->toArray();
+
         return Inertia::render('Reports/Index', [
             'range' => $range,
             'startDate' => $startDateParam,
@@ -179,6 +186,7 @@ class ReportController extends Controller
                 'qrSales' => round($qrSales, 2),
             ],
             'productSales' => $productSales,
+            'categories' => $categories,
             'deliverySummary' => [
                 'totalDeliveredOrders' => $totalDeliveredOrders,
                 'collectedDeliveryCharges' => round($collectedDeliveryCharges, 2),
