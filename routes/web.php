@@ -379,6 +379,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/subscriptions', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'index'])->name('admin.subscriptions.index');
         Route::post('/subscriptions/{subscription}/renew', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'renew'])->name('admin.subscriptions.renew');
         Route::post('/subscriptions/{subscription}/extend', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'extend'])->name('admin.subscriptions.extend');
+        Route::post('/subscriptions/{subscription}/mark-paid', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'markPaid'])->name('admin.subscriptions.markPaid');
+        Route::get('/subscriptions/{subscription}/invoice', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'invoice'])->name('admin.subscriptions.invoice');
         Route::post('/subscriptions/{subscription}/cancel', [\App\Http\Controllers\SuperAdmin\SubscriptionController::class, 'cancel'])->name('admin.subscriptions.cancel');
         
         Route::get('/plans', [\App\Http\Controllers\SuperAdmin\PlanController::class, 'index']);
@@ -412,9 +414,16 @@ Route::middleware('auth')->group(function () {
         });
 
         Route::post('/settings/profile', function (\Illuminate\Http\Request $request) {
-            $request->validate(['name' => 'required|string|max:255']);
-            auth()->user()->update(['name' => $request->name]);
-            return back()->with('success', 'Profile updated');
+            $user = auth()->user();
+            $request->validate([
+                'name' => 'required|string|max:255',
+                'email' => 'required|email|max:255|unique:users,email,' . $user->id,
+            ]);
+            $user->update([
+                'name' => $request->name,
+                'email' => $request->email,
+            ]);
+            return back()->with('success', 'Profile & email updated successfully');
         });
 
         Route::post('/settings/password', function (\Illuminate\Http\Request $request) {
